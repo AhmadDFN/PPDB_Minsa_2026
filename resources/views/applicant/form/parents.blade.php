@@ -2,11 +2,11 @@
     <div class="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
         <!-- Header -->
         <div class="mb-6">
-            <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 hover:underline mb-2">
+            <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 hover:underline mb-2">
                 &larr; Kembali ke Dasbor
             </a>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Data Orang Tua & Wali</h1>
-            <p class="mt-1 text-sm text-slate-400">Pengisian data Ayah Kandung dan Ibu Kandung wajib diisi. Data Wali bersifat opsional.</p>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-[#F0F4F8] tracking-tight">Data Orang Tua & Wali</h1>
+            <p class="mt-1 text-sm text-[#8892A8]">Pengisian data Ayah Kandung dan Ibu Kandung wajib diisi. Data Wali bersifat opsional.</p>
         </div>
 
         <!-- Step Indicator -->
@@ -65,14 +65,14 @@
             @csrf
 
             <!-- ================= BAGIAN 1: DATA AYAH KANDUNG ================= -->
-            <x-ui.card class="p-6 sm:p-8 border-neutral-200/80 shadow-md">
-                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-neutral-100">
-                    <div class="w-10 h-10 rounded-xl bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-sm shrink-0">
+            <x-ui.card class="p-6 sm:p-8 border-white/10 shadow-md">
+                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-white/10">
+                    <div class="w-10 h-10 rounded-xl bg-primary-500/15 text-primary-400 flex items-center justify-center font-bold text-sm shrink-0">
                         1
                     </div>
                     <div>
-                        <h2 class="text-lg font-bold text-neutral-800">Data Ayah Kandung</h2>
-                        <p class="text-xs text-neutral-500">Wajib diisi sesuai dokumen Kartu Keluarga.</p>
+                        <h2 class="text-lg font-bold text-[#F0F4F8]">Data Ayah Kandung</h2>
+                        <p class="text-xs text-[#8892A8]">Wajib diisi sesuai dokumen Kartu Keluarga.</p>
                     </div>
                 </div>
 
@@ -145,7 +145,7 @@
                             required
                         />
                     </div>
-                    <h3 class="pt-4 border-t text-sm font-bold text-neutral-800">Alamat dan tempat tinggal ayah</h3>
+                    <h3 class="pt-4 border-t text-sm font-bold text-[#F0F4F8]">Alamat dan tempat tinggal ayah</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         @include('applicant.form.partials.parent-address-fields', ['prefix' => 'father', 'record' => $father, 'required' => true, 'studentAddress' => $studentAddress])
                         <x-forms.select name="father_residence_status" label="Status tempat tinggal ayah" :options="$residenceStatuses" :selected="old('father_residence_status', $father?->residence_status)" required />
@@ -154,14 +154,14 @@
             </x-ui.card>
 
             <!-- ================= BAGIAN 2: DATA IBU KANDUNG ================= -->
-            <x-ui.card class="p-6 sm:p-8 border-neutral-200/80 shadow-md">
-                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-neutral-100">
-                    <div class="w-10 h-10 rounded-xl bg-secondary-100 text-secondary-700 flex items-center justify-center font-bold text-sm shrink-0">
+            <x-ui.card class="p-6 sm:p-8 border-white/10 shadow-md">
+                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-white/10">
+                    <div class="w-10 h-10 rounded-xl bg-secondary-500/15 text-secondary-400 flex items-center justify-center font-bold text-sm shrink-0">
                         2
                     </div>
                     <div>
-                        <h2 class="text-lg font-bold text-neutral-800">Data Ibu Kandung</h2>
-                        <p class="text-xs text-neutral-500">Wajib diisi sesuai dokumen Kartu Keluarga.</p>
+                        <h2 class="text-lg font-bold text-[#F0F4F8]">Data Ibu Kandung</h2>
+                        <p class="text-xs text-[#8892A8]">Wajib diisi sesuai dokumen Kartu Keluarga.</p>
                     </div>
                 </div>
 
@@ -234,7 +234,7 @@
                             required
                         />
                     </div>
-                    <h3 class="pt-4 border-t text-sm font-bold text-neutral-800">Alamat dan tempat tinggal ibu</h3>
+                    <h3 class="pt-4 border-t text-sm font-bold text-[#F0F4F8]">Alamat dan tempat tinggal ibu</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         @include('applicant.form.partials.parent-address-fields', ['prefix' => 'mother', 'record' => $mother, 'required' => true, 'studentAddress' => $studentAddress])
                         <x-forms.select name="mother_residence_status" label="Status tempat tinggal ibu" :options="$residenceStatuses" :selected="old('mother_residence_status', $mother?->residence_status)" required />
@@ -243,21 +243,21 @@
             </x-ui.card>
 
             <!-- ================= BAGIAN 3: DATA WALI (OPSIONAL) ================= -->
-            <x-ui.card class="p-6 sm:p-8 border-neutral-200/80 shadow-md">
-                <div class="flex items-center justify-between mb-4 pb-4 border-b border-neutral-100">
+            <x-ui.card class="p-6 sm:p-8 border-white/10 shadow-md">
+                <div class="flex items-center justify-between mb-4 pb-4 border-b border-white/10">
                     <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-accent-100 text-neutral-800 flex items-center justify-center font-bold text-sm shrink-0">
+                        <div class="w-10 h-10 rounded-xl bg-accent-500/15 text-[#F0F4F8] flex items-center justify-center font-bold text-sm shrink-0">
                             3
                         </div>
                         <div>
-                            <h2 class="text-lg font-bold text-neutral-800">Data Wali Calon Siswa (Opsional)</h2>
-                            <p class="text-xs text-neutral-500">Diisi jika calon siswa diasuh atau tinggal bersama wali selain orang tua kandung.</p>
+                            <h2 class="text-lg font-bold text-[#F0F4F8]">Data Wali Calon Siswa (Opsional)</h2>
+                            <p class="text-xs text-[#8892A8]">Diisi jika calon siswa diasuh atau tinggal bersama wali selain orang tua kandung.</p>
                         </div>
                     </div>
                 </div>
 
                 <div class="mb-4">
-                    <label class="flex items-center gap-3 cursor-pointer p-3 rounded-xl bg-neutral-50 border border-neutral-200 hover:bg-neutral-100/70 transition">
+                    <label class="flex items-center gap-3 cursor-pointer p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/5 transition">
                         <input
                             type="checkbox"
                             name="has_guardian"
@@ -265,9 +265,9 @@
                             value="1"
                             {{ old('has_guardian', $guardian ? '1' : '0') == '1' ? 'checked' : '' }}
                             onchange="toggleGuardianSection(this.checked)"
-                            class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                            class="h-4 w-4 rounded border-white/10 text-primary-600 focus:ring-primary-500"
                         />
-                        <span class="text-sm font-semibold text-neutral-800">
+                        <span class="text-sm font-semibold text-[#F0F4F8]">
                             Calon siswa tinggal bersama atau diasuh oleh Wali
                         </span>
                     </label>
@@ -299,7 +299,7 @@
                         <x-forms.select name="guardian_education" label="Pendidikan Terakhir Wali" :options="$educations" :selected="old('guardian_education', $guardian?->education)" />
                         <x-forms.select name="guardian_monthly_income" label="Penghasilan Rata-rata Wali" :options="$incomes" :selected="old('guardian_monthly_income', $guardian?->monthly_income)" />
                     </div>
-                    <h3 class="pt-4 border-t text-sm font-bold text-neutral-800">Alamat dan tempat tinggal wali</h3>
+                    <h3 class="pt-4 border-t text-sm font-bold text-[#F0F4F8]">Alamat dan tempat tinggal wali</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         @include('applicant.form.partials.parent-address-fields', ['prefix' => 'guardian', 'record' => $guardian, 'required' => old('has_guardian', $guardian ? '1' : '0') == '1', 'studentAddress' => $studentAddress])
                         <x-forms.select name="guardian_residence_status" label="Status tempat tinggal wali" :options="$residenceStatuses" :selected="old('guardian_residence_status', $guardian?->residence_status)" />

@@ -2,11 +2,11 @@
     <div class="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
         <!-- Header -->
         <div class="mb-6">
-            <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 hover:underline mb-2">
+            <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 hover:underline mb-2">
                 &larr; Kembali ke Dasbor
             </a>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Riwayat Pendidikan Asal</h1>
-            <p class="mt-1 text-sm text-slate-400">Informasi pendidikan pra-sekolah (RA / TK / PAUD) yang pernah ditempuh oleh calon siswa.</p>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-[#F0F4F8] tracking-tight">Riwayat Pendidikan Asal</h1>
+            <p class="mt-1 text-sm text-[#8892A8]">Informasi pendidikan pra-sekolah (RA / TK / PAUD) yang pernah ditempuh oleh calon siswa.</p>
         </div>
 
         <!-- Step Indicator -->
@@ -19,7 +19,7 @@
             </div>
         @endif
 
-        <x-ui.card class="p-6 sm:p-8 border-neutral-200/80 shadow-md">
+        <x-ui.card class="p-6 sm:p-8 border-white/10 shadow-md">
             @php
                 $currentLevel = old('education_level', $education?->education_level?->value ?? ($education?->education_level ?? 'tk'));
             @endphp
@@ -29,13 +29,13 @@
 
                 <!-- Pilihan Jenjang Pendidikan Sebelumnya -->
                 <div>
-                    <label class="block text-sm font-semibold text-neutral-800 mb-2">
-                        Jenjang Pendidikan Anak Sebelumnya <span class="text-red-500 font-bold">*</span>
+                    <label class="block text-sm font-semibold text-[#F0F4F8] mb-2">
+                        Jenjang Pendidikan Anak Sebelumnya <span class="text-red-400 font-bold">*</span>
                     </label>
-                    <p class="text-xs text-neutral-500 mb-3">Pilih jenjang sekolah pra-dasar yang pernah atau sedang diikuti.</p>
+                    <p class="text-xs text-[#8892A8] mb-3">Pilih jenjang sekolah pra-dasar yang pernah atau sedang diikuti.</p>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        <label class="flex items-center gap-3 p-3.5 border rounded-xl cursor-pointer transition hover:bg-neutral-50 {{ $currentLevel === 'ra' ? 'border-primary-500 bg-primary-50/30 ring-2 ring-primary-500/20' : 'border-neutral-200' }}">
+                        <label class="flex items-center gap-3 p-3.5 border rounded-xl cursor-pointer transition hover:bg-white/5 {{ $currentLevel === 'ra' ? 'border-primary-500 bg-primary-500/10 ring-2 ring-primary-500/20' : 'border-white/10' }}">
                             <input
                                 type="radio"
                                 name="education_level"
@@ -45,12 +45,12 @@
                                 onchange="toggleSchoolFields(this.value)"
                             />
                             <div>
-                                <span class="block text-sm font-bold text-neutral-800">Raudhatul Athfal (RA)</span>
-                                <span class="text-xs text-neutral-500">Pendidikan pra-dasar Kemenag</span>
+                                <span class="block text-sm font-bold text-[#F0F4F8]">Raudhatul Athfal (RA)</span>
+                                <span class="text-xs text-[#8892A8]">Pendidikan pra-dasar Kemenag</span>
                             </div>
                         </label>
 
-                        <label class="flex items-center gap-3 p-3.5 border rounded-xl cursor-pointer transition hover:bg-neutral-50 {{ $currentLevel === 'tk' ? 'border-primary-500 bg-primary-50/30 ring-2 ring-primary-500/20' : 'border-neutral-200' }}">
+                        <label class="flex items-center gap-3 p-3.5 border rounded-xl cursor-pointer transition hover:bg-white/5 {{ $currentLevel === 'tk' ? 'border-primary-500 bg-primary-500/10 ring-2 ring-primary-500/20' : 'border-white/10' }}">
                             <input
                                 type="radio"
                                 name="education_level"
@@ -60,12 +60,12 @@
                                 onchange="toggleSchoolFields(this.value)"
                             />
                             <div>
-                                <span class="block text-sm font-bold text-neutral-800">Taman Kanak-kanak (TK)</span>
-                                <span class="text-xs text-neutral-500">Pendidikan pra-dasar Kemendikbud</span>
+                                <span class="block text-sm font-bold text-[#F0F4F8]">Taman Kanak-kanak (TK)</span>
+                                <span class="text-xs text-[#8892A8]">Pendidikan pra-dasar Kemendikbud</span>
                             </div>
                         </label>
 
-                        <label class="flex items-center gap-3 p-3.5 border rounded-xl cursor-pointer transition hover:bg-neutral-50 {{ $currentLevel === 'paud' ? 'border-primary-500 bg-primary-50/30 ring-2 ring-primary-500/20' : 'border-neutral-200' }}">
+                        <label class="flex items-center gap-3 p-3.5 border rounded-xl cursor-pointer transition hover:bg-white/5 {{ $currentLevel === 'paud' ? 'border-primary-500 bg-primary-500/10 ring-2 ring-primary-500/20' : 'border-white/10' }}">
                             <input
                                 type="radio"
                                 name="education_level"
@@ -75,12 +75,12 @@
                                 onchange="toggleSchoolFields(this.value)"
                             />
                             <div>
-                                <span class="block text-sm font-bold text-neutral-800">PAUD / Kelompok Bermain</span>
-                                <span class="text-xs text-neutral-500">Pendidikan anak usia dini</span>
+                                <span class="block text-sm font-bold text-[#F0F4F8]">PAUD / Kelompok Bermain</span>
+                                <span class="text-xs text-[#8892A8]">Pendidikan anak usia dini</span>
                             </div>
                         </label>
 
-                        <label class="flex items-center gap-3 p-3.5 border rounded-xl cursor-pointer transition hover:bg-neutral-50 {{ $currentLevel === 'other' ? 'border-primary-500 bg-primary-50/30 ring-2 ring-primary-500/20' : 'border-neutral-200' }}">
+                        <label class="flex items-center gap-3 p-3.5 border rounded-xl cursor-pointer transition hover:bg-white/5 {{ $currentLevel === 'other' ? 'border-primary-500 bg-primary-500/10 ring-2 ring-primary-500/20' : 'border-white/10' }}">
                             <input
                                 type="radio"
                                 name="education_level"
@@ -90,12 +90,12 @@
                                 onchange="toggleSchoolFields(this.value)"
                             />
                             <div>
-                                <span class="block text-sm font-bold text-neutral-800">Lainnya</span>
-                                <span class="text-xs text-neutral-500">Homeschooling / Sanggar Belajar</span>
+                                <span class="block text-sm font-bold text-[#F0F4F8]">Lainnya</span>
+                                <span class="text-xs text-[#8892A8]">Homeschooling / Sanggar Belajar</span>
                             </div>
                         </label>
 
-                        <label class="flex items-center gap-3 p-3.5 border rounded-xl cursor-pointer transition hover:bg-neutral-50 {{ $currentLevel === 'none' ? 'border-primary-500 bg-primary-50/30 ring-2 ring-primary-500/20' : 'border-neutral-200' }}">
+                        <label class="flex items-center gap-3 p-3.5 border rounded-xl cursor-pointer transition hover:bg-white/5 {{ $currentLevel === 'none' ? 'border-primary-500 bg-primary-500/10 ring-2 ring-primary-500/20' : 'border-white/10' }}">
                             <input
                                 type="radio"
                                 name="education_level"
@@ -105,8 +105,8 @@
                                 onchange="toggleSchoolFields(this.value)"
                             />
                             <div>
-                                <span class="block text-sm font-bold text-neutral-800">Tidak / Belum Sekolah</span>
-                                <span class="text-xs text-neutral-500">Langsung mendaftar MI/SD</span>
+                                <span class="block text-sm font-bold text-[#F0F4F8]">Tidak / Belum Sekolah</span>
+                                <span class="text-xs text-[#8892A8]">Langsung mendaftar MI/SD</span>
                             </div>
                         </label>
                     </div>
@@ -114,7 +114,7 @@
                 </div>
 
                 <!-- Bagian Detail Sekolah Asal (Tersembunyi jika Tidak / Belum Sekolah) -->
-                <div id="schoolDetailsSection" class="space-y-5 pt-4 border-t border-neutral-100 {{ $currentLevel === 'none' ? 'hidden' : '' }}">
+                <div id="schoolDetailsSection" class="space-y-5 pt-4 border-t border-white/10 {{ $currentLevel === 'none' ? 'hidden' : '' }}">
                     <div>
                         <x-forms.input
                             name="school_name"
@@ -152,9 +152,9 @@
                 </div>
 
                 <!-- Info Box saat Tidak Sekolah Dipilih -->
-                <div id="noSchoolNotice" class="p-4 rounded-xl bg-neutral-50 border border-neutral-200 text-neutral-700 text-xs leading-relaxed {{ $currentLevel === 'none' ? '' : 'hidden' }}">
+                <div id="noSchoolNotice" class="p-4 rounded-xl bg-white/5 border border-white/10 text-[#F0F4F8] text-xs leading-relaxed {{ $currentLevel === 'none' ? '' : 'hidden' }}">
                     <div class="flex items-start gap-2.5">
-                        <svg class="w-4 h-4 text-neutral-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg class="w-4 h-4 text-[#8892A8] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         <span>Calon siswa yang tidak menempuh pendidikan pra-sekolah formal tetap berhak mendaftar di MIN 1 Kota Madiun sesuai ketentuan usia penerimaan.</span>
@@ -162,7 +162,7 @@
                 </div>
 
                 <!-- Action Buttons -->
-                <div class="pt-6 border-t border-neutral-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
                     <a href="{{ route('applicant.parents.edit') }}" class="btn btn-outline w-full sm:w-auto justify-center">
                         &larr; Sebelumnya: Orang Tua / Wali
                     </a>

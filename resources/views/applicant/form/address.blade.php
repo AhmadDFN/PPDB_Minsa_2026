@@ -2,11 +2,11 @@
     <div class="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
         <!-- Header -->
         <div class="mb-6">
-            <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 hover:underline mb-2">
+            <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 hover:underline mb-2">
                 &larr; Kembali ke Dasbor
             </a>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Alamat Domisili Tempat Tinggal</h1>
-            <p class="mt-1 text-sm text-slate-400">Isikan alamat domisili calon siswa yang ditempati saat ini sesuai Kartu Keluarga.</p>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-[#F0F4F8] tracking-tight">Alamat Domisili Tempat Tinggal</h1>
+            <p class="mt-1 text-sm text-[#8892A8]">Isikan alamat domisili calon siswa yang ditempati saat ini sesuai Kartu Keluarga.</p>
         </div>
 
         <!-- Step Indicator -->
@@ -19,14 +19,14 @@
             </div>
         @endif
 
-        <x-ui.card class="p-6 sm:p-8 border-neutral-200/80 shadow-md">
+        <x-ui.card class="p-6 sm:p-8 border-white/10 shadow-md">
             <form method="POST" action="{{ route('applicant.address.update') }}" class="space-y-6" novalidate>
                 @csrf
 
                 <!-- Alamat Jalan / Dusun -->
                 <div>
-                    <label for="address_line" class="block text-sm font-medium text-neutral-700 mb-1.5">
-                        Alamat Jalan / Dusun / Lingkungan <span class="text-red-500 font-bold">*</span>
+                    <label for="address_line" class="block text-sm font-medium text-[#F0F4F8] mb-1.5">
+                        Alamat Jalan / Dusun / Lingkungan <span class="text-red-400 font-bold">*</span>
                     </label>
                     <textarea
                         name="address_line"
@@ -34,7 +34,7 @@
                         rows="3"
                         required
                         placeholder="Contoh: Jl. Pahlawan No. 45, Dusun Krajan"
-                        class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none {{ $errors->has('address_line') ? 'border-red-400 bg-red-50/20 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-neutral-300 focus:border-primary-600 focus:ring-2 focus:ring-primary-600/20' }}"
+                        class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none {{ $errors->has('address_line') ? 'border-red-400 bg-red-500/10 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-white/10 focus:border-primary-600 focus:ring-2 focus:ring-primary-600/20' }}"
                     >{{ old('address_line', $address?->address_line) }}</textarea>
                     <x-forms.error name="address_line" />
                 </div>
@@ -74,14 +74,14 @@
 
                 <section
                     id="distance-locator"
-                    class="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:p-5"
+                    class="space-y-4 rounded-xl border border-primary-500/30 bg-primary-500/10 p-4 sm:p-5"
                     data-campus-lat="{{ config('ppdb.school.campus_one.latitude') }}"
                     data-campus-lon="{{ config('ppdb.school.campus_one.longitude') }}"
                     data-map-url="{{ asset('maps/min1-madiun-campus.json') }}"
                 >
                     <div>
-                        <h2 class="text-base font-semibold text-neutral-900">Tentukan Lokasi Tempat Tinggal</h2>
-                        <p class="mt-1 text-sm leading-6 text-neutral-600">Gunakan lokasi perangkat atau masukkan koordinat secara manual. Jarak garis lurus ke MIN 1 Kota Madiun Kampus 1 dihitung di perangkat dan diverifikasi kembali oleh server.</p>
+                        <h2 class="text-base font-semibold text-[#F0F4F8]">Tentukan Lokasi Tempat Tinggal</h2>
+                        <p class="mt-1 text-sm leading-6 text-[#8892A8]">Gunakan lokasi perangkat atau masukkan koordinat secara manual. Jarak garis lurus ke MIN 1 Kota Madiun Kampus 1 dihitung di perangkat dan diverifikasi kembali oleh server.</p>
                     </div>
 
                     <button
@@ -92,10 +92,10 @@
                         Gunakan Lokasi Perangkat
                     </button>
 
-                    <p id="location-feedback" class="min-h-5 text-sm text-neutral-600" aria-live="polite" role="status"></p>
+                    <p id="location-feedback" class="min-h-5 text-sm text-[#8892A8]" aria-live="polite" role="status"></p>
 
                     <div>
-                        <div class="relative aspect-[743/1000] overflow-hidden rounded-xl border border-emerald-200 bg-[#edf3e8] shadow-sm">
+                        <div class="relative aspect-[743/1000] overflow-hidden rounded-xl border border-primary-500/30 bg-[#edf3e8] shadow-sm">
                             <canvas id="offline-campus-map-canvas" width="743" height="1000" class="absolute inset-0 h-full w-full" aria-hidden="true"></canvas>
                             <svg
                                 id="offline-campus-map"
@@ -109,9 +109,9 @@
                                 <text x="371.5" y="500" text-anchor="middle" fill="#4b6351" font-size="23">Memuat peta offline…</text>
                             </svg>
                         </div>
-                        <div class="mt-2 flex flex-col gap-1 text-xs text-neutral-600 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="mt-2 flex flex-col gap-1 text-xs text-[#8892A8] sm:flex-row sm:items-center sm:justify-between">
                             <span>Ketuk peta untuk meletakkan pin. Seret pin atau gunakan tombol panah setelah memilihnya.</span>
-                            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" class="font-medium text-emerald-800 underline underline-offset-2">© OpenStreetMap contributors · ODbL</a>
+                            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" class="font-medium text-primary-300 underline underline-offset-2">© OpenStreetMap contributors · ODbL</a>
                         </div>
                     </div>
 
@@ -140,8 +140,8 @@
                         />
                     </div>
 
-                    <p id="distance-preview" class="text-sm font-semibold text-emerald-900" aria-live="polite"></p>
-                    <p class="text-xs leading-5 text-neutral-600">Lokasi tidak diminta sampai tombol ditekan. Koordinat tidak dikirim ke layanan peta atau pihak ketiga. Jika izin lokasi tidak tersedia, kosongkan koordinat dan masukkan perkiraan jarak di bawah.</p>
+                    <p id="distance-preview" class="text-sm font-semibold text-primary-300" aria-live="polite"></p>
+                    <p class="text-xs leading-5 text-[#8892A8]">Lokasi tidak diminta sampai tombol ditekan. Koordinat tidak dikirim ke layanan peta atau pihak ketiga. Jika izin lokasi tidak tersedia, kosongkan koordinat dan masukkan perkiraan jarak di bawah.</p>
                 </section>
 
                 <!-- Kode Pos & Estimasi Jarak -->
@@ -170,7 +170,7 @@
                 </div>
 
                 <!-- Action Buttons -->
-                <div class="pt-6 border-t border-neutral-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
                     <a href="{{ route('applicant.biodata.edit') }}" class="btn btn-outline w-full sm:w-auto justify-center">
                         &larr; Sebelumnya: Biodata
                     </a>
