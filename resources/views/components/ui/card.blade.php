@@ -11,9 +11,9 @@
                 {{ $header }}
             @else
                 <div>
-                    <h3 class="text-base font-semibold text-gray-900">{{ $title }}</h3>
+                    <h3 class="text-base font-semibold text-[#F0F4F8]">{{ $title }}</h3>
                     @if ($subtitle)
-                        <p class="text-xs text-gray-500 mt-0.5">{{ $subtitle }}</p>
+                        <p class="text-xs text-[#8892A8] mt-0.5">{{ $subtitle }}</p>
                     @endif
                 </div>
             @endif
