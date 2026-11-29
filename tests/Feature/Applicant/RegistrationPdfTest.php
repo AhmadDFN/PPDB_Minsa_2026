@@ -362,6 +362,72 @@ class RegistrationPdfTest extends TestCase
         $this->assertSame([], Storage::disk('ppdb_private')->allFiles('ppdb/pdfs'));
     }
 
+    public function test_submission_receipt_pdf_can_be_generated_after_submit_before_approval(): void
+    {
+        Storage::fake('ppdb_private');
+        $data = $this->createRegistration();
+
+        $this->actingAs($data['user'])
+            ->post(route('applicant.registration.submit'), [
+                'consent' => '1',
+                'consent_name' => 'Budi Santoso',
+            ])
+            ->assertRedirect(route('applicant.registration.review'));
+
+        $response = $this->actingAs($data['user'])
+            ->post(route('applicant.registration.pdf.submission-receipt'));
+
+        $response->assertRedirect(route('applicant.dashboard'))
+            ->assertSessionHas('success', 'Bukti pengiriman PDF berhasil dibuat.');
+
+        $version = RegistrationPdfVersion::query()
+            ->where('document_type', PdfDocumentType::SUBMISSION_RECEIPT)
+            ->firstOrFail();
+
+        $this->assertSame(PdfDocumentType::SUBMISSION_RECEIPT, $version->document_type);
+        $this->assertNotNull($version->verification_token_hash);
+        $this->assertSame(64, strlen($version->verification_token_hash));
+
+        $contents = Storage::disk('ppdb_private')->get($version->file_path);
+        $this->assertStringStartsWith('%PDF-', $contents);
+        $this->assertSame(strlen($contents), $version->file_size_bytes);
+        $this->assertSame(hash('sha256', $contents), $version->file_hash);
+        Storage::disk('ppdb_private')->assertExists($version->file_path);
+    }
+
+    public function test_submission_receipt_is_rejected_for_draft_registration(): void
+    {
+        Storage::fake('ppdb_private');
+        $data = $this->createRegistration();
+
+        $this->actingAs($data['user'])
+            ->post(route('applicant.registration.pdf.submission-receipt'))
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Bukti pengiriman hanya dapat dibuat setelah pendaftaran dikirim.');
+
+        $this->assertDatabaseCount('registration_pdf_versions', 0);
+    }
+
+    public function test_final_pdf_is_rejected_when_submitted_but_not_yet_approved(): void
+    {
+        Storage::fake('ppdb_private');
+        $data = $this->createRegistration();
+
+        $this->actingAs($data['user'])
+            ->post(route('applicant.registration.submit'), [
+                'consent' => '1',
+                'consent_name' => 'Budi Santoso',
+            ])
+            ->assertRedirect(route('applicant.registration.review'));
+
+        $this->actingAs($data['user'])
+            ->post(route('applicant.registration.pdf.final'))
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Bukti PDF final hanya dapat dibuat setelah pendaftaran disahkan panitia dan diterbitkan nomor urut.');
+
+        $this->assertDatabaseCount('registration_pdf_versions', 0);
+    }
+
     public function test_pdf_download_returns_404_for_another_applicants_version(): void
     {
         Storage::fake('ppdb_private');

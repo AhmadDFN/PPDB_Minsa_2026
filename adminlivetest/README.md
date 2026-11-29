@@ -2,7 +2,7 @@
 
 **Status:** UAT live parsial; putaran setelah fresh seed berhasil login superadmin/admin dan menguji akses baca. **Tanggal:** 27 November 2026. Hasil aktual pada `03-CHECKLIST-DAN-HASIL.md`.
 **Target kandidat:** `https://ahmaddanyfn.biz.id` setelah lingkungan dan fixture dikonfirmasi.
-**Acuan:** `AGENTS.md`, `docs/PROJECT_STATUS.md`, `docs/phases/PHASE-11-LAUNCH-READINESS-AND-DECISIONS.md`, `routes/web.php`, `RoleAndPermissionSeeder`, dan `livetest/09-HASIL-UAT-LIVE-2026-11-27.md`.
+**Acuan rancangan terbaru:** `AGENTS.md`, `docs/PROJECT_STATUS.md`, `docs/tasks/01-prd-dan-alur-terbaru.md`, `docs/tasks/03-refactoring-plan.md`, `routes/web.php`, `RoleAndPermissionSeeder`, dan `livetest/09-HASIL-UAT-LIVE-2026-11-27.md`. Hasil uji di folder ini adalah snapshot historis dan perlu diuji ulang setelah implementasi rancangan terbaru.
 
 ## Peta dokumen
 

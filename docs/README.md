@@ -1,24 +1,18 @@
-# Dokumentasi PPDB Minsatama
+# Dokumentasi PPDB MIN 1 Kota Madiun
 
-Sumber kebenaran status proyek adalah [`PROJECT_STATUS.md`](PROJECT_STATUS.md). Dokumen fase dan laporan historis tidak boleh dipakai untuk menyimpulkan fitur saat ini tanpa rekonsiliasi terhadap kode.
+Mulai dari dokumen berikut, sesuai keperluan:
 
-## Peta dokumentasi
+| Kebutuhan | Acuan utama |
+| --- | --- |
+| Aturan bisnis, alur pendaftar/panitia, kriteria penerimaan | [`tasks/01-prd-dan-alur-terbaru.md`](tasks/01-prd-dan-alur-terbaru.md) |
+| Arsitektur, skema/route usulan, gap kode dan keamanan | [`tasks/02-arsitektur-dan-audit.md`](tasks/02-arsitektur-dan-audit.md) |
+| Urutan perbaikan dan checklist siap luncur | [`tasks/03-refactoring-plan.md`](tasks/03-refactoring-plan.md) |
+| Status implementasi dan bukti uji aktual | [`PROJECT_STATUS.md`](PROJECT_STATUS.md) |
+| Ringkasan pekerjaan berikutnya | [`TODO_ROADMAP.md`](TODO_ROADMAP.md) |
+| Lingkungan uji, backup, migrasi, kanal pesan, gerbang rilis | [`OPERATIONS.md`](OPERATIONS.md) |
 
-- `blueprints/` — cetak biru, spesifikasi dashboard, matriks modul, workflow, dan roadmap implementasi Admin/Superadmin.
-- `manual/` — panduan operasional pengguna dan panitia.
-- `audits/` — audit, isu yang diketahui, dan rekonsiliasi status.
-- `phases/` — laporan historis per fase; statusnya dipertahankan sebagai snapshot.
-- `deployment/` — panduan lingkungan dan rilis.
-- `uat/` — rencana serta hasil uji penerimaan.
+Tiga berkas `tasks/` adalah **rancangan terbaru yang disahkan sebagai acuan dokumentasi**, bukan klaim bahwa seluruhnya sudah berjalan di kode. `PROJECT_STATUS.md` membedakan bukti implementasi dari rencana. Jika aturan lama berbeda, gunakan keputusan pemilik pada `tasks/01` dan catat gap di `tasks/02`/`tasks/03`.
 
-## Aturan governance
+Catatan uji lapangan bertanggal ada di `livetest/` dan `adminlivetest/` pada akar repositori. Laporan fase, manual, blueprint, dan UAT lama yang bertentangan atau terduplikasi telah dibersihkan dari dokumentasi aktif; versi historisnya tetap dapat dilihat di riwayat Git sebelum konsolidasi 29 November 2026. Jangan menganggap hasil lama sebagai bukti kesiapan panel resmi.
 
-1. Setiap klaim `IMPLEMENTED` harus memiliki rute/controller/view atau test yang dapat ditunjuk.
-2. Permission yang hanya ada di seeder dicatat sebagai *planned capability*, bukan fitur selesai.
-3. Dokumen historis diberi tanggal/snapshot dan tidak diedit untuk mengubah fakta masa lalu.
-4. Status saat ini, gap, keputusan bisnis, dan bukti verifikasi dicatat di `PROJECT_STATUS.md` serta audit rekonsiliasi terbaru.
-5. Jangan menaruh credential, token, HMAC key, NIK, OTP, atau URL/path lokal absolut di dokumentasi.
-
-## Titik mulai Admin/Superadmin
-
-Baca [`blueprints/README.md`](blueprints/README.md), lalu [`ADMIN-SUPERADMIN-PLATFORM-BLUEPRINT.md`](blueprints/ADMIN-SUPERADMIN-PLATFORM-BLUEPRINT.md). Blueprint ini adalah rencana yang belum mengubah kode runtime.
+`ahmaddanyfn.biz.id` adalah situs **uji dummy** meski memakai `APP_ENV=production`. Panel resmi MIN akan terpisah dan membutuhkan penerimaan serta persetujuan peluncuran sendiri.

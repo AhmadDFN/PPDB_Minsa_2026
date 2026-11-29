@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\Actions\Registration\ApproveAndAssignQueueNumberAction;
 use App\Enums\DocumentVerificationStatus;
 use App\Models\AdmissionPeriod;
 use App\Models\AdmissionPeriodProgram;
@@ -71,6 +72,30 @@ class DocumentVerificationTest extends TestCase
     {
         $document = $this->documentFor(Registration::factory()->draft()->create());
         $this->actingAs($this->admin())->post(route('admin.document-verification.approve', [$document->registration, $document]))->assertNotFound();
+    }
+
+    public function test_approval_failure_returns_generic_error_without_internal_details(): void
+    {
+        $document = $this->documentFor(Registration::factory()->submitted()->create());
+        Storage::disk('ppdb_private')->put($document->file_path, '%PDF-test');
+
+        $this->mock(ApproveAndAssignQueueNumberAction::class, function ($mock): void {
+            $mock->shouldReceive('execute')
+                ->once()
+                ->andThrow(new \RuntimeException('SQLSTATE[HY000]: General error: 1 UNIQUE constraint failed: registration_number'));
+        });
+
+        $response = $this->actingAs($this->admin())
+            ->post(route('admin.document-verification.approve-registration', [$document->registration]));
+
+        $response->assertRedirect()
+            ->assertSessionHas('error');
+
+        $errorMessage = session('error');
+        $this->assertStringNotContainsString('SQLSTATE', $errorMessage);
+        $this->assertStringNotContainsString('UNIQUE constraint', $errorMessage);
+        $this->assertStringNotContainsString('registration_number', $errorMessage);
+        $this->assertSame('Gagal mengesahkan berkas. Silakan coba lagi atau hubungi administrator sistem.', $errorMessage);
     }
 
     private function admin(): User

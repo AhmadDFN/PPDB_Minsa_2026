@@ -30,6 +30,7 @@ class RegistrationPdfRenderer
 
         $view = match ($type) {
             PdfDocumentType::DRAFT => 'pdf.registration.draft',
+            PdfDocumentType::SUBMISSION_RECEIPT => 'pdf.registration.submission-receipt',
             PdfDocumentType::FINAL => 'pdf.registration.final',
         };
 
@@ -47,7 +48,9 @@ class RegistrationPdfRenderer
         $pdf->addInfo([
             'Title' => $type === PdfDocumentType::DRAFT
                 ? 'Draf Pendaftaran MIN 1 Kota Madiun'
-                : 'Bukti Pendaftaran MIN 1 Kota Madiun',
+                : ($type === PdfDocumentType::SUBMISSION_RECEIPT
+                    ? 'Bukti Pengiriman Pendaftaran MIN 1 Kota Madiun'
+                    : 'Bukti Pendaftaran MIN 1 Kota Madiun'),
             'Author' => config('ppdb.pdf.school_name'),
             'Subject' => $type->label(),
         ]);

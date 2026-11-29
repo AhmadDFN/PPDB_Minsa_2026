@@ -34,6 +34,11 @@ class RegistrationPdfController extends Controller
         return $this->generate($request, $action, PdfDocumentType::FINAL);
     }
 
+    public function storeSubmissionReceipt(Request $request, GenerateRegistrationPdfAction $action): RedirectResponse
+    {
+        return $this->generate($request, $action, PdfDocumentType::SUBMISSION_RECEIPT);
+    }
+
     public function download(Request $request, RegistrationPdfVersion $pdfVersion): Response
     {
         $applicant = $request->user()->applicant()->firstOrFail();
@@ -49,9 +54,11 @@ class RegistrationPdfController extends Controller
             abort(404);
         }
 
-        $filenamePrefix = $ownedVersion->document_type === PdfDocumentType::FINAL
-            ? 'Bukti-Pendaftaran'
-            : 'Draf-Pendaftaran';
+        $filenamePrefix = match ($ownedVersion->document_type) {
+            PdfDocumentType::FINAL => 'Bukti-Pendaftaran',
+            PdfDocumentType::SUBMISSION_RECEIPT => 'Bukti-Pengiriman',
+            PdfDocumentType::DRAFT => 'Draf-Pendaftaran',
+        };
         $filename = $filenamePrefix.'-v'.$ownedVersion->version_number.'.pdf';
 
         return response($contents, 200, [
@@ -92,6 +99,8 @@ class RegistrationPdfController extends Controller
             ->route('applicant.dashboard')
             ->with('success', $type === PdfDocumentType::DRAFT
                 ? 'PDF draf berhasil dibuat.'
-                : 'Bukti PDF final berhasil dibuat.');
+                : ($type === PdfDocumentType::SUBMISSION_RECEIPT
+                    ? 'Bukti pengiriman PDF berhasil dibuat.'
+                    : 'Bukti PDF final berhasil dibuat.'));
     }
 }

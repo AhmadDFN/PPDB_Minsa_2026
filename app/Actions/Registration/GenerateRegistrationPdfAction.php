@@ -44,13 +44,13 @@ class GenerateRegistrationPdfAction
         $filePath = '';
 
         try {
-            if ($type === PdfDocumentType::FINAL) {
+            if ($type === PdfDocumentType::FINAL || $type === PdfDocumentType::SUBMISSION_RECEIPT) {
                 $verificationToken = bin2hex(random_bytes(32));
             }
 
             $verificationUrl = $verificationToken === null
                 ? null
-                : $this->verificationUrl($verificationToken, $snapshot['document']['registration_number']);
+                : $this->verificationUrl($verificationToken, $snapshot['registration_number']);
             $pdfBytes = $this->renderer->render($type, $snapshot['document'], $verificationUrl);
 
             if (! str_starts_with($pdfBytes, '%PDF-')) {
@@ -189,6 +189,7 @@ class GenerateRegistrationPdfAction
 
             return [
                 'data_revision' => (int) $registration->data_revision,
+                'registration_number' => $registration->registration_number,
                 'document' => $this->documentData($registration, $type),
             ];
         });
@@ -200,6 +201,14 @@ class GenerateRegistrationPdfAction
             throw ValidationException::withMessages([
                 'pdf' => 'Draf PDF hanya dapat dibuat selama pendaftaran berstatus DRAFT.',
             ]);
+        }
+
+        if ($type === PdfDocumentType::SUBMISSION_RECEIPT) {
+            if (! $registration->isSubmitted() || $registration->submitted_at === null) {
+                throw ValidationException::withMessages([
+                    'pdf' => 'Bukti pengiriman hanya dapat dibuat setelah pendaftaran dikirim.',
+                ]);
+            }
         }
 
         if ($type === PdfDocumentType::FINAL) {
@@ -432,7 +441,7 @@ class GenerateRegistrationPdfAction
         return str_repeat('*', max(0, strlen($digits) - 4)).substr($digits, -4);
     }
 
-    private function verificationUrl(string $token, string $registrationNumber): string
+    private function verificationUrl(string $token, ?string $registrationNumber): string
     {
         if (app()->isProduction()) {
             $appUrl = (string) config('app.url');
@@ -449,10 +458,12 @@ class GenerateRegistrationPdfAction
             }
         }
 
-        return route('public.registration-pdfs.verify', [
-            'token' => $token,
-            'registration_number' => $registrationNumber,
-        ]);
+        $params = ['token' => $token];
+        if ($registrationNumber !== null && $registrationNumber !== '') {
+            $params['registration_number'] = $registrationNumber;
+        }
+
+        return route('public.registration-pdfs.verify', $params);
     }
 
     /**

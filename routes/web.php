@@ -113,6 +113,7 @@ Route::middleware(['auth', 'active', 'applicant'])->prefix('pendaftar')->name('a
         Route::get('/pendaftaran/tinjau', [RegistrationReviewController::class, 'show'])->name('registration.review');
         Route::post('/pendaftaran/kirim', [RegistrationSubmissionController::class, 'store'])->name('registration.submit');
         Route::post('/pendaftaran/pdf/draft', [RegistrationPdfController::class, 'storeDraft'])->middleware('throttle:5,1')->name('registration.pdf.draft');
+        Route::post('/pendaftaran/pdf/bukti-pengiriman', [RegistrationPdfController::class, 'storeSubmissionReceipt'])->middleware('throttle:5,1')->name('registration.pdf.submission-receipt');
         Route::post('/pendaftaran/pdf/final', [RegistrationPdfController::class, 'storeFinal'])->middleware('throttle:5,1')->name('registration.pdf.final');
         Route::get('/pendaftaran/pdf/{pdfVersion}/unduh', [RegistrationPdfController::class, 'download'])->name('registration.pdf.download');
 

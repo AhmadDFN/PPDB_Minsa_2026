@@ -14,7 +14,7 @@ Pedoman wajib dan instruksi permanen coding agent/developer di repositori ini. S
   - Alur layanan pendaftar berlanjut sampai bukti pendaftaran dan proses wawancara selesai sesuai role/permission.
   - Sistem **TIDAK MENGELOLA** seleksi siswa, perankingan, pengumuman kelulusan/penolakan, maupun daftar ulang (*out-of-scope*).
   - **TIDAK ADA** pembatasan kuota pendaftaran pada sistem.
-- **Referensi Detail**: `docs/PROJECT_BLUEPRINT.md`, `docs/BUSINESS_REQUIREMENTS.md`, `docs/PROJECT_STATUS.md`.
+- **Referensi Detail**: `docs/tasks/01-prd-dan-alur-terbaru.md` untuk rancangan resmi dan `docs/PROJECT_STATUS.md` untuk status implementasi aktual.
 
 ### Klasifikasi lingkungan menurut pemilik (27 November 2026)
 
@@ -26,7 +26,7 @@ Pedoman wajib dan instruksi permanen coding agent/developer di repositori ini. S
 - **Backend**: Laravel 13.x, PHP 8.3+.
 - **Database**: MySQL/MariaDB (InnoDB, UTF8MB4) untuk produksi; SQLite `:memory:` untuk test suite.
 - **ORM & Otorisasi**: Eloquent ORM & Spatie Laravel Permission 8.5+ (guard `web`).
-- **Frontend**: Blade Templates + Tailwind CSS v4 + Vanilla JS murni + Vite.
+- **Frontend**: Blade Templates + Tailwind CSS v4 + Vanilla JS murni + Vite. Pengecualian terukur untuk GSAP/Lenis hanya pada landing page sesuai §7.
 - **WhatsApp Gateway**: Fonnte API (`FONNTE_TOKEN` via environment).
 - **LARANGAN KERAS**: Dilarang memperkenalkan Bootstrap, Inertia.js, Vue, React, Svelte, Angular, atau framework SPA lainnya.
 
@@ -37,7 +37,7 @@ Pedoman wajib dan instruksi permanen coding agent/developer di repositori ini. S
 - **Validasi**: Seluruh input wajib melalui *Form Request Validation* dengan pesan berbahasa Indonesia.
 - **Ketahanan Sistem**: Fail-closed untuk konfigurasi keamanan. Integrasi Fonnte API wajib menerapkan timeout handling dan graceful degradation.
 - **Gaya Kode**: Standar Laravel Pint (`vendor/bin/pint --test`).
-- **Referensi Detail**: `docs/SYSTEM_ARCHITECTURE.md`, `docs/TECHNICAL_DECISIONS.md`.
+- **Referensi Detail**: `docs/tasks/02-arsitektur-dan-audit.md`.
 
 ---
 
@@ -46,8 +46,8 @@ Pedoman wajib dan instruksi permanen coding agent/developer di repositori ini. S
 2. **Status Pendaftaran**: Hanya mengenal **`DRAFT`** dan **`SUBMITTED`**. Submit formulir bersifat atomik dan idempoten.
 3. **Perhitungan Usia**: Usia dihitung dinamis (*runtime*) terhadap `age_reference_date` periode aktif. **Dilarang disimpan sebagai kolom database**. Tidak ada diskualifikasi umur otomatis.
 4. **Dokumen Persyaratan**: Maksimal global/default **5120 KB (5 MB)**. Tersimpan privat di `storage/app/private/ppdb/documents`. Penggantian berkas mencatat riwayat revisi.
-5. **Bukti Pendaftaran PDF**: Draft ber-watermark "DRAFT". Status submitted menerbitkan Bukti Pendaftaran resmi ber-QR verifikasi minimalis (tanpa PII). Bukan bukti kelulusan.
-6. **Keputusan Fase 10.4 (STATUS: `APPROVED — PENDING IMPLEMENTATION`)**:
+5. **Bukti Pendaftaran PDF**: Draft ber-watermark "DRAFT". Setelah `SUBMITTED`, rancangan terbaru meminta bukti pengiriman ber-QR tanpa nomor; setelah pengesahan berkas, bukti bernomor `YYNNNN`. QR versi lama tetap dapat diverifikasi tanpa PII. Bukan bukti kelulusan. **Kode belum sepenuhnya sesuai.**
+6. **Keputusan Fase 10.4 dan rancangan 29 November 2026 (`APPROVED — IMPLEMENTATION GAPS OPEN`)**:
    - Form registrasi hanya: NIK, nama lengkap, nomor WA, dan persetujuan orang tua/wali.
    - Password dibuat otomatis oleh sistem (random secure password).
    - Password sementara dikirim via WhatsApp hanya setelah OTP berhasil diverifikasi.
@@ -57,8 +57,11 @@ Pedoman wajib dan instruksi permanen coding agent/developer di repositori ini. S
    - Nomor `YYNNNN` diterbitkan secara atomik saat pendaftaran disahkan panitia setelah seluruh dokumen wajib `APPROVED`, lalu digunakan untuk pemetaan batch wawancara.
    - Nama institusi dapat diatur melalui konfigurasi Superadmin.
    - Pending registration recovery wajib mempertahankan akun dan nomor registrasi yang sama.
-   *(Dilarang menandai poin di atas sebagai IMPLEMENTED sebelum kode dan pengujian membuktikannya).*
-- **Referensi Detail**: `docs/BUSINESS_REQUIREMENTS.md`, `docs/manual/`.
+   - Nomor telepon wali wajib sebagai kontak. Izin WhatsApp terpisah; tanpa izin, tidak ada kiriman WA dan panitia menghubungi via telepon serta mencatat hasilnya. Ganti nomor hanya setelah verifikasi identitas di PTSP; pemulihan ke nomor lama tetap mandiri.
+   - Batch wawancara diatur superadmin. Rentang nomor menentukan peserta dan kuota otomatis. Admin PPDB serta superadmin dapat meninjau daftar dan menekan **Kirim Jadwal** atau **Kirim Perubahan Jadwal**; jadwal tidak dikirim otomatis saat pengesahan.
+   - Pemeriksaan berkas fisik asli wajib untuk semua sebelum wawancara; pengesahan nomor hanya berdasarkan berkas unggahan.
+   *(Status setiap poin harus dibuktikan dari kode dan tes; keputusan yang disahkan belum otomatis berarti IMPLEMENTED.)*
+- **Referensi Detail**: `docs/tasks/01-prd-dan-alur-terbaru.md` dan `docs/tasks/03-refactoring-plan.md`.
 
 ---
 
@@ -67,7 +70,7 @@ Pedoman wajib dan instruksi permanen coding agent/developer di repositori ini. S
 2. **Keamanan OTP**: 6 digit, HMAC-SHA256 (`OTP_HMAC_KEY`), masa berlaku 5 menit, maksimal 5 percobaan salah. Konteks aktivasi dan lupa password terpisah. Verifikasi via `hash_equals()` dan `lockForUpdate()`.
 3. **Autentikasi & Guard**: Satu tabel `users`, satu guard `web`. Pendaftar login via NIK (`applicant`), Admin via Email (`admin`). Calon siswa dilarang keras memiliki role Spatie atau akses `/admin/*`. Akun `PENDING_ACTIVATION` atau `SUSPENDED` ditolak login.
 4. **Pencegahan Kebocoran**: Dilarang meminta/menampilkan kredensial di chat. Dilarang mencatat plaintext NIK, OTP, password, token Fonnte, atau Authorization header ke file log atau respons web/API.
-- **Referensi Detail**: `docs/SECURITY_AND_TESTING.md`.
+- **Referensi Detail**: `docs/tasks/02-arsitektur-dan-audit.md`.
 
 ---
 
@@ -77,15 +80,19 @@ Pedoman wajib dan instruksi permanen coding agent/developer di repositori ini. S
 3. **Integritas Relasi**: Pertahankan unsigned big integer PK dan FK di seluruh tabel. Dilarang menonaktifkan FK checks atau unique constraint tanpa persetujuan.
 4. **Identifier Indeks**: Berikan nama indeks eksplisit dan pendek guna mencegah batas panjang identifier MariaDB 10.4.
 5. **Anti-Destruktif**: Dilarang menjalankan `migrate:fresh` pada basis data staging atau produksi.
-- **Referensi Detail**: `docs/DATABASE_DESIGN.md`.
+- **Referensi Detail**: `docs/tasks/02-arsitektur-dan-audit.md`.
 
 ---
 
 ## 7. FRONTEND STANDARDS
-1. **Stack UI**: Blade + Tailwind CSS v4 + Vanilla JS murni.
+1. **Stack UI**: Blade + Tailwind CSS v4 + Vanilla JS murni. GSAP dan Lenis boleh khusus landing page jika manfaat kinerja terukur dan aksesibilitasnya baik; tidak dipakai di portal pendaftar atau panel staf.
 2. **Kualitas Desain**: Mengacu pada `.agents/skills/design-taste-frontend/SKILL.md` (tipografi modern, anti-slop, visual profesional, ramah pengguna).
 3. **Isolasi Layout**: Halaman pendaftar internal wajib memakai `<x-layouts.applicant>` dan `<x-navigation.applicant-navbar>`. Dilarang mencampur komponen landing page (`#alur`, `#ptsp`) ke portal pendaftar.
 4. **Jam Layanan**: Seluruh teks jam operasional PTSP menggunakan **07.00 – 15.00 WIB**.
+
+### Skill kerja yang berlaku
+
+Gunakan skill global `superpowers` (`brainstorming`, `writing-plans`, verifikasi) ketika merancang atau mengerjakan perubahan. Untuk audit/perapian kode, gunakan skill relevan dari `addyosmani/agent-skills` termasuk `security-and-hardening`; untuk antarmuka gunakan `web-design-guidelines` dari `vercel-labs/agent-skills` dan panduan aksesibilitas. Gunakan `ponytail` sebagai konvensi kerja agen bila cocok. Skill dipilih sesuai tugas dan tetap digunakan selama membantu; hentikan hanya jika tugasnya tidak lagi memerlukannya. Instruksi pemilik dan aturan proyek tetap lebih tinggi daripada skill. Instalasi global berada di `~/.codex/skills/`; jika agen lain belum memilikinya, pasang sebelum mengandalkan instruksinya.
 
 ---
 
@@ -101,8 +108,8 @@ Sebelum menyelesaikan sesi, jalankan gate pengujian wajib:
 ---
 
 ## 9. DOCUMENTATION RULES
-1. **Single Source of Truth**: `docs/PROJECT_STATUS.md` adalah sumber kebenaran tunggal status proyek.
-2. **Sinkronisasi Progres**: Setiap menyelesaikan fase atau mengubah behavior sistem, segera perbarui `docs/PROJECT_STATUS.md`, `docs/TODO_ROADMAP.md`, dan berkas di `docs/phases/`.
+1. **Single Source of Truth**: `docs/tasks/01-prd-dan-alur-terbaru.md` adalah aturan bisnis/rancangan; `docs/tasks/02-arsitektur-dan-audit.md` adalah arsitektur/temuan; `docs/tasks/03-refactoring-plan.md` adalah checklist kerja. `docs/PROJECT_STATUS.md` tetap sumber tunggal status implementasi dan hasil gate aktual.
+2. **Sinkronisasi Progres**: Setiap menyelesaikan fase atau mengubah behavior sistem, perbarui `docs/PROJECT_STATUS.md` dan checklist di `docs/tasks/03-refactoring-plan.md`. `docs/TODO_ROADMAP.md` hanya penunjuk singkat menuju checklist itu.
 3. **Efisiensi Konteks**: Jangan membaca ulang seluruh berkas `docs/` jika tidak relevan. Baca hanya berkas terkait ruang lingkup aktif.
 
 ---
@@ -122,7 +129,7 @@ Gunakan format pesan **Conventional Commits** (`feat:`, `fix:`, `docs:`, dll.).
 Setiap agen AI wajib mengikuti 16 urutan kerja berikut:
 1. **Baca AGENTS.md** pada awal sesi kerja.
 2. **Periksa Status Git**: Jalankan `git status` dan `git log -1`.
-3. **Baca Dokumentasi Relevan**: Buka berkas spesifik di `docs/` yang berkaitan dengan tugas.
+3. **Baca Dokumentasi Relevan**: Mulai dari `docs/README.md`, lalu buka hanya berkas canonical di `docs/tasks/` dan status yang berkaitan dengan tugas.
 4. **Audit Implementasi Aktual**: Periksa kode dan tes eksisting sebelum menulis kode baru.
 5. **Analisis Dampak**: Petakan dependensi dan komponen yang berpotensi terpengaruh.
 6. **Rencana Ringkas**: Susun langkah pengerjaan terarah sebelum eksekusi.

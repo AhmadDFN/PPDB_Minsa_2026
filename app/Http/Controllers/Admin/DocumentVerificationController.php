@@ -95,7 +95,7 @@ class DocumentVerificationController
         } catch (Throwable $e) {
             report($e);
 
-            return back()->with('error', 'Gagal mengesahkan berkas: '.$e->getMessage());
+            return back()->with('error', 'Gagal mengesahkan berkas. Silakan coba lagi atau hubungi administrator sistem.');
         }
     }
 

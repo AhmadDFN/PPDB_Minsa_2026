@@ -408,7 +408,7 @@
                             <h2 id="registration-pdf-heading" class="text-base font-bold text-[#F0F4F8]">Dokumen PDF Pendaftaran</h2>
                         </div>
                         <p class="mt-1 text-xs leading-relaxed text-[#8892A8] max-w-2xl">
-                            PDF disimpan secara privat. Draf bukan bukti resmi; bukti final tersedia setelah pendaftaran dikirim. Cetak dan bawa ke Loket PTSP MIN 1 Kota Madiun pada jam kerja resmi (Senin – Jumat 07.00 – 15.00 WIB).
+                            PDF disimpan secara privat. Draf bukan bukti resmi; bukti pengiriman ber-QR tersedia setelah pendaftaran dikirim, dan bukti bernomor tersedia setelah pengesahan panitia. Cetak dan bawa ke Loket PTSP MIN 1 Kota Madiun pada jam kerja resmi (Senin – Jumat 07.00 – 15.00 WIB).
                         </p>
                     </div>
 
@@ -421,13 +421,25 @@
                         </form>
                     @elseif ($registration?->isSubmitted())
                         @php
+                            $isApproved = $registration?->registration_number !== null;
                             $latestFinalPdf = $pdfVersions
                                 ? $pdfVersions->filter(fn ($version) => $version->document_type->value === 'final')->first()
                                 : null;
                             $latestFinalStatus = $latestFinalPdf && isset($pdfVersionStatuses[$latestFinalPdf->id]) ? $pdfVersionStatuses[$latestFinalPdf->id] : null;
+                            $latestReceiptPdf = $pdfVersions
+                                ? $pdfVersions->filter(fn ($version) => $version->document_type->value === 'submission_receipt')->first()
+                                : null;
+                            $latestReceiptStatus = $latestReceiptPdf && isset($pdfVersionStatuses[$latestReceiptPdf->id]) ? $pdfVersionStatuses[$latestReceiptPdf->id] : null;
                         @endphp
 
-                        @if ($latestFinalStatus !== 'current')
+                        @if (! $isApproved && $latestReceiptStatus !== 'current')
+                            <form method="POST" action="{{ route('applicant.registration.pdf.submission-receipt') }}">
+                                @csrf
+                                <button type="submit" class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold text-[#F0F4F8] bg-primary-600 hover:bg-primary-500 transition shadow-md cursor-pointer">
+                                    {{ $latestReceiptPdf ? 'Perbarui Bukti Pengiriman' : 'Buat Bukti Pengiriman' }}
+                                </button>
+                            </form>
+                        @elseif ($isApproved && $latestFinalStatus !== 'current')
                             <form method="POST" action="{{ route('applicant.registration.pdf.final') }}">
                                 @csrf
                                 <button type="submit" class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold text-[#F0F4F8] bg-primary-600 hover:bg-primary-500 transition shadow-md cursor-pointer">
