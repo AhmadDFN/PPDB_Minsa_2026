@@ -13,11 +13,11 @@
     ][$type] ?? 'alert-info';
 
     $iconClasses = [
-        'success' => 'text-green-600',
-        'danger'  => 'text-red-600',
-        'warning' => 'text-amber-600',
-        'info'    => 'text-blue-600',
-    ][$type] ?? 'text-blue-600';
+        'success' => 'text-green-400',
+        'danger'  => 'text-red-400',
+        'warning' => 'text-amber-400',
+        'info'    => 'text-blue-400',
+    ][$type] ?? 'text-blue-400';
 @endphp
 
 <div {{ $attributes->merge(['class' => "alert {$typeClasses} flex items-start gap-3 shadow-2xs " . ($dismissible ? 'alert-dismissible' : '')]) }} role="alert">

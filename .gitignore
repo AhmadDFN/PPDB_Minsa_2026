@@ -27,3 +27,5 @@ Thumbs.db
 /skills-lock.json
 /.worktrees
 
+/.worktrees
+/.worktrees${wt}
