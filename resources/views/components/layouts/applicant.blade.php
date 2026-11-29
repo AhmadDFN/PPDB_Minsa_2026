@@ -8,7 +8,8 @@
 
     <title>{{ isset($title) ? $title . ' — ' : '' }}Portal Pendaftar — MIN 1 Kota Madiun</title>
 
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-minsatama.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/logo-minsatama.png') }}">
 
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
