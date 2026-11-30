@@ -42,3 +42,5 @@ flowchart TD
 **Cara membaca status.** `DRAFT` berarti formulir masih berupa draf. `SUBMITTED` berarti wali sudah mengirim formulir. Setiap lampiran memiliki status pemeriksaan sendiri. Pengesahan dapat dikenali dari nomor enam digit dan label **Terverifikasi** di panel panitia. Dua digit awal mengikuti tahun penerimaan dan empat digit berikutnya adalah urutan bersama lintas program.
 
 **Setelah pengesahan.** Ikuti jadwal wawancara yang telah dikonfirmasi panitia dan bawa berkas asli. Pemeriksaan fisik merupakan langkah layanan tersendiri. Jika informasi jadwal meragukan, hubungi PTSP pada hari kerja pukul **07.00 – 15.00 WIB**.
+
+**Akun uji.** Daftar akun dummy untuk pengujian manual lokal tersedia di [Akun uji untuk pengujian manual](./04-akun-uji-manual.md). Jangan gunakan kredensial uji pada panel resmi.
