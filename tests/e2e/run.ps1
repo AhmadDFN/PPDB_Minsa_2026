@@ -1,3 +1,4 @@
+param([switch]$ManualBook)
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $runtime = Join-Path $PSScriptRoot '.runtime'
@@ -6,6 +7,7 @@ $resolvedRoot = [System.IO.Path]::GetFullPath($repo)
 if (-not $resolvedRuntime.StartsWith($resolvedRoot + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
     throw 'Target cleanup di luar workspace.'
 }
+if ($ManualBook -and (Test-Path -LiteralPath $resolvedRuntime)) { throw 'Runtime E2E sedang digunakan.' }
 if (Test-Path -LiteralPath $resolvedRuntime) { Remove-Item -LiteralPath $resolvedRuntime -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $resolvedRuntime, (Join-Path $runtime 'storage/app/private'), (Join-Path $runtime 'storage/framework/cache'), (Join-Path $runtime 'storage/framework/sessions'), (Join-Path $runtime 'storage/framework/views'), (Join-Path $runtime 'storage/logs') | Out-Null
 
@@ -26,7 +28,8 @@ $env:E2E_FIXTURE_PATH = Join-Path $resolvedRuntime 'fixtures.json'
 $env:E2E_PASSWORD = New-RandomHex 12
 $env:SUPERADMIN_PASSWORD = $env:E2E_PASSWORD
 $env:DEFAULT_ADMIN_PASSWORD = $env:E2E_PASSWORD
-$env:OTP_DRIVER = 'null'
+# Laravel converts unquoted null to PHP null. Preserve the driver name as a string.
+$env:OTP_DRIVER = '"null"'
 $env:FONNTE_TOKEN = ''
 $env:MAIL_MAILER = 'array'
 $env:CACHE_STORE = 'array'
@@ -52,12 +55,17 @@ try {
     $probe = (Invoke-WebRequest -Uri "$($env:APP_URL)/__e2e_storage_probe" -UseBasicParsing -TimeoutSec 3).Content
     if ($probe -ne 'isolated') { throw 'Server E2E tidak memakai storage terisolasi.' }
     Push-Location (Join-Path $repo 'tests/e2e')
-    & .\node_modules\.bin\playwright.cmd test
+    if ($ManualBook) {
+        $skill = Join-Path $env:USERPROFILE '.agents/skills/playwright-skill/run.js'
+        node $skill manual-book.cjs
+    } else {
+        & .\node_modules\.bin\playwright.cmd test
+    }
     $testExit = $LASTEXITCODE
     Pop-Location
     exit $testExit
 } finally {
     if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force; $server.WaitForExit() }
     if ((Get-Location).Path -ne $repo) { Pop-Location }
-    if ($env:E2E_KEEP_RUNTIME -ne '1' -and (Test-Path -LiteralPath $resolvedRuntime)) { Remove-Item -LiteralPath $resolvedRuntime -Recurse -Force }
+    if (($ManualBook -or $env:E2E_KEEP_RUNTIME -ne '1') -and (Test-Path -LiteralPath $resolvedRuntime)) { Remove-Item -LiteralPath $resolvedRuntime -Recurse -Force }
 }
