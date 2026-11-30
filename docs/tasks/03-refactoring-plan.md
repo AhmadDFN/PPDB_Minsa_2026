@@ -125,15 +125,18 @@ Checklist fase di atas adalah cakupan. Setiap paket berikut memberi file awal, u
 
 **Files:** `app/Actions/Registration/GenerateRegistrationPdfAction.php`, `app/Services/Registration/RegistrationPdfVerificationService.php`, `app/Http/Controllers/RegistrationPdfVerificationController.php`, view PDF/QR terkait, migration additive bila diperlukan; `tests/Feature/Applicant/RegistrationPdfTest.php`, `tests/Feature/RegistrationPdfVerificationTest.php`.
 
-- [ ] Tulis tes: SUBMITTED tanpa nomor mendapat PDF bukti pengiriman ber-QR; setelah pengesahan PDF bernomor terbit; kedua QR terverifikasi dengan jenis/versi tepat tanpa PII.
-- [ ] Jalankan kedua tes PDF; catat kegagalan awal.
-- [ ] Perluas enum/versi PDF dan verifikator dengan token opaque; perbaiki field batch yang dipakai PDF sesuai model; jalankan tes PDF dan akses privat.
+- [x] Tulis dan jalankan tes bukti pengiriman PDF tanpa nomor setelah SUBMITTED; E2E lokal User→Admin→Superadmin juga lulus pada basis `9ad8634` beserta perbaikan yang dicatat di `04-laporan-e2e-playwright.md`.
+- [x] Tambah tipe `SUBMISSION_RECEIPT` dan unduhan privat tanpa nomor; PDF final bernomor setelah pengesahan juga lulus E2E lokal.
+- [ ] Lengkapi dan uji verifikasi publik QR bukti pengiriman versi lama serta PDF bernomor dengan jenis/versi tepat tanpa PII; uji pemindaian QR fisik dan status versi lama setelah pengesahan.
+- [ ] Cocokkan field batch yang dipakai PDF dengan model aktual dan uji PDF berjadwal.
 
 ### Task 5 — Pengesahan, nomor, dan kunci koreksi (P0)
 
 **Files:** `app/Actions/Registration/ApproveAndAssignQueueNumberAction.php`, `app/Services/Registration/RegistrationNumberGeneratorService.php`, `app/Services/Registration/RegistrationEditService.php`, `app/Http/Controllers/Admin/DocumentVerificationController.php`; `tests/Feature/Interview/QueueNumberAndVerificationTest.php`, `tests/Feature/Admin/RegistrationReopenTest.php`, `tests/Feature/Database/MySqlRegistrationConcurrencyTest.php`.
 
 - [ ] Tulis tes: pengesahan tanpa semua berkas approved gagal; satu nomor `YYNNNN` global saat klik ganda; tidak ada pesan jadwal/placeholder; data terkunci setelah pengesahan kecuali reopen; nomor 9999 menahan pengesahan berikutnya.
+- [x] Tambah tes SQLite untuk data lama/seeder yang sudah memiliki `YYNNNN` tetapi penghitung tahunan kosong/tertinggal; generator merekonsiliasi tanpa mengubah nomor lama.
+- [ ] Buktikan rekonsiliasi nomor pada MariaDB tes terisolasi, termasuk klik bersamaan dan batas 9.999, sebelum peluncuran resmi.
 - [ ] Jalankan tes terarah termasuk MariaDB pada database **tes terisolasi**; catat kegagalan.
 - [ ] Pisahkan efek samping WA dari transaksi, kunci edit, pertahankan PK/FK dan nomor lama, lalu jalankan tes ulang. Hapus generator legacy hanya setelah semua pemanggil dan data cocok.
 

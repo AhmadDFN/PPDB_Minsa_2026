@@ -86,7 +86,21 @@ class RegistrationNumberGeneratorService
             throw new RuntimeException('Urutan nomor antrean pendaftaran tidak dapat dikunci.');
         }
 
-        $nextSequence = (int) $sequence->last_sequence + 1;
+        $highestIssuedNumber = DB::table('registrations')
+            ->where('registration_number', 'like', $intakeYear.'____')
+            ->max('registration_number');
+        if ($highestIssuedNumber !== null && (
+            strlen((string) $highestIssuedNumber) !== 6
+            || ! ctype_digit((string) $highestIssuedNumber)
+        )) {
+            throw new RuntimeException('Nomor pendaftaran yang sudah terbit perlu diperiksa sebelum menerbitkan nomor baru.');
+        }
+
+        $lastIssuedSequence = $highestIssuedNumber === null ? 0 : (int) substr((string) $highestIssuedNumber, 2);
+        $highestQueueSequence = (int) DB::table('registrations')
+            ->where('registration_number', 'like', $intakeYear.'____')
+            ->max('queue_sequence');
+        $nextSequence = max((int) $sequence->last_sequence, $lastIssuedSequence, $highestQueueSequence) + 1;
         if ($nextSequence > 9999) {
             throw new RuntimeException('Urutan nomor antrean telah mencapai batas maksimal (9999). Silakan hubungi administrator.');
         }

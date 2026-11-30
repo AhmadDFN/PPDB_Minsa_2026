@@ -28,6 +28,7 @@ use App\Models\User;
 use Database\Seeders\InterviewMasterSeeder;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -146,6 +147,51 @@ class QueueNumberAndVerificationTest extends TestCase
             'registration_id' => $approved1->id,
             'action' => 'verified_and_queued',
         ]);
+    }
+
+    public function test_approve_action_reconciles_existing_number_when_counter_is_missing(): void
+    {
+        $admin = $this->createAdmin();
+        $existing = $this->createCompleteSubmittedRegistration();
+        $existing->update([
+            'registration_number' => '270001',
+            'queue_sequence' => 1,
+            'verified_at' => now(),
+            'verified_by' => $admin->id,
+        ]);
+        $pending = $this->createCompleteSubmittedRegistration();
+
+        $approved = app(ApproveAndAssignQueueNumberAction::class)->execute($pending, $admin);
+
+        $this->assertSame('270001', $existing->fresh()->registration_number);
+        $this->assertSame('270002', $approved->registration_number);
+        $this->assertSame(2, $approved->queue_sequence);
+        $this->assertDatabaseHas('yearly_registration_sequences', ['intake_year' => '27', 'last_sequence' => 2]);
+    }
+
+    public function test_approve_action_reconciles_existing_number_when_counter_is_behind(): void
+    {
+        $admin = $this->createAdmin();
+        $existing = $this->createCompleteSubmittedRegistration();
+        $existing->update([
+            'registration_number' => '270004',
+            'queue_sequence' => 4,
+            'verified_at' => now(),
+            'verified_by' => $admin->id,
+        ]);
+        DB::table('yearly_registration_sequences')->insert([
+            'intake_year' => '27',
+            'last_sequence' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $pending = $this->createCompleteSubmittedRegistration();
+
+        $approved = app(ApproveAndAssignQueueNumberAction::class)->execute($pending, $admin);
+
+        $this->assertSame('270005', $approved->registration_number);
+        $this->assertSame(5, $approved->queue_sequence);
+        $this->assertDatabaseHas('yearly_registration_sequences', ['intake_year' => '27', 'last_sequence' => 5]);
     }
 
     public function test_admin_endpoint_sahkan_succeeds_and_updates_status(): void

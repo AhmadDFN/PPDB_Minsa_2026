@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="PPDB MIN 1 Kota Madiun (MINSATAMA) T.A. {{ $activePeriod->academic_year ?? '2026/2027' }}. Madrasah berdiri 1948, akreditasi A. Pendaftaran dan wawancara 100% digital. Program Unggulan (Tahfidz & Sains) dan Reguler.">
+    <meta name="description" content="PPDB MIN 1 Kota Madiun (MINSATAMA). {{ $activePeriod?->academic_year ? 'T.A. '.$activePeriod->academic_year.'.' : 'Jadwal penerimaan menyusul.' }} Madrasah berdiri 1948, akreditasi A. Pendaftaran dan wawancara 100% digital. Program Unggulan (Tahfidz & Sains) dan Reguler.">
 
-    <title>PPDB {{ $activePeriod->academic_year ?? '2026/2027' }} | MIN 1 Kota Madiun (MINSATAMA)</title>
+    <title>{{ $activePeriod?->academic_year ? 'PPDB '.$activePeriod->academic_year : 'Informasi PPDB' }} | MIN 1 Kota Madiun (MINSATAMA)</title>
 
     <link rel="icon" type="image/png" href="{{ asset('images/logo-minsatama.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/logo-minsatama.png') }}">
@@ -96,7 +96,12 @@
             <div class="text-center max-w-4xl mx-auto">
                 <div data-hero-anim class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-600/10 border border-emerald-600/20 text-xs font-bold tracking-wide text-emerald-400 mb-6">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-glow"></span>
-                    PPDB {{ $activePeriod->academic_year ?? '2026/2027' }} dibuka &bull; 100% Digital &bull; PTSP 07.00-15.00 WIB
+                    @if ($activePeriod?->isOpen())
+                        PPDB {{ $activePeriod->academic_year }} dibuka
+                    @else
+                        Informasi PPDB
+                    @endif
+                    &bull; 100% Digital &bull; PTSP 07.00-15.00 WIB
                 </div>
 
                 <div data-hero-anim class="mb-6">
@@ -113,7 +118,18 @@
                     Madrasah Ibtidaiyah Negeri berdiri sejak <strong class="text-white">1948</strong>, akreditasi <strong class="text-amber-400">A</strong>. Pendaftaran, verifikasi, dan wawancara PPDB kini sepenuhnya digital. Pilih Program Unggulan (Tahfidz &amp; Sains) atau Reguler.
                 </p>
 
-                @if ($activePeriod?->end_date)
+                <article data-hero-anim class="mt-8 max-w-lg mx-auto rounded-2xl border border-emerald-600/20 bg-white/5 p-5 text-left">
+                    @if ($activePeriod)
+                        <h2 class="text-lg font-bold text-white">{{ $activePeriod->name }}</h2>
+                        <p class="mt-1 text-sm text-[#E8F0EC]">Tahun ajaran {{ $activePeriod->academic_year }}</p>
+                        <p class="mt-2 text-sm text-[#8892A8]">Pendaftaran {{ $activePeriod->start_date->translatedFormat('d F Y') }} – {{ $activePeriod->end_date->translatedFormat('d F Y') }}.</p>
+                    @else
+                        <h2 class="text-lg font-bold text-white">Belum ada periode aktif</h2>
+                        <p class="mt-1 text-sm text-[#8892A8]">Jadwal pendaftaran akan diumumkan oleh panitia PPDB.</p>
+                    @endif
+                </article>
+
+                @if ($activePeriod?->isOpen())
                 <div data-hero-anim class="mt-8 max-w-lg mx-auto" data-countdown-target="{{ $activePeriod->end_date->format('Y-m-d\\TH:i:sP') }}">
                     <div class="flex items-center justify-between text-xs text-[#4A5378] mb-3 px-1">
                         <span class="uppercase tracking-wider font-semibold text-amber-400">Batas Pendaftaran</span>
@@ -377,7 +393,7 @@
             {{-- Tabel jadwal --}}
             <div data-reveal class="mt-12 rounded-3xl p-6 sm:p-10 bg-white/5 border border-white/10">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                    <h3 class="text-lg font-extrabold text-white">Jadwal Seleksi T.A. {{ $activePeriod->academic_year ?? '2026/2027' }}</h3>
+                    <h3 class="text-lg font-extrabold text-white">Jadwal PPDB T.A. {{ $activePeriod->academic_year ?? 'menyusul' }}</h3>
                     <div class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400 bg-emerald-600/10 px-4 py-2 rounded-xl border border-emerald-600/20"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Verifikasi &amp; PTSP: 07.00-15.00 WIB</div>
                 </div>
                 <div class="overflow-x-auto">
@@ -499,7 +515,7 @@
             </div>
             <div class="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#4A5378]">
                 <p>&copy; {{ date('Y') }} MIN 1 Kota Madiun (MINSATAMA). Kementerian Agama RI.</p>
-                <p class="font-mono">PPDB DIGITAL &bull; {{ $activePeriod->academic_year ?? '2026/2027' }}</p>
+                <p class="font-mono">PPDB DIGITAL &bull; {{ $activePeriod->academic_year ?? 'tahun ajaran menyusul' }}</p>
             </div>
         </div>
     </footer>
@@ -512,7 +528,7 @@
                     <div class="w-9 h-9 rounded-xl bg-white/5 border border-white/10 p-1 shrink-0">
                         <img src="{{ asset('images/logo-minsatama.png') }}" alt="Logo" class="w-full h-full object-contain" width="28" height="28">
                     </div>
-                    <div><h3 class="font-bold text-white text-base sm:text-lg">Gerbang Aplikasi PPDB</h3><p class="text-xs text-[#8892A8]">100% Digital &bull; TA {{ $activePeriod->academic_year ?? '2026/2027' }}</p></div>
+                    <div><h3 class="font-bold text-white text-base sm:text-lg">Gerbang Aplikasi PPDB</h3><p class="text-xs text-[#8892A8]">100% Digital &bull; TA {{ $activePeriod->academic_year ?? 'menyusul' }}</p></div>
                 </div>
                 <button type="button" onclick="closePortalModal()" aria-label="Tutup" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-[#8892A8] flex items-center justify-center font-bold cursor-pointer">&#10005;</button>
             </div>

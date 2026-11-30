@@ -25,19 +25,19 @@ Temuan beserta file/baris dan batas bukti dijabarkan di `tasks/02`. Kategori “
 
 ## Quality gate terakhir yang dijalankan
 
-Audit lokal 30 November 2026 setelah perbaikan PDF bukti pengiriman dan sanitasi error:
+Audit lokal 30 November 2026 setelah perbaikan kartu periode dan rekonsiliasi nomor tahunan:
 
 | Gate | Hasil |
 | --- | --- |
-| `php artisan test` | **403 tes: 385 lulus, 2 gagal (LandingPeriodCardTest, pre-existing), 16 dilewati, 1.849 assertions.** |
+| `php artisan test` | **405 tes: 389 lulus, 0 gagal, 16 dilewati, 1.861 assertions.** Dua tes `LandingPeriodCardTest` dan dua tes rekonsiliasi nomor kini lulus. Empat tes integrasi MySQL tetap dilewati karena server database tes khusus tidak tersedia. |
 | `vendor/bin/pint --test` | Lulus. |
 | `npm.cmd run build` | Lulus. |
 | `composer audit --no-interaction` | Tidak ada advisory. |
 | `npm.cmd audit --audit-level=high` | 0 vulnerability. |
 | `git diff --check` | Lulus. |
-| E2E Playwright | **5 skenario lulus, 0 error.** User→Admin→Superadmin, IDOR, RBAC, PDF bukti pengiriman, PDF bernomor, responsif. |
+| E2E Playwright | **1 spesifikasi, 5 langkah lulus, 0 error** setelah perbaikan lokal; User→Admin→Superadmin, IDOR, RBAC, dua PDF, kartu periode, responsif. Detail dan batas bukti: [`tasks/04-laporan-e2e-playwright.md`](tasks/04-laporan-e2e-playwright.md). |
 
-Audit aksesibilitas otomatis pa11y WCAG2AA lokal mendeteksi masalah kontras: beranda 2, daftar 7, login pendaftar 5, login admin 6. Pemeriksaan keyboard, pembaca layar, dan halaman terautentikasi masih perlu dilakukan. Gate penuh wajib dijalankan ulang setelah kode berubah; angka di atas **bukan** bukti gate akhir lulus.
+Audit aksesibilitas otomatis pa11y WCAG2AA lokal mendeteksi masalah kontras: beranda 2, daftar 7, login pendaftar 5, login admin 6. Pemeriksaan keyboard, pembaca layar, dan halaman terautentikasi masih perlu dilakukan. Bukti MariaDB dan panel resmi tetap diperlukan sebelum rilis.
 
 ## Uji lapangan dan operasi yang belum tertutup
 

@@ -25,6 +25,7 @@ class LandingPeriodCardTest extends TestCase
             ->assertOk()
             ->assertSee('Periode Uji')
             ->assertSee('2031/2032')
+            ->assertDontSee('PPDB 2031/2032 dibuka')
             ->assertDontSee('Aisyah Humaira Putri');
     }
 
@@ -33,6 +34,7 @@ class LandingPeriodCardTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('Belum ada periode aktif')
+            ->assertDontSee('PPDB 2026/2027 dibuka')
             ->assertDontSee('Aisyah Humaira Putri');
     }
 }

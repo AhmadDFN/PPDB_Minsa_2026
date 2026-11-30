@@ -50,6 +50,7 @@ test('User → Admin → Superadmin, RBAC, dokumen, responsif', async ({ browser
     try {
       await page.goto('/');
       await expect(page.locator('body')).toContainText('PPDB');
+      await expect(page.getByRole('heading', { name: 'PPDB MIN 1 Kota Madiun TP 2026/2027' })).toBeVisible();
       await page.goto('/login');
       await fill(page, 'nik', fixture.applicant_nik);
       await fill(page, 'password', fixture.password);
