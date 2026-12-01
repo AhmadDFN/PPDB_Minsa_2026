@@ -95,7 +95,7 @@
                     </div>
                 </div>
                 <div class="pt-3 sm:pt-0 sm:px-4">
-                    <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Periode PPDB</span>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Periode PPDBM</span>
                     <div class="mt-1 font-bold text-sm text-gray-900">
                         TP {{ $period?->academic_year ?? '-' }}
                     </div>
@@ -153,7 +153,7 @@
                                 </dd>
                             </div>
                             <div>
-                                <dt class="text-gray-500 font-medium">Usia Saat Acuan PPDB ({{ $period?->age_reference_date ? \Carbon\Carbon::parse($period->age_reference_date)->translatedFormat('d M Y') : 'Mulai Periode' }})</dt>
+                                <dt class="text-gray-500 font-medium">Usia Saat Acuan PPDBM ({{ $period?->age_reference_date ? \Carbon\Carbon::parse($period->age_reference_date)->translatedFormat('d M Y') : 'Mulai Periode' }})</dt>
                                 <dd class="mt-0.5 font-semibold text-primary-700">
                                     @if ($ageInfo && !empty($ageInfo['formatted']))
                                         {{ $ageInfo['formatted'] }}

@@ -1,4 +1,4 @@
-<x-layouts.app title="Lupa Kata Sandi - PPDB MIN 1 Kota Madiun">
+<x-layouts.app title="Lupa Kata Sandi - PPDBM MIN 1 Kota Madiun">
     <div class="min-h-[calc(100vh-16rem)] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
         <div class="w-full max-w-md">
             <!-- Header Brand -->

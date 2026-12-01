@@ -70,8 +70,9 @@ class OtpService
 
         $purposeValue = $purpose instanceof OtpPurpose ? $purpose->value : $purpose;
 
-        // Global cross-sender limiter: protects the shared WhatsApp channel from burst exhaustion.
-        $globalMax = max(1, (int) config('ppdb.otp.global_max_per_minute', 60));
+        // Global cross-sender limiter: 10 messages per 5 seconds (configurable).
+        $globalMax = max(1, (int) config('ppdb.otp.global_max_per_window', 10));
+        $globalDecay = max(1, (int) config('ppdb.otp.global_decay_seconds', 5));
         if (RateLimiter::tooManyAttempts('otp-send:global', $globalMax)) {
             $waitSeconds = RateLimiter::availableIn('otp-send:global');
 
@@ -106,7 +107,7 @@ class OtpService
             throw new RuntimeException('Kode OTP belum dapat dikirim. Silakan coba kembali beberapa saat lagi atau hubungi panitia PPDB.');
         }
 
-        RateLimiter::hit('otp-send:global', 60);
+        RateLimiter::hit('otp-send:global', $globalDecay);
 
         $expiryMinutes = (int) config('ppdb.otp.expiry_minutes', 5);
 

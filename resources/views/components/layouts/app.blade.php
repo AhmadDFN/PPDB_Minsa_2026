@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="{{ $metaDescription ?? 'Sistem Informasi Pendaftaran Peserta Didik Baru (PPDB) MIN 1 Kota Madiun Tahun Ajaran 2026/2027. Pendaftaran mandiri, transparan, dan terpercaya.' }}">
+    <meta name="description" content="{{ $metaDescription ?? 'Sistem Informasi Pendaftaran Peserta Didik Baru (PPDBM) MIN 1 Kota Madiun Tahun Ajaran 2026/2027. Pendaftaran mandiri, transparan, dan terpercaya.' }}">
 
     <title>{{ isset($title) ? $title . ' — ' : '' }}{{ config('app.name') }} — MIN 1 Kota Madiun</title>
 
@@ -77,7 +77,7 @@
                     </div>
 
                     <p class="text-[#8892A8] text-xs sm:text-sm leading-relaxed max-w-md">
-                        Sistem Informasi Pendaftaran Peserta Didik Baru (PPDB) Madrasah Ibtidaiyah Negeri 1 Kota Madiun. Mewujudkan generasi beriman, berakhlak mulia, cerdas, mandiri, dan berwawasan lingkungan.
+                        Sistem Informasi Pendaftaran Peserta Didik Baru (PPDBM) Madrasah Ibtidaiyah Negeri 1 Kota Madiun. Mewujudkan generasi beriman, berakhlak mulia, cerdas, mandiri, dan berwawasan lingkungan.
                     </p>
 
                     <div class="flex flex-wrap items-center gap-2 pt-2">
@@ -96,7 +96,7 @@
                     <h4 class="text-xs font-bold uppercase tracking-wider text-white">Navigasi Pendaftaran</h4>
                     <ul class="space-y-2.5 text-xs text-[#8892A8]">
                         <li>
-                            <a href="{{ url('/') }}" class="hover:text-white transition-colors">Beranda PPDB</a>
+                            <a href="{{ url('/') }}" class="hover:text-white transition-colors">Beranda PPDBM</a>
                         </li>
                         <li>
                             <a href="{{ url('/#program') }}" class="hover:text-white transition-colors">Program Unggulan &amp; Reguler</a>
@@ -142,7 +142,7 @@
             <div class="border-t border-white/5 mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#4A5378]">
                 <p>&copy; {{ date('Y') }} MIN 1 Kota Madiun. Hak Cipta Dilindungi Undang-Undang.</p>
                 <div class="flex items-center gap-4 text-[11px] text-[#4A5378]">
-                    <span>Sistem Informasi PPDB Minsatama</span>
+                    <span>Sistem Informasi PPDBM Minsatama</span>
                     <span>&bull;</span>
                     <span>Keamanan Data Terenkripsi</span>
                 </div>

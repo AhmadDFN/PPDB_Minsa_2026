@@ -1,8 +1,8 @@
-<x-layouts.admin title="Laporan PPDB">
+<x-layouts.admin title="Laporan PPDBM">
     <x-slot:header>
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-bold text-gray-900">Laporan PPDB</h1>
+                <h1 class="text-2xl font-bold text-gray-900">Laporan PPDBM</h1>
                 <p class="text-sm text-gray-500 mt-1">Rekap pendaftaran terkirim dengan data minimum untuk operasional panitia.</p>
             </div>
             <a href="{{ route('admin.reports.export', request()->query()) }}" class="inline-flex items-center justify-center rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">Unduh CSV</a>

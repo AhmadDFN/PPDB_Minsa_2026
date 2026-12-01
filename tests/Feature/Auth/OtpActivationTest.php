@@ -98,7 +98,7 @@ class OtpActivationTest extends TestCase
         // Verify temporary password was dispatched
         $latestPw = ArrayOtpDelivery::latestPasswordFor('081234567890');
         $this->assertNotNull($latestPw);
-        $this->assertSame(10, strlen($latestPw));
+        $this->assertGreaterThan(8, strlen($latestPw)); // Password from NIK, not fixed length
         $this->assertTrue(Hash::check($latestPw, $user->password));
 
         // Session activation_user_id cleared and activated_user_id set

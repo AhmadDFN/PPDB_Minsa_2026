@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="{{ $metaDescription ?? 'Portal Pendaftaran Peserta Didik Baru (PPDB) Mandiri MIN 1 Kota Madiun Tahun Ajaran 2026/2027.' }}">
+    <meta name="description" content="{{ $metaDescription ?? 'Portal Pendaftaran Peserta Didik Baru (PPDBM) Mandiri MIN 1 Kota Madiun Tahun Ajaran 2026/2027.' }}">
 
     <title>{{ isset($title) ? $title . ' — ' : '' }}Portal Pendaftar — MIN 1 Kota Madiun</title>
 
@@ -65,7 +65,7 @@
                         M1
                     </div>
                     <div>
-                        <span class="font-bold text-[#F0F4F8]">PPDB MIN 1 Kota Madiun</span>
+                        <span class="font-bold text-[#F0F4F8]">PPDBM MIN 1 Kota Madiun</span>
                         <span class="text-[#4A5378] text-[11px] block sm:inline sm:ml-2">Portal Calon Siswa Baru T.A. {{ $activePeriod->academic_year ?? '2026/2027' }}</span>
                     </div>
                 </div>

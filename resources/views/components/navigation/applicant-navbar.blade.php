@@ -28,7 +28,7 @@
                             </span>
                         </div>
                         <span class="text-[11px] text-[#8892A8] font-medium truncate">
-                            PPDB T.A. 2026/2027 &bull; Calon Siswa Baru
+                            PPDBM T.A. 2026/2027 &bull; Calon Siswa Baru
                         </span>
                     </div>
                 </a>

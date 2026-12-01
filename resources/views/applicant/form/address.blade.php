@@ -1,4 +1,4 @@
-<x-layouts.applicant title="Langkah 2: Alamat Domisili — PPDB MIN 1 Kota Madiun">
+<x-layouts.applicant title="Langkah 2: Alamat Domisili — PPDBM MIN 1 Kota Madiun">
     <div class="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
         <!-- Header -->
         <div class="mb-6">

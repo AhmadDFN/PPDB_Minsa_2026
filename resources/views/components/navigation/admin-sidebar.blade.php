@@ -13,7 +13,7 @@
                 <span>M1</span>
             </div>
             <div class="flex flex-col">
-                <span class="text-xs font-bold tracking-tight text-gray-900 uppercase">Panel Admin PPDB</span>
+                <span class="text-xs font-bold tracking-tight text-gray-900 uppercase">Panel Admin PPDBM</span>
                 <span class="text-[11px] text-gray-500 font-medium">Operasional Pendaftaran</span>
             </div>
         </div>
@@ -114,7 +114,7 @@
         @endcan
 
         <div class="pt-5 px-3 pb-2 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-            Konfigurasi PPDB
+            Konfigurasi PPDBM
         </div>
 
         @can('manage_admission_periods')
@@ -286,8 +286,8 @@
                     {{ substr(auth()->user()?->name ?? 'AD', 0, 2) }}
                 </div>
                 <div class="flex flex-col min-w-0">
-                    <span class="text-xs font-semibold text-gray-900 truncate">{{ auth()->user()?->name ?? 'Administrator PPDB' }}</span>
-                    <span class="text-[11px] text-gray-500 truncate">{{ auth()->user()?->hasRole('superadmin') ? 'Superadmin' : 'Admin PPDB' }}</span>
+                    <span class="text-xs font-semibold text-gray-900 truncate">{{ auth()->user()?->name ?? 'Administrator PPDBM' }}</span>
+                    <span class="text-[11px] text-gray-500 truncate">{{ auth()->user()?->hasRole('superadmin') ? 'Superadmin' : 'Admin PPDBM' }}</span>
                 </div>
             </div>
             <form method="POST" action="{{ route('admin.logout') }}" class="shrink-0">

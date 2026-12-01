@@ -1,4 +1,4 @@
-<x-layouts.applicant title="Langkah 5: Pilihan Program Pendidikan — PPDB MIN 1 Kota Madiun">
+<x-layouts.applicant title="Langkah 5: Pilihan Program Pendidikan — PPDBM MIN 1 Kota Madiun">
     <div class="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
         <!-- Header -->
         <div class="mb-6">
@@ -6,7 +6,7 @@
                 &larr; Kembali ke Dasbor
             </a>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-[#F0F4F8] tracking-tight">Pilihan Program Pendidikan</h1>
-            <p class="mt-1 text-sm text-[#8892A8]">Pilih program peminatan kelas yang dibuka pada periode pendaftaran PPDB aktif saat ini.</p>
+            <p class="mt-1 text-sm text-[#8892A8]">Pilih program peminatan kelas yang dibuka pada periode pendaftaran PPDBM aktif saat ini.</p>
         </div>
 
         <!-- Step Indicator -->
@@ -41,7 +41,7 @@
                 </div>
                 <h3 class="text-lg font-bold text-[#F0F4F8]">Periode Pendaftaran Sedang Ditutup</h3>
                 <p class="text-sm text-[#8892A8] max-w-md mx-auto mt-2">
-                    Saat ini belum ada periode pendaftaran PPDB yang berstatus aktif di MIN 1 Kota Madiun. Silakan pantau pengumuman resmi madrasah.
+                    Saat ini belum ada periode pendaftaran PPDBM yang berstatus aktif di MIN 1 Kota Madiun. Silakan pantau pengumuman resmi madrasah.
                 </p>
                 <div class="mt-6">
                     <a href="{{ route('applicant.dashboard') }}" class="btn btn-primary inline-flex">

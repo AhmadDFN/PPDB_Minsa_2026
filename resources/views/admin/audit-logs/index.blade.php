@@ -3,7 +3,7 @@
         <div>
             <p class="text-sm font-semibold text-primary-700">Laporan & Sistem</p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-gray-900">Audit Aktivitas</h1>
-            <p class="mt-1 text-sm text-gray-600">Pemantauan riwayat aktivitas administrasi dan operasional PPDB.</p>
+            <p class="mt-1 text-sm text-gray-600">Pemantauan riwayat aktivitas administrasi dan operasional PPDBM.</p>
         </div>
 
         @if (collect($sourceHealth)->contains(fn (array $source): bool => ! $source['available']))

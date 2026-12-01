@@ -1,11 +1,11 @@
-<x-layouts.admin title="Dashboard Admin PPDB">
+<x-layouts.admin title="Dashboard Admin PPDBM">
     <x-slot:header>
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
                 <p class="text-xs font-bold uppercase tracking-wider text-primary-600">Ruang Kerja Operasional</p>
-                <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Dashboard Admin PPDB</h1>
+                <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Dashboard Admin PPDBM</h1>
                 <p class="text-sm text-gray-500 mt-1">
-                    {{ \Carbon\Carbon::now('Asia/Jakarta')->translatedFormat('l, d F Y') }} &bull; {{ auth()->user()?->name }} &bull; Admin PPDB
+                    {{ \Carbon\Carbon::now('Asia/Jakarta')->translatedFormat('l, d F Y') }} &bull; {{ auth()->user()?->name }} &bull; Admin PPDBM
                 </p>
             </div>
             <div class="flex items-center gap-3">
@@ -418,7 +418,7 @@
                             </div>
                             <div class="min-w-0">
                                 <span class="text-xs font-bold text-gray-900 group-hover:text-secondary-700 transition block">
-                                    Lihat Portal Publik PPDB
+                                    Lihat Portal Publik PPDBM
                                 </span>
                                 <span class="text-[11px] text-gray-500 line-clamp-2 mt-0.5">
                                     Buka landing page resmi yang diakses oleh masyarakat umum.
@@ -449,7 +449,7 @@
                                     </span>
                                 @elseif (auth()->user()?->hasRole('admin_ppdb'))
                                     <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-primary-50 text-primary-700 border border-primary-200">
-                                        Admin PPDB
+                                        Admin PPDBM
                                     </span>
                                 @else
                                     <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-gray-50 text-gray-700 border border-gray-200">

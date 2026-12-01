@@ -1,6 +1,6 @@
 # Status Proyek PPDB MIN 1 Kota Madiun
 
-**Pembaruan:** 30 November 2026 — Sprint 1 P0 selesai (WIB)
+**Pembaruan:** 1 Desember 2026 — Sprint 1 P0 + perubahan PPDBM/password-NIK/rate-limit (WIB)
 **Fungsi:** sumber tunggal status implementasi aktual. Aturan dan target ada di [`tasks/01-prd-dan-alur-terbaru.md`](tasks/01-prd-dan-alur-terbaru.md); temuan kode di [`tasks/02-arsitektur-dan-audit.md`](tasks/02-arsitektur-dan-audit.md); pekerjaan berikutnya di [`tasks/03-refactoring-plan.md`](tasks/03-refactoring-plan.md).
 
 ## Keadaan saat ini
@@ -29,7 +29,7 @@ Audit lokal 1 Desember 2026 setelah perbaikan tampilan OTP dan respons timeout g
 
 | Gate | Hasil |
 | --- | --- |
-| `php artisan test` | **424 tes: 408 lulus, 0 gagal, 16 dilewati, 1.921 assertions.** Sprint 1 P0 selesai. |
+| `php artisan test` | **430 tes: 414 lulus, 0 gagal, 16 dilewati, 1.938 assertions.** Sprint 1 P0 + PPDBM/password-NIK/rate-limit selesai. |
 | `vendor/bin/pint --test` | Lulus. |
 | `npm.cmd run build` | Lulus. |
 | `composer audit --no-interaction` | Tidak ada advisory. |

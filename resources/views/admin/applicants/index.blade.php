@@ -1,8 +1,8 @@
-<x-layouts.admin title="Data Pendaftar PPDB">
+<x-layouts.admin title="Data Pendaftar PPDBM">
     <x-slot:header>
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Data Pendaftar PPDB</h1>
+                <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Data Pendaftar PPDBM</h1>
                 <p class="text-sm text-gray-500 mt-1">
                     Daftar seluruh calon peserta didik baru dan pemantauan status berkas formulir pendaftaran.
                 </p>
@@ -45,7 +45,7 @@
                     {{-- Filter Periode --}}
                     <div>
                         <label for="period_id" class="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1.5">
-                            Periode PPDB
+                            Periode PPDBM
                         </label>
                         <select
                             id="period_id"

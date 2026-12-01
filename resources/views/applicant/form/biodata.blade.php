@@ -1,4 +1,4 @@
-<x-layouts.applicant title="Langkah 1: Biodata Calon Siswa — PPDB MIN 1 Kota Madiun">
+<x-layouts.applicant title="Langkah 1: Biodata Calon Siswa — PPDBM MIN 1 Kota Madiun">
     <div class="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
         <!-- Header -->
         <div class="mb-6">
@@ -42,7 +42,7 @@
                         </svg>
                     </div>
                     <div>
-                        <span class="text-xs text-[#8892A8] font-medium block">Perhitungan Usia (Per {{ $age['reference_date'] ?? 'Acuan PPDB' }}):</span>
+                        <span class="text-xs text-[#8892A8] font-medium block">Perhitungan Usia (Per {{ $age['reference_date'] ?? 'Acuan PPDBM' }}):</span>
                         <span class="text-sm font-bold text-secondary-300">{{ $age['formatted'] ?? '-' }}</span>
                         <span class="text-[11px] text-[#8892A8] block">*Dihitung otomatis tanpa mengubah data asli</span>
                     </div>

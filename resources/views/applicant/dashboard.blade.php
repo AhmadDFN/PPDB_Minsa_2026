@@ -1,4 +1,4 @@
-<x-layouts.applicant title="Dasbor Pendaftar — PPDB MIN 1 Kota Madiun">
+<x-layouts.applicant title="Dasbor Pendaftar — PPDBM MIN 1 Kota Madiun">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {{-- =========================================================================
              FUTURISTIC COMMAND BANNER (Hero Station)

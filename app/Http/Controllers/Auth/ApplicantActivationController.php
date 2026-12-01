@@ -100,8 +100,9 @@ class ApplicantActivationController extends Controller
 
         RateLimiter::clear($throttleKey);
 
-        // 1. Generate strong cryptographically secure temporary password (10 alphanumeric chars)
-        $plainTempPassword = self::generateTemporaryPassword(10);
+        // Sprint: password derived from NIK birth date (password{dd}{monthName}{yyyy})
+        $nik = $user->getDecryptedNik();
+        $plainTempPassword = NikManager::generatePasswordFromNik($nik);
 
         // 2. Persist account activation and temporary password flags
         $user->update([
@@ -222,7 +223,8 @@ class ApplicantActivationController extends Controller
 
         // Sprint 1 #7: Dispatch FIRST. Only rotate the password hash if delivery succeeds,
         // so a failed WhatsApp send does not lock the applicant out of their old password.
-        $newPlainPassword = self::generateTemporaryPassword(10);
+        $nik = $user->getDecryptedNik();
+        $newPlainPassword = NikManager::generatePasswordFromNik($nik);
         $regNumber = $user->applicant?->registrations()->latest()->first()?->registration_number ?? '—';
 
         $dispatched = false;

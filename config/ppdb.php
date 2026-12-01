@@ -73,7 +73,7 @@ return [
     | program code, and a sequence scoped to the academic year and program.
     */
     'registration' => [
-        'number_prefix' => env('PPDB_REGISTRATION_NUMBER_PREFIX', 'PPDB'),
+        'number_prefix' => env('PPDB_REGISTRATION_NUMBER_PREFIX', 'PPDBM'),
         'number_format' => '{prefix}/{academic_year}/{program_code}/{sequence}',
         'program_codes' => ['REGULER', 'UNGGULAN'],
         'sequence_padding' => 5,

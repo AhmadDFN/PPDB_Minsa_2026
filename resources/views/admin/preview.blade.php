@@ -3,7 +3,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Pratinjau Fondasi Layout Admin</h1>
-                <p class="text-sm text-gray-500 mt-1">Halaman uji fondasi tata letak administrator PPDB Minsatama (Fase 1).</p>
+                <p class="text-sm text-gray-500 mt-1">Halaman uji fondasi tata letak administrator PPDBM Minsatama (Fase 1).</p>
             </div>
             <div class="flex items-center gap-3">
                 <x-ui.badge variant="success" dot>Fondasi Aktif</x-ui.badge>

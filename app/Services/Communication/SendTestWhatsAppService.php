@@ -17,7 +17,7 @@ class SendTestWhatsAppService
     public function send(string $phone): SendMessageResult
     {
         $target = FonnteOtpDelivery::normalizePhone($phone);
-        $message = 'Pesan uji sistem PPDB MIN 1 Kota Madiun. Tidak ada tindakan yang perlu dilakukan. Mohon konfirmasi penerimaan kepada petugas penguji.';
+        $message = 'Pesan uji sistem PPDBM MIN 1 Kota Madiun. Tidak ada tindakan yang perlu dilakukan. Mohon konfirmasi penerimaan kepada petugas penguji.';
 
         if ($this->channels->databaseModeEnabled()) {
             return $this->channels->sendMessage($target, $message);

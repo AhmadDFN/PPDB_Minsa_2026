@@ -76,7 +76,7 @@ class ApplicantPasswordResetController extends Controller
         if ($user->account_status !== AccountStatus::ACTIVE || $user->phone_verified_at === null) {
             return back()->with(
                 'warning',
-                'Nomor telepon akun ini belum terverifikasi atau akun belum aktif. Silakan hubungi panitia PPDB MIN 1 Kota Madiun di PTSP untuk bantuan pemulihan akun.'
+                'Nomor telepon akun ini belum terverifikasi atau akun belum aktif. Silakan hubungi panitia PPDBM MIN 1 Kota Madiun di PTSP untuk bantuan pemulihan akun.'
             );
         }
 

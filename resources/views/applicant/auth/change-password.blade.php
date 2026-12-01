@@ -1,4 +1,4 @@
-<x-layouts.app title="Ganti Kata Sandi - PPDB Minsatama">
+<x-layouts.app title="Ganti Kata Sandi - PPDBM Minsatama">
     <div class="min-h-[calc(100vh-16rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
         <div class="w-full max-w-md">
             {{-- Header Brand --}}

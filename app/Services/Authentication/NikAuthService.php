@@ -79,7 +79,7 @@ class NikAuthService
             return [
                 'success' => false,
                 'user' => null,
-                'message' => 'Akun Anda sedang dinonaktifkan oleh panitia PPDB. Silakan hubungi panitia PPDB MIN 1 Kota Madiun.',
+                'message' => 'Akun Anda sedang dinonaktifkan oleh panitia PPDB. Silakan hubungi panitia PPDBM MIN 1 Kota Madiun.',
                 'code' => 'ACCOUNT_SUSPENDED',
             ];
         }

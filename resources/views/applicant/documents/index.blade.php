@@ -1,4 +1,4 @@
-<x-layouts.applicant title="Dokumen Persyaratan — PPDB MIN 1 Kota Madiun">
+<x-layouts.applicant title="Dokumen Persyaratan — PPDBM MIN 1 Kota Madiun">
     <div class="max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-6">
         <div>
             <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 hover:underline mb-2">
@@ -36,7 +36,7 @@
             <x-ui.card class="p-8 text-center border-accent-500/30 bg-accent-500/10">
                 <h2 class="text-lg font-bold text-[#F0F4F8]">Persyaratan Belum Tersedia</h2>
                 <p class="text-sm text-[#8892A8] max-w-xl mx-auto mt-2">
-                    Persyaratan dokumen untuk periode ini belum dikonfigurasi. Silakan hubungi panitia PPDB.
+                    Persyaratan dokumen untuk periode ini belum dikonfigurasi. Silakan hubungi panitia PPDBM.
                 </p>
             </x-ui.card>
         @else

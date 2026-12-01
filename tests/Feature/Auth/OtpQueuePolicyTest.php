@@ -80,7 +80,7 @@ class OtpQueuePolicyTest extends TestCase
             'phone' => '081234567893',
         ]);
 
-        config(['ppdb.otp.global_max_per_minute' => 2]);
+        config(['ppdb.otp.global_max_per_window' => 2, 'ppdb.otp.global_decay_seconds' => 3600]);
 
         $service = new OtpService(new OtpDeliveryService(new ArrayOtpDelivery));
         $service->generateAndSend($user, OtpPurpose::ACTIVATION);
@@ -132,7 +132,7 @@ class OtpQueuePolicyTest extends TestCase
             'phone' => '081234567895',
         ]);
 
-        config(['ppdb.otp.global_max_per_minute' => 1]);
+        config(['ppdb.otp.global_max_per_window' => 1, 'ppdb.otp.global_decay_seconds' => 3600]);
         $service = new OtpService(new OtpDeliveryService(new ArrayOtpDelivery));
 
         ArrayOtpDelivery::failNext();

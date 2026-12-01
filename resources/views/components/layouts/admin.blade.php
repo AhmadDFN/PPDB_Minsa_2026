@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ isset($title) ? $title . ' — ' : '' }}Admin PPDB — {{ config('app.name') }}</title>
+    <title>{{ isset($title) ? $title . ' — ' : '' }}Admin PPDBM — {{ config('app.name') }}</title>
 
     <link rel="icon" type="image/png" href="{{ asset('images/logo-minsatama.png') }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
@@ -38,7 +38,7 @@
                         <img src="{{ asset('images/logo-minsatama.png') }}" alt="Logo MIN 1 Kota Madiun" class="w-full h-full object-contain">
                     </div>
                     <div class="hidden sm:flex flex-col">
-                        <span class="text-sm font-bold text-gray-900 leading-tight">PPDB Minsatama</span>
+                        <span class="text-sm font-bold text-gray-900 leading-tight">PPDBM Minsatama</span>
                         <span class="text-[11px] text-gray-500 font-medium">Panel Administrasi</span>
                     </div>
                 </a>
@@ -65,7 +65,7 @@
                 <div class="flex items-center gap-3">
                     <div class="hidden sm:flex flex-col text-right">
                         <span class="text-xs font-semibold text-gray-800">{{ auth()->user()?->name ?? 'Administrator' }}</span>
-                        <span class="text-[11px] text-gray-500">{{ auth()->user()?->hasRole('superadmin') ? 'Superadmin' : 'Admin PPDB' }}</span>
+                        <span class="text-[11px] text-gray-500">{{ auth()->user()?->hasRole('superadmin') ? 'Superadmin' : 'Admin PPDBM' }}</span>
                     </div>
                     <div class="w-8 h-8 rounded-full bg-primary-100 text-primary-800 flex items-center justify-center font-semibold text-xs border border-primary-200">
                         {{ substr(auth()->user()?->name ?? 'A', 0, 1) }}

@@ -71,7 +71,7 @@ class RegisterApplicantAction
 
                 // Rule D: Status other than PENDING_ACTIVATION (e.g. SUSPENDED) cannot be recovered
                 if ($existingUser->account_status !== AccountStatus::PENDING_ACTIVATION) {
-                    throw new InvalidArgumentException('Akun dengan NIK ini berstatus ditangguhkan atau tidak dapat dipulihkan. Silakan hubungi panitia PPDB MIN 1 Kota Madiun.');
+                    throw new InvalidArgumentException('Akun dengan NIK ini berstatus ditangguhkan atau tidak dapat dipulihkan. Silakan hubungi panitia PPDBM MIN 1 Kota Madiun.');
                 }
 
                 /** @var Applicant|null $applicant */
