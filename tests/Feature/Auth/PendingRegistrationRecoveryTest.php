@@ -6,6 +6,7 @@ namespace Tests\Feature\Auth;
 
 use App\Enums\AccountStatus;
 use App\Enums\OtpPurpose;
+use App\Models\AdmissionPeriod;
 use App\Models\User;
 use App\Models\UserOtpToken;
 use App\Services\Authentication\Delivery\ArrayOtpDelivery;
@@ -30,6 +31,9 @@ class PendingRegistrationRecoveryTest extends TestCase
         parent::setUp();
         $this->seed(RoleAndPermissionSeeder::class);
         ArrayOtpDelivery::clear();
+
+        // Sprint 1 #2: tests must have an active period; fallback auto-create removed.
+        AdmissionPeriod::factory()->active()->create();
     }
 
     public function test_1_new_nik_can_perform_normal_registration(): void
@@ -57,13 +61,30 @@ class PendingRegistrationRecoveryTest extends TestCase
         // First registration attempt
         $this->post(route('register.store'), $payload)->assertRedirect(route('activation.form'));
 
-        // Second registration attempt using same NIK with corrected phone
-        $payload['phone'] = '082222222222';
+        // Second registration attempt using same NIK with the SAME phone (recovery allowed)
         $response = $this->post(route('register.store'), $payload);
 
         $response->assertRedirect(route('activation.form'));
         $response->assertSessionHas('success');
         $this->assertStringContainsString('dipulihkan', session('success'));
+    }
+
+    public function test_2b_pending_recovery_with_different_phone_is_rejected(): void
+    {
+        $nik = '3573010101190002';
+        $payload = $this->validPayload($nik, '081111111111');
+
+        $this->post(route('register.store'), $payload)->assertRedirect(route('activation.form'));
+
+        // Sprint 1 #1: recovery with a different phone must be rejected — PTSP handles number changes.
+        $payload['phone'] = '082222222222';
+        $response = $this->post(route('register.store'), $payload);
+
+        $response->assertSessionHasErrors(['nik']);
+        $this->assertStringContainsString('PTSP', session('errors')->first('nik'));
+
+        $user = User::where('nik_lookup_hash', NikManager::hash($nik))->first();
+        $this->assertSame('081111111111', $user->phone);
     }
 
     public function test_3_no_duplicate_user_is_created_on_pending_recovery(): void
@@ -74,7 +95,7 @@ class PendingRegistrationRecoveryTest extends TestCase
         $this->post(route('register.store'), $payload);
         $this->assertDatabaseCount('users', 1);
 
-        $payload['phone'] = '082222222222';
+        // Recovery with the same stored phone still creates no duplicate
         $this->post(route('register.store'), $payload);
 
         $this->assertDatabaseCount('users', 1);
@@ -88,27 +109,28 @@ class PendingRegistrationRecoveryTest extends TestCase
         $this->post(route('register.store'), $payload);
         $this->assertDatabaseCount('applicants', 1);
 
-        $payload['phone'] = '082222222222';
         $this->post(route('register.store'), $payload);
 
         $this->assertDatabaseCount('applicants', 1);
     }
 
-    public function test_5_pending_registration_phone_number_can_be_corrected(): void
+    public function test_5_stored_phone_is_unchanged_and_otp_goes_to_stored_number(): void
     {
         $nik = '3573010101190005';
         $payload = $this->validPayload($nik, '081111111111');
 
         $this->post(route('register.store'), $payload);
 
+        // Sprint 1 #1: even when a different phone is submitted, the stored number is untouched
         $payload['phone'] = '089999888877';
         $this->post(route('register.store'), $payload);
 
         $user = User::where('nik_lookup_hash', NikManager::hash($nik))->first();
-        $this->assertSame('089999888877', $user->phone);
+        $this->assertSame('081111111111', $user->phone);
 
-        // Verify fresh OTP was dispatched to the corrected phone
-        $this->assertNotNull(ArrayOtpDelivery::latestOtpFor('089999888877'));
+        // OTP dispatch (if any) must target the stored number only
+        $correctedOtp = ArrayOtpDelivery::latestOtpFor('089999888877');
+        $this->assertNull($correctedOtp);
     }
 
     public function test_6_matching_identity_permits_pending_recovery(): void
@@ -119,7 +141,6 @@ class PendingRegistrationRecoveryTest extends TestCase
 
         // Same identity with slight formatting variation (e.g. lowercase name, extra whitespace)
         $payload['full_name'] = '  fulan bin fulan  ';
-        $payload['phone'] = '082222222222';
 
         $response = $this->post(route('register.store'), $payload);
         $response->assertRedirect(route('activation.form'));
@@ -135,7 +156,6 @@ class PendingRegistrationRecoveryTest extends TestCase
         // Submitting with completely different name
         $tamperedPayload = $payload;
         $tamperedPayload['full_name'] = 'Orang Asing';
-        $tamperedPayload['phone'] = '082222222222';
 
         $response = $this->post(route('register.store'), $tamperedPayload);
         $response->assertSessionHasErrors(['nik']);
@@ -143,7 +163,6 @@ class PendingRegistrationRecoveryTest extends TestCase
         // Submitting with whitespace/case variation of the same name succeeds
         $caseVariation = $payload;
         $caseVariation['full_name'] = '  fulan   bin   fulan  ';
-        $caseVariation['phone'] = '083333333333';
         $responseVariation = $this->post(route('register.store'), $caseVariation);
         $responseVariation->assertRedirect(route('activation.form'));
     }
@@ -191,9 +210,9 @@ class PendingRegistrationRecoveryTest extends TestCase
         $this->post(route('register.store'), $payload);
         $firstOtp = ArrayOtpDelivery::latestOtpFor('081111111111');
 
-        $payload['phone'] = '082222222222';
+        // Sprint 1 #1: second recovery with same stored phone reissues OTP
         $this->post(route('register.store'), $payload);
-        $secondOtp = ArrayOtpDelivery::latestOtpFor('082222222222');
+        $secondOtp = ArrayOtpDelivery::latestOtpFor('081111111111');
 
         $user = User::where('nik_lookup_hash', NikManager::hash($nik))->first();
 
@@ -210,11 +229,10 @@ class PendingRegistrationRecoveryTest extends TestCase
 
         $this->post(route('register.store'), $payload);
 
-        // Update to correct phone
-        $payload['phone'] = '082222222222';
+        // Sprint 1 #1: second recovery reissues OTP to the same stored number
         $this->post(route('register.store'), $payload);
 
-        $newOtp = ArrayOtpDelivery::latestOtpFor('082222222222');
+        $newOtp = ArrayOtpDelivery::latestOtpFor('081111111111');
         $user = User::where('nik_lookup_hash', NikManager::hash($nik))->first();
 
         // Submit new OTP to verification endpoint
@@ -235,7 +253,7 @@ class PendingRegistrationRecoveryTest extends TestCase
 
         $this->post(route('register.store'), $payload);
 
-        $payload['phone'] = '082222222222';
+        // Sprint 1 #1: second recovery uses same stored phone
         $this->post(route('register.store'), $payload);
 
         $user = User::where('nik_lookup_hash', NikManager::hash($nik))->first();
@@ -249,7 +267,6 @@ class PendingRegistrationRecoveryTest extends TestCase
 
         $this->post(route('register.store'), $payload);
 
-        $payload['phone'] = '082222222222';
         $this->post(route('register.store'), $payload);
 
         $user = User::where('nik_lookup_hash', NikManager::hash($nik))->first();
@@ -295,8 +312,7 @@ class PendingRegistrationRecoveryTest extends TestCase
         $this->post(route('register.store'), $payload)->assertRedirect(route('activation.form'));
         $this->assertDatabaseCount('users', 1);
 
-        // Second attempt times out
-        $payload['phone'] = '082222222222';
+        // Second attempt (same stored phone per Sprint 1 #1) times out
         $this->post(route('register.store'), $payload)->assertRedirect(route('activation.form'));
         $this->assertDatabaseCount('users', 1);
     }
@@ -385,7 +401,6 @@ class PendingRegistrationRecoveryTest extends TestCase
         });
 
         DB::transaction(function () use ($payload) {
-            $payload['phone'] = '082222222222';
             $this->post(route('register.store'), $payload);
         });
 

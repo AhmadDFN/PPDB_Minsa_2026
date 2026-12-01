@@ -65,7 +65,7 @@ class ApplicantPasswordResetController extends Controller
             ->first();
 
         // Generic response message to prevent account enumeration
-        $genericMessage = 'Jika NIK terdaftar dan nomor telepon telah terverifikasi, kode OTP pemulihan kata sandi telah dikirimkan ke nomor WhatsApp Anda.';
+        $genericMessage = 'Jika NIK terdaftar dan nomor telepon telah terverifikasi, permintaan kode OTP telah diproses. Jika pesan masuk, gunakan kode tersebut pada langkah berikutnya.';
 
         if (! $user) {
             return redirect()->route('password.reset.verify.form')
@@ -82,8 +82,13 @@ class ApplicantPasswordResetController extends Controller
 
         // Issue password reset OTP
         try {
-            $otpService->generateAndSend($user, OtpPurpose::PASSWORD_RESET);
+            $result = $otpService->generateAndSend($user, OtpPurpose::PASSWORD_RESET);
             session(['password_reset_user_id' => $user->id]);
+
+            if ($result['delivery_uncertain']) {
+                return redirect()->route('password.reset.verify.form')
+                    ->with('info', $genericMessage);
+            }
 
             return redirect()->route('password.reset.verify.form')
                 ->with('success', $genericMessage);
@@ -178,9 +183,13 @@ class ApplicantPasswordResetController extends Controller
 
         $otpService->hitSendRateLimiter($throttleKey, 300);
         try {
-            $otpService->generateAndSend($user, OtpPurpose::PASSWORD_RESET);
+            $result = $otpService->generateAndSend($user, OtpPurpose::PASSWORD_RESET);
         } catch (\RuntimeException) {
             return back()->with('error', 'Kode OTP belum dapat dikirim. Silakan coba lagi atau hubungi panitia.');
+        }
+
+        if ($result['delivery_uncertain']) {
+            return back()->with('warning', 'Pengiriman kode OTP belum dapat dipastikan. Jika pesan masuk, gunakan kode tersebut. Jika belum, tunggu sebentar sebelum meminta kode baru.');
         }
 
         return back()->with('success', 'Kode OTP baru telah berhasil dikirimkan.');

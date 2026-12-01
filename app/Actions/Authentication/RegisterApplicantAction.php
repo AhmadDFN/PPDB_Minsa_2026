@@ -30,9 +30,12 @@ class RegisterApplicantAction
 
     /**
      * Atomically register a new applicant user or recover a pending registration.
+     * OTP dispatch happens AFTER the transaction commits (Sprint 1 #8) so that the
+     * token expiry is measured from actual delivery time and no OTP work runs while
+     * database row locks are held.
      *
      * @param  array{nik: string, full_name: string, phone: string, consent?: mixed, gender?: string|Gender|null, birth_place?: string|null, birth_date?: string|null}  $data
-     * @return array{user: User, applicant: Applicant, plain_otp: string, is_recovery: bool, otp_dispatched: bool, registration_number: ?string}
+     * @return array{user: User, applicant: Applicant, plain_otp: string, is_recovery: bool, otp_dispatched: bool, otp_delivery_uncertain: bool, registration_number: ?string}
      *
      * @throws InvalidArgumentException
      */
@@ -43,7 +46,7 @@ class RegisterApplicantAction
         $encryptedNik = NikManager::encrypt($normalizedNik);
         $normalizedPhone = preg_replace('/\D/', '', $data['phone']) ?? '';
 
-        return DB::transaction(function () use ($data, $nikHash, $encryptedNik, $normalizedPhone) {
+        $result = DB::transaction(function () use ($data, $nikHash, $encryptedNik, $normalizedPhone) {
             /** @var User|null $existingUser */
             $existingUser = User::where('nik_lookup_hash', $nikHash)
                 ->lockForUpdate()
@@ -54,22 +57,10 @@ class RegisterApplicantAction
                 ->where('is_active', true)
                 ->first();
 
-            // Ensure an active period is always available so that registration number is always generated
-            if (! $activePeriod) {
-                $activePeriod = AdmissionPeriod::query()->latest('id')->first();
-            }
-
-            if (! $activePeriod) {
-                $activePeriod = AdmissionPeriod::create([
-                    'academic_year' => '2026/2027',
-                    'name' => 'PPDB MIN 1 Kota Madiun TP 2026/2027',
-                    'start_date' => now()->subDay(),
-                    'end_date' => now()->addDays(60),
-                    'age_reference_date' => '2026-07-01',
-                    'status' => AdmissionPeriodStatus::ACTIVE,
-                    'is_active' => true,
-                    'description' => 'Penerimaan Peserta Didik Baru MIN 1 Kota Madiun Tahun Pelajaran 2026/2027',
-                ]);
+            // Sprint 1 #2: no period auto-creation or fallback. Registration is gated
+            // on an explicitly activated admission period.
+            if ($activePeriod === null) {
+                throw new InvalidArgumentException('Periode pendaftaran belum dibuka. Silakan menunggu informasi resmi dari panitia PPDB.');
             }
 
             if ($existingUser) {
@@ -97,69 +88,53 @@ class RegisterApplicantAction
                     throw new InvalidArgumentException('Data nama lengkap tidak sesuai dengan data awal yang didaftarkan untuk NIK ini.');
                 }
 
-                // Rule B.7-8: Update phone number and ensure phone_verified_at remains null
-                $existingUser->update([
-                    'name' => trim($data['full_name']),
-                    'phone' => $normalizedPhone,
-                    'phone_verified_at' => null,
-                ]);
+                // Sprint 1 #1: Recovery must only target the stored WhatsApp number.
+                // Phone changes require verified PTSP assistance
+                // (POST /admin/applicants/{applicant}/change-phone).
+                if ($normalizedPhone !== $existingUser->phone) {
+                    throw new InvalidArgumentException('Nomor WhatsApp tidak sesuai dengan nomor terdaftar. Pergantian nomor hanya dapat dilakukan melalui verifikasi di loket PTSP pada hari kerja pukul 07.00 - 15.00 WIB.');
+                }
 
                 // Ensure registration number is preserved and exists
-                $registration = null;
                 $regNumber = null;
-                if ($activePeriod) {
-                    $registration = Registration::query()
-                        ->where('applicant_id', $applicant->id)
-                        ->where('admission_period_id', $activePeriod->id)
-                        ->first();
+                $registration = Registration::query()
+                    ->where('applicant_id', $applicant->id)
+                    ->where('admission_period_id', $activePeriod->id)
+                    ->first();
 
-                    if (! $registration) {
-                        $registration = Registration::create([
-                            'applicant_id' => $applicant->id,
-                            'admission_period_id' => $activePeriod->id,
-                            'registration_number' => $regNumber,
-                            'status' => RegistrationStatus::DRAFT,
-                            'data_revision' => 1,
-                        ]);
-                    } else {
-                        $regNumber = $registration->registration_number;
-                    }
-
-                    // Record or update initial consent
-                    $registration->consent()->updateOrCreate(
-                        ['registration_id' => $registration->id],
-                        [
-                            'statement_text' => config('ppdb.registration.consent_statement', 'Saya selaku orang tua/wali menyatakan bahwa seluruh data yang diisikan adalah benar dan dapat dipertanggungjawabkan.'),
-                            'consent_version' => config('ppdb.registration.consent_version', 'v1.0'),
-                            'accepted_by_name' => trim($data['full_name']),
-                            'is_agreed' => true,
-                            'agreed_at' => now(),
-                            'ip_address' => request()?->ip() ?? '127.0.0.1',
-                            'user_agent' => request()?->userAgent() ?? 'Registration Form',
-                        ]
-                    );
+                if (! $registration) {
+                    $registration = Registration::create([
+                        'applicant_id' => $applicant->id,
+                        'admission_period_id' => $activePeriod->id,
+                        'registration_number' => $regNumber,
+                        'status' => RegistrationStatus::DRAFT,
+                        'data_revision' => 1,
+                    ]);
+                } else {
+                    $regNumber = $registration->registration_number;
                 }
+
+                // Record or update initial consent
+                $registration->consent()->updateOrCreate(
+                    ['registration_id' => $registration->id],
+                    [
+                        'statement_text' => config('ppdb.registration.consent_statement', 'Saya selaku orang tua/wali menyatakan bahwa seluruh data yang diisikan adalah benar dan dapat dipertanggungjawabkan.'),
+                        'consent_version' => config('ppdb.registration.consent_version', 'v1.0'),
+                        'accepted_by_name' => trim($data['full_name']),
+                        'is_agreed' => true,
+                        'agreed_at' => now(),
+                        'ip_address' => request()?->ip() ?? '127.0.0.1',
+                        'user_agent' => request()?->userAgent() ?? 'Registration Form',
+                    ]
+                );
 
                 // Invalidate previous unconsumed activation OTP tokens
                 $this->otpService->invalidatePrevious($existingUser, OtpPurpose::ACTIVATION->value);
 
-                // Generate and dispatch fresh activation OTP
-                $otpDispatched = true;
-                $plainOtp = '';
-
-                try {
-                    $otpData = $this->otpService->generateAndSend($existingUser, OtpPurpose::ACTIVATION, $normalizedPhone);
-                    $plainOtp = $otpData['plain_otp'];
-                } catch (RuntimeException) {
-                    $otpDispatched = false;
-                }
-
                 return [
                     'user' => $existingUser,
                     'applicant' => $applicant,
-                    'plain_otp' => $plainOtp,
                     'is_recovery' => true,
-                    'otp_dispatched' => $otpDispatched,
                     'registration_number' => $regNumber,
                 ];
             }
@@ -190,47 +165,56 @@ class RegisterApplicantAction
                 'birth_date' => $data['birth_date'] ?? null,
             ]);
 
-            $regNumber = null;
-            if ($activePeriod) {
-                $registration = Registration::create([
-                    'applicant_id' => $applicant->id,
-                    'admission_period_id' => $activePeriod->id,
-                    'registration_number' => $regNumber,
-                    'status' => RegistrationStatus::DRAFT,
-                    'data_revision' => 1,
-                ]);
+            $registration = Registration::create([
+                'applicant_id' => $applicant->id,
+                'admission_period_id' => $activePeriod->id,
+                'registration_number' => null,
+                'status' => RegistrationStatus::DRAFT,
+                'data_revision' => 1,
+            ]);
 
-                // Record initial consent
-                $registration->consent()->create([
-                    'statement_text' => config('ppdb.registration.consent_statement', 'Saya selaku orang tua/wali menyatakan bahwa seluruh data yang diisikan adalah benar dan dapat dipertanggungjawabkan.'),
-                    'consent_version' => config('ppdb.registration.consent_version', 'v1.0'),
-                    'accepted_by_name' => trim($data['full_name']),
-                    'is_agreed' => true,
-                    'agreed_at' => now(),
-                    'ip_address' => request()?->ip() ?? '127.0.0.1',
-                    'user_agent' => request()?->userAgent() ?? 'Registration Form',
-                ]);
-            }
-
-            $otpDispatched = true;
-            $plainOtp = '';
-
-            try {
-                $otpData = $this->otpService->generateAndSend($user, OtpPurpose::ACTIVATION, $normalizedPhone);
-                $plainOtp = $otpData['plain_otp'];
-            } catch (RuntimeException) {
-                $otpDispatched = false;
-            }
+            // Record initial consent
+            $registration->consent()->create([
+                'statement_text' => config('ppdb.registration.consent_statement', 'Saya selaku orang tua/wali menyatakan bahwa seluruh data yang diisikan adalah benar dan dapat dipertanggungjawabkan.'),
+                'consent_version' => config('ppdb.registration.consent_version', 'v1.0'),
+                'accepted_by_name' => trim($data['full_name']),
+                'is_agreed' => true,
+                'agreed_at' => now(),
+                'ip_address' => request()?->ip() ?? '127.0.0.1',
+                'user_agent' => request()?->userAgent() ?? 'Registration Form',
+            ]);
 
             return [
                 'user' => $user,
                 'applicant' => $applicant,
-                'plain_otp' => $plainOtp,
                 'is_recovery' => false,
-                'otp_dispatched' => $otpDispatched,
-                'registration_number' => $regNumber,
+                'registration_number' => null,
             ];
         });
+
+        // Sprint 1 #8: dispatch OTP after the transaction commits.
+        $otpDispatched = false;
+        $otpDeliveryUncertain = false;
+        $plainOtp = '';
+
+        try {
+            $otpData = $this->otpService->generateAndSend($result['user'], OtpPurpose::ACTIVATION, $normalizedPhone);
+            $plainOtp = $otpData['plain_otp'];
+            $otpDispatched = true;
+            $otpDeliveryUncertain = $otpData['delivery_uncertain'];
+        } catch (RuntimeException) {
+            $otpDispatched = false;
+        }
+
+        return [
+            'user' => $result['user'],
+            'applicant' => $result['applicant'],
+            'plain_otp' => $plainOtp,
+            'is_recovery' => $result['is_recovery'],
+            'otp_dispatched' => $otpDispatched,
+            'otp_delivery_uncertain' => $otpDeliveryUncertain,
+            'registration_number' => $result['registration_number'],
+        ];
     }
 
     /**

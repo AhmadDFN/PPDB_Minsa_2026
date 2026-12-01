@@ -1,6 +1,6 @@
 # Status Proyek PPDB MIN 1 Kota Madiun
 
-**Pembaruan:** 30 November 2026 (WIB)
+**Pembaruan:** 30 November 2026 — Sprint 1 P0 selesai (WIB)
 **Fungsi:** sumber tunggal status implementasi aktual. Aturan dan target ada di [`tasks/01-prd-dan-alur-terbaru.md`](tasks/01-prd-dan-alur-terbaru.md); temuan kode di [`tasks/02-arsitektur-dan-audit.md`](tasks/02-arsitektur-dan-audit.md); pekerjaan berikutnya di [`tasks/03-refactoring-plan.md`](tasks/03-refactoring-plan.md).
 
 ## Keadaan saat ini
@@ -25,22 +25,23 @@ Temuan beserta file/baris dan batas bukti dijabarkan di `tasks/02`. Kategori “
 
 ## Quality gate terakhir yang dijalankan
 
-Audit lokal 30 November 2026 setelah perbaikan kartu periode dan rekonsiliasi nomor tahunan:
+Audit lokal 1 Desember 2026 setelah perbaikan tampilan OTP dan respons timeout gateway (working tree lokal):
 
 | Gate | Hasil |
 | --- | --- |
-| `php artisan test` | **405 tes: 389 lulus, 0 gagal, 16 dilewati, 1.861 assertions.** Dua tes `LandingPeriodCardTest` dan dua tes rekonsiliasi nomor kini lulus. Empat tes integrasi MySQL tetap dilewati karena server database tes khusus tidak tersedia. |
+| `php artisan test` | **424 tes: 408 lulus, 0 gagal, 16 dilewati, 1.921 assertions.** Sprint 1 P0 selesai. |
 | `vendor/bin/pint --test` | Lulus. |
 | `npm.cmd run build` | Lulus. |
 | `composer audit --no-interaction` | Tidak ada advisory. |
 | `npm.cmd audit --audit-level=high` | 0 vulnerability. |
 | `git diff --check` | Lulus. |
-| E2E Playwright | **1 spesifikasi, 5 langkah lulus, 0 error** setelah perbaikan lokal; User→Admin→Superadmin, IDOR, RBAC, dua PDF, kartu periode, responsif. Detail dan batas bukti: [`tasks/04-laporan-e2e-playwright.md`](tasks/04-laporan-e2e-playwright.md). |
+| E2E Playwright | **2 tes lulus:** alur User→Admin→Superadmin dan regresi OTP form. Sprint 1 P0 selesai. |
 
 Audit aksesibilitas otomatis pa11y WCAG2AA lokal mendeteksi masalah kontras: beranda 2, daftar 7, login pendaftar 5, login admin 6. Pemeriksaan keyboard, pembaca layar, dan halaman terautentikasi masih perlu dilakukan. Bukti MariaDB dan panel resmi tetap diperlukan sebelum rilis.
 
 ## Uji lapangan dan operasi yang belum tertutup
 
+- Uji interaktif lokal 1 Desember pada SQLite terisolasi dan nomor uji pemilik mereproduksi kartu OTP transparan (`.reveal` tanpa `.revealed`). Kelas penyebab dihapus; screenshot sebelum/sesudah dan tes Playwright opasitas desktop/mobile ada di [`tasks/04-laporan-e2e-playwright.md`](tasks/04-laporan-e2e-playwright.md). OTP pertama masuk meskipun Fonnte timeout, tetapi kode saat itu tidak menyimpan token. Perbaikan lokal berikutnya membedakan respons tidak pasti, menyimpan hash OTP yang bisa diverifikasi, dan menampilkan peringatan jujur. Dua kiriman ulang tidak diterima menurut pemilik; aktivasi manual sampai dashboard **belum terbukti**. Uji ulang kanal dan alur lengkap masih wajib.
 - `livetest/` dan `adminlivetest/` berisi catatan uji dummy bertanggal. Bukti lama berlaku pada kode/lingkungan saat diuji, bukan otomatis pada rancangan baru.
 - OTP pernah tidak sampai pada uji pendaftar; satu pesan uji superadmin ke nomor pemilik pernah dikonfirmasi masuk walaupun UI gateway menampilkan gagal. Penyebab dan alur OTP perlu diuji ulang dengan pengiriman yang disetujui pemilik.
 - Uji PDF/QR fisik, GPS/map pada form penuh, foto, alur admin/superadmin/pewawancara, serta backup/restore dan migrasi MariaDB aman belum seluruhnya diterima. Insiden migrasi wilayah pada situs uji memerlukan pemeriksaan basis data tanpa `migrate:fresh`.

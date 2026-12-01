@@ -41,7 +41,7 @@
                 </div>
             @endif
 
-            <x-ui.card class="reveal p-6 sm:p-8">
+            <x-ui.card class="p-6 sm:p-8">
                 <form method="POST" action="{{ route('activation.verify') }}" class="space-y-6" novalidate>
                     @csrf
 

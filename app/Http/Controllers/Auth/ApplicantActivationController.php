@@ -173,8 +173,12 @@ class ApplicantActivationController extends Controller
         }
 
         try {
-            $otpService->generateAndSend($user, OtpPurpose::ACTIVATION);
+            $result = $otpService->generateAndSend($user, OtpPurpose::ACTIVATION);
             $otpService->hitSendRateLimiter($throttleKey, 300);
+
+            if ($result['delivery_uncertain']) {
+                return back()->with('warning', 'Pengiriman kode OTP belum dapat dipastikan. Jika pesan masuk, gunakan kode tersebut. Jika belum, tunggu sebentar sebelum meminta kode baru.');
+            }
 
             return back()->with('success', 'Kode verifikasi OTP baru telah berhasil dikirimkan.');
         } catch (\RuntimeException $e) {
@@ -216,13 +220,9 @@ class ApplicantActivationController extends Controller
 
         RateLimiter::hit($throttleKey, 600);
 
-        // Rotate temporary password
+        // Sprint 1 #7: Dispatch FIRST. Only rotate the password hash if delivery succeeds,
+        // so a failed WhatsApp send does not lock the applicant out of their old password.
         $newPlainPassword = self::generateTemporaryPassword(10);
-        $user->update([
-            'password' => Hash::make($newPlainPassword),
-            'must_change_password' => true,
-        ]);
-
         $regNumber = $user->applicant?->registrations()->latest()->first()?->registration_number ?? '—';
 
         $dispatched = false;
@@ -239,10 +239,17 @@ class ApplicantActivationController extends Controller
         }
 
         if ($dispatched) {
+            // Delivery succeeded — now safe to rotate the hash. Old password is invalidated.
+            $user->update([
+                'password' => Hash::make($newPlainPassword),
+                'must_change_password' => true,
+            ]);
+
             return back()->with('success', 'Password sementara baru telah dikirimkan ke WhatsApp Anda. Password lama kini sudah tidak berlaku.');
         }
 
-        return back()->with('warning', 'Password sementara baru telah diterbitkan, namun koneksi pengiriman pesan WhatsApp mengalami kendala. Silakan coba kembali dalam beberapa saat.');
+        // Delivery failed — hash NOT updated. Applicant retains their old password and can retry.
+        return back()->with('warning', 'Pengiriman WhatsApp gagal. Kata sandi Anda saat ini masih berlaku. Silakan coba kembali dalam beberapa saat.');
     }
 
     /**

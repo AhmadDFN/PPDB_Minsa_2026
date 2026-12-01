@@ -56,3 +56,23 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/e2e/run.ps1
 ```
 
 Prasyarat: Composer dependencies, `tests/e2e/node_modules`, Chromium Playwright, dan aset Vite sudah terpasang. `run.ps1` hanya boleh dijalankan pada workspace lokal; runner membuat lalu membersihkan database dan storage E2E miliknya sendiri.
+
+## Uji interaktif OTP asli — 1 Desember 2026
+
+Pengujian ini terpisah dari E2E dummy di atas. Browser Chromium **headed**, server lokal `127.0.0.1`, SQLite sementara, dan driver Fonnte dari `.env` lokal dipakai untuk tiga permintaan OTP ke nomor uji pemilik. Tidak ada OTP, NIK, kata sandi, atau token gateway yang dicetak pada laporan.
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Registrasi awal | `POST /daftar` menghasilkan `302` ke `/aktivasi`, lalu `200`; session aktivasi bertahan. Tidak ada console error atau HTTP 500. |
+| Form OTP sebelum perbaikan | Input ada di DOM, tetapi kartu `.reveal` memiliki `opacity: 0` karena layout aktivasi tidak menjalankan script reveal. Bukti: [`evidence/2026-12-01-otp-sebelum.png`](evidence/2026-12-01-otp-sebelum.png). |
+| Form OTP sesudah perbaikan | Kelas `reveal` dihapus dari kartu. Opasitas `1` pada desktop 1280×800 dan mobile 390×844; tes Playwright baru gagal sebelum perubahan dan lulus sesudahnya. Bukti: [`evidence/2026-12-01-otp-sesudah.png`](evidence/2026-12-01-otp-sesudah.png). |
+| Kirim pertama | Fonnte timeout; pemilik mengonfirmasi pesan **masuk**, tetapi kode lama tidak menyimpan token, sehingga OTP ini tidak dapat diverifikasi. |
+| Kirim ulang kedua | Timeout; pemilik mengonfirmasi pesan **tidak masuk**. |
+| Kirim ulang ketiga sesudah perbaikan timeout | Gateway tetap tidak memberi jawaban pasti; sistem menampilkan peringatan dan menyimpan **1 hash token** dengan masa berlaku 5 menit. Pemilik mengonfirmasi pesan **tidak masuk**. Tidak ada percobaan kirim berikutnya. |
+| Verifikasi dan dashboard | **Belum dapat diuji manual** karena OTP terakhir tidak diterima. Tes fitur menguji verifikasi hash pada simulasi timeout; itu bukan bukti penerimaan WhatsApp nyata. |
+
+Perbaikan kode lokal memakai pengecualian khusus pada koneksi Fonnte yang tidak pasti, sehingga OTP yang mungkin sudah diterima tetap dapat diverifikasi tanpa mengklaim gateway menerima pesan. Penolakan Fonnte yang pasti tetap gagal. Kirim ulang OTP menampilkan status tidak pasti; permintaan lupa sandi memakai pesan generik yang tidak mengklaim pesan sudah diterima. Uji lengkap perlu diulang setelah kanal Fonnte stabil atau fallback resmi tersedia.
+
+Gate setelah perbaikan: `php artisan test` **416 tes, 400 lulus, 0 gagal, 16 dilewati, 1.902 assertions**; `vendor/bin/pint --test`, `npm.cmd run build`, `composer audit --no-interaction`, `npm.cmd audit --audit-level=high`, dan `git diff --check` lulus. E2E Playwright **2 tes lulus** (regresi visual OTP dan alur dummy lintas role). Hasil ini tidak menggantikan verifikasi OTP asli yang belum selesai.
+
+Browser headed dan kedua server lokal telah dihentikan. Screenshot yang aman disimpan di `docs/tasks/evidence/`. Penghapusan berkas SQLite uji di `%TEMP%/ppdb-otp-interactive-912920c9e2ef4ec0b92e8333c9768025/otp.sqlite` ditolak oleh pemeriksaan otomatis alat meski path terisolasi sudah diverifikasi; berkas ini masih perlu dibersihkan secara manual. Tidak ada database situs live yang disentuh.

@@ -6,6 +6,7 @@ namespace App\Services\Authentication\Delivery;
 
 use App\Contracts\OtpDeliveryInterface;
 use App\Enums\OtpPurpose;
+use App\Exceptions\OtpDeliveryUncertainException;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\Communication\CommunicationChannelService;
@@ -124,14 +125,14 @@ class FonnteOtpDelivery implements OtpDeliveryInterface
             ]);
 
             return false;
-        } catch (ConnectionException) {
+        } catch (ConnectionException $e) {
             Log::warning('Fonnte OTP delivery connection timed out or unreachable. Message status ambiguous.', [
                 'user_id' => $user->id,
                 'purpose' => $purpose,
                 'phone_masked' => self::maskPhone($phone),
             ]);
 
-            return false;
+            throw new OtpDeliveryUncertainException('Status pengiriman OTP belum dapat dipastikan.', previous: $e);
         } catch (Throwable) {
             Log::error('Fonnte OTP delivery encountered unexpected exception.', [
                 'user_id' => $user->id,

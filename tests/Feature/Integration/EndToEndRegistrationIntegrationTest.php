@@ -589,6 +589,14 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         $this->assertSame(1, $pdfV1->data_revision);
         $this->assertFalse($pdfV1->isOutdated());
 
+        // Sprint 1 #4: verified registrations require an active reopen window to edit.
+        $registration->reopenWindows()->create([
+            'opened_by' => 1,
+            'reason' => 'Koreksi alamat untuk integrasi',
+            'expires_at' => now()->addMinutes(30),
+            'opened_at' => now(),
+        ]);
+
         // Ubah alamat ketika periode masih aktif
         $this->actingAs($user)->post(route('applicant.address.update'), [
             'address_line' => 'Jalan Diponegoro Baru Nomor 99',

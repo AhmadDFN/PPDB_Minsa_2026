@@ -23,8 +23,19 @@ class ArrayOtpDelivery implements OtpDeliveryInterface
      */
     protected static array $dispatchedPasswords = [];
 
+    /**
+     * When true, the next send() call reports failure (test helper for dispatch-failure paths).
+     */
+    protected static bool $failNext = false;
+
     public function send(string $phone, string $otp, string $purpose, User $user): bool
     {
+        if (self::$failNext) {
+            self::$failNext = false;
+
+            return false;
+        }
+
         self::$dispatched[] = [
             'phone' => $phone,
             'otp' => $otp,
@@ -42,6 +53,12 @@ class ArrayOtpDelivery implements OtpDeliveryInterface
         string $registrationNumber,
         bool $isResend = false
     ): bool {
+        if (self::$failNext) {
+            self::$failNext = false;
+
+            return false;
+        }
+
         self::$dispatchedPasswords[] = [
             'phone' => $phone,
             'temporary_password' => $temporaryPassword,
@@ -52,6 +69,14 @@ class ArrayOtpDelivery implements OtpDeliveryInterface
         ];
 
         return true;
+    }
+
+    /**
+     * Arm the delivery to fail on the next send (OTP or password).
+     */
+    public static function failNext(): void
+    {
+        self::$failNext = true;
     }
 
     /**

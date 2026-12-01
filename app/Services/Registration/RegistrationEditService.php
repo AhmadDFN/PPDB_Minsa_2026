@@ -75,6 +75,17 @@ class RegistrationEditService
 
         $registration->loadMissing('admissionPeriod');
 
+        // Sprint 1 #4: A verified (sahkan) registration is locked unless an explicit
+        // reopen window is active. The period being open is not sufficient on its own.
+        if ($registration->isVerified()) {
+            return $registration->reopenWindows()
+                ->whereNull('closed_at')
+                ->where('expires_at', '>', now())
+                ->exists();
+        }
+
+        // Draft and submitted-but-not-yet-verified registrations can be edited
+        // while the admission period is open.
         if ($registration->admissionPeriod?->isOpen()) {
             return true;
         }
@@ -141,7 +152,22 @@ class RegistrationEditService
                     ->firstOrFail();
 
                 $reopenWindow = null;
-                if (! $period->isOpen() && $registration->isSubmitted()) {
+
+                // Sprint 1 #4: Verified registrations require an active reopen window,
+                // even when the admission period is still open.
+                if ($registration->isVerified()) {
+                    $reopenWindow = $registration->reopenWindows()
+                        ->whereNull('closed_at')
+                        ->where('expires_at', '>', now())
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($reopenWindow === null) {
+                        throw ValidationException::withMessages([
+                            'registration' => 'Pendaftaran yang sudah disahkan tidak dapat diubah kecuali akses edit ulang dibuka oleh panitia.',
+                        ]);
+                    }
+                } elseif (! $period->isOpen() && $registration->isSubmitted()) {
                     $reopenWindow = $registration->reopenWindows()
                         ->whereNull('closed_at')
                         ->where('expires_at', '>', now())
@@ -149,7 +175,7 @@ class RegistrationEditService
                         ->first();
                 }
 
-                if (! $period->isOpen() && $reopenWindow === null) {
+                if (! $period->isOpen() && $reopenWindow === null && ! $registration->isDraft()) {
                     throw ValidationException::withMessages([
                         'registration' => 'Perubahan data hanya dapat dilakukan selama periode terbuka atau akses edit ulang masih berlaku.',
                     ]);

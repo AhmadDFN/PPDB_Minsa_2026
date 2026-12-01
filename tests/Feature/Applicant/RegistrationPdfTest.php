@@ -312,6 +312,15 @@ class RegistrationPdfTest extends TestCase
             ->assertContent($contents);
 
         $oldFinalPath = $finalVersion->file_path;
+
+        // Sprint 1 #4: verified registrations require an active reopen window to edit.
+        $data['registration']->reopenWindows()->create([
+            'opened_by' => 1,
+            'reason' => 'Koreksi nama untuk PDF',
+            'expires_at' => now()->addMinutes(30),
+            'opened_at' => now(),
+        ]);
+
         $this->actingAs($data['user'])
             ->post(route('applicant.biodata.update'), [
                 'full_name' => 'Nama PDF Diperbarui',

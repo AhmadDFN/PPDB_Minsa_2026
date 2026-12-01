@@ -6,6 +6,7 @@ namespace App\Services\Authentication;
 
 use App\Contracts\OtpDeliveryInterface;
 use App\Enums\OtpPurpose;
+use App\Exceptions\OtpDeliveryUncertainException;
 use App\Models\User;
 use App\Models\UserOtpToken;
 use Carbon\Carbon;
@@ -52,7 +53,11 @@ class OtpService
     /**
      * Generate and dispatch a fresh 6-digit OTP token for the specified user and purpose.
      *
-     * @return array{token: UserOtpToken, plain_otp: string}
+     * Sprint 1 #8: the token row is persisted ONLY after a successful dispatch so that
+     * expiry is measured from actual delivery time, and no orphan undelivered tokens remain.
+     * A global cross-sender rate limiter guards the shared WhatsApp channel capacity.
+     *
+     * @return array{token: UserOtpToken, plain_otp: string, delivery_uncertain: bool}
      *
      * @throws RuntimeException
      */
@@ -64,6 +69,14 @@ class OtpService
         }
 
         $purposeValue = $purpose instanceof OtpPurpose ? $purpose->value : $purpose;
+
+        // Global cross-sender limiter: protects the shared WhatsApp channel from burst exhaustion.
+        $globalMax = max(1, (int) config('ppdb.otp.global_max_per_minute', 60));
+        if (RateLimiter::tooManyAttempts('otp-send:global', $globalMax)) {
+            $waitSeconds = RateLimiter::availableIn('otp-send:global');
+
+            throw new RuntimeException("Kapasitas pengiriman OTP sedang penuh. Silakan coba lagi dalam {$waitSeconds} detik.");
+        }
 
         // Invalidate previous unconsumed tokens for this user and purpose
         $this->invalidatePrevious($user, $purposeValue);
@@ -77,8 +90,25 @@ class OtpService
         // Compute HMAC hash
         $otpHash = self::computeHash($user->id, $purposeValue, $plainOtp, $targetPhone);
 
-        $expiryMinutes = (int) config('ppdb.otp.expiry_minutes', 5);
         $maxAttempts = (int) config('ppdb.otp.max_attempts', 5);
+
+        // Dispatch FIRST. The token row is written only when the delivery channel accepts
+        // the message, so the expiry window starts at actual dispatch time.
+        $deliveryUncertain = false;
+        try {
+            $dispatched = $this->delivery->send($targetPhone, $plainOtp, $purposeValue, $user);
+        } catch (OtpDeliveryUncertainException) {
+            $dispatched = false;
+            $deliveryUncertain = true;
+        }
+
+        if (! $dispatched && ! $deliveryUncertain) {
+            throw new RuntimeException('Kode OTP belum dapat dikirim. Silakan coba kembali beberapa saat lagi atau hubungi panitia PPDB.');
+        }
+
+        RateLimiter::hit('otp-send:global', 60);
+
+        $expiryMinutes = (int) config('ppdb.otp.expiry_minutes', 5);
 
         $token = UserOtpToken::create([
             'user_id' => $user->id,
@@ -91,16 +121,10 @@ class OtpService
             'verified_at' => null,
         ]);
 
-        // Dispatch via delivery abstraction
-        $dispatched = $this->delivery->send($targetPhone, $plainOtp, $purposeValue, $user);
-
-        if (! $dispatched) {
-            throw new RuntimeException('Kode OTP belum dapat dikirim. Silakan coba kembali beberapa saat lagi atau hubungi panitia PPDB.');
-        }
-
         return [
             'token' => $token,
             'plain_otp' => $plainOtp,
+            'delivery_uncertain' => $deliveryUncertain,
         ];
     }
 

@@ -39,6 +39,13 @@ class ApplicantRegisterController extends Controller
             // Store user id in session to facilitate multi-step activation
             session(['activation_user_id' => $result['user']->id]);
 
+            if ($result['otp_delivery_uncertain']) {
+                return redirect()->route('activation.form')->with(
+                    'warning',
+                    'Pengiriman kode OTP belum dapat dipastikan. Jika pesan masuk, gunakan kode tersebut di sini. Jika belum, tunggu sebentar sebelum meminta kode baru.'
+                );
+            }
+
             if (! $result['otp_dispatched']) {
                 return redirect()->route('activation.form')->with(
                     'warning',

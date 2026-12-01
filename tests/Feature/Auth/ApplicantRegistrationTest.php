@@ -6,11 +6,15 @@ namespace Tests\Feature\Auth;
 
 use App\Enums\AccountStatus;
 use App\Enums\AccountType;
+use App\Models\AdmissionPeriod;
 use App\Models\Applicant;
 use App\Models\User;
 use App\Services\Authentication\Delivery\ArrayOtpDelivery;
 use App\Support\NikManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class ApplicantRegistrationTest extends TestCase
@@ -21,6 +25,7 @@ class ApplicantRegistrationTest extends TestCase
     {
         parent::setUp();
         ArrayOtpDelivery::clear();
+        AdmissionPeriod::factory()->active()->create();
     }
 
     public function test_can_view_registration_page(): void
@@ -42,6 +47,26 @@ class ApplicantRegistrationTest extends TestCase
             'phone',
             'consent',
         ]);
+    }
+
+    public function test_gateway_timeout_keeps_activation_otp_valid_and_shows_uncertain_warning(): void
+    {
+        Config::set('ppdb.otp.delivery_driver', 'fonnte');
+        Http::fake([
+            'https://api.fonnte.com/send' => fn () => throw new ConnectionException('Operation timed out'),
+        ]);
+
+        $response = $this->post(route('register.store'), [
+            'nik' => '3573010101199091',
+            'full_name' => 'Pendaftar Uji Timeout',
+            'phone' => '081234567890',
+            'consent' => '1',
+        ]);
+
+        $response->assertRedirect(route('activation.form'));
+        $response->assertSessionHas('warning');
+        $this->assertStringContainsString('belum dapat dipastikan', session('warning'));
+        $this->assertDatabaseCount('user_otp_tokens', 1);
     }
 
     public function test_registration_rejects_invalid_nik_format(): void
@@ -149,8 +174,7 @@ class ApplicantRegistrationTest extends TestCase
         // First registration
         $this->post(route('register.store'), $payload)->assertRedirect(route('activation.form'));
 
-        // Second registration with same NIK but updated phone
-        $payload['phone'] = '081299998888';
+        // Recovery uses the stored phone; changing it requires PTSP verification.
         $response = $this->post(route('register.store'), $payload);
 
         $response->assertRedirect(route('activation.form'));
@@ -159,7 +183,7 @@ class ApplicantRegistrationTest extends TestCase
         $this->assertDatabaseCount('applicants', 1);
 
         $user = User::where('nik_lookup_hash', NikManager::hash($nik))->first();
-        $this->assertSame('081299998888', $user->phone);
+        $this->assertSame('081234567890', $user->phone);
     }
 
     public function test_allows_sibling_registration_with_same_phone_number(): void

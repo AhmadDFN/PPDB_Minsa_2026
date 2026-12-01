@@ -52,6 +52,9 @@
 - [ ] Cegah resend sandi sementara mengganti hash sebelum pengiriman dipastikan, dan uji cabang gagal/timeout secara terpisah.
 - [ ] Pastikan nomor telepon tetap wajib sebagai kontak meski WA ditolak; tidak ada kiriman WA ke nomor tanpa persetujuan; jalur PTSP aman dan teruji.
 - [ ] Perbaiki OTP pendaftar dan lupa sandi end-to-end; uji pesan sampai perangkat uji dengan persetujuan eksplisit per putaran pengiriman. Jangan catat OTP/sandi.
+- [x] Reproduksi dan perbaiki kartu OTP yang transparan; tes Playwright memeriksa opasitas desktop/mobile (lihat `04-laporan-e2e-playwright.md`).
+- [x] Bedakan timeout Fonnte yang tidak pasti dari penolakan pasti; pertahankan hash OTP lima menit agar kode yang tiba tetap dapat diverifikasi, dan tampilkan peringatan status tidak pasti. Tes terarah lulus.
+- [ ] Selesaikan uji OTP asli sampai aktivasi, sandi sementara, wajib ganti sandi, dan dashboard. Pada 1 Desember, kirim ulang tidak diterima perangkat; jangan menganggap token tersimpan sebagai bukti pesan terkirim.
 - [ ] Satukan generator dan validasi `YYNNNN`; hilangkan asumsi `YYNNN`/nomor saat submit dari kode, tes, PDF, pencarian, CSV, dan teks UI. Pertahankan identitas data lama melalui rencana rekonsiliasi yang ditinjau.
 - [ ] Uji bukti dua tahap: PDF ber-QR tanpa nomor setelah submit; versi bernomor setelah pengesahan; verifikasi publik tanpa PII, riwayat versi, dan perilaku PDF lama setelah revisi.
 - [ ] Uji pengesahan atomik/idempoten lintas program, tahun, klik ganda, concurrent request, rollback; peringatan mendekati 9.999 dan tahan pengesahan saat habis tanpa menutup pendaftaran.

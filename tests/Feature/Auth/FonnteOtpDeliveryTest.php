@@ -7,6 +7,7 @@ namespace Tests\Feature\Auth;
 use App\Enums\AccountStatus;
 use App\Enums\AccountType;
 use App\Enums\OtpPurpose;
+use App\Exceptions\OtpDeliveryUncertainException;
 use App\Models\CommunicationSetting;
 use App\Models\User;
 use App\Services\Authentication\Delivery\ArrayOtpDelivery;
@@ -246,9 +247,23 @@ class FonnteOtpDeliveryTest extends TestCase
         $user = User::factory()->create(['phone' => '081234567890']);
         $delivery = new FonnteOtpDelivery;
 
-        $success = $delivery->send('081234567890', '123456', OtpPurpose::ACTIVATION->value, $user);
+        $this->expectException(OtpDeliveryUncertainException::class);
+        $delivery->send('081234567890', '123456', OtpPurpose::ACTIVATION->value, $user);
+    }
 
-        $this->assertFalse($success);
+    public function test_11b_otp_stays_verifiable_when_gateway_response_is_uncertain(): void
+    {
+        Http::fake([
+            'https://api.fonnte.com/send' => fn () => throw new ConnectionException('cURL error 28: Operation timed out'),
+        ]);
+
+        $user = User::factory()->create(['phone' => '081234567890']);
+        $result = (new OtpService(new FonnteOtpDelivery))->generateAndSend($user, OtpPurpose::ACTIVATION);
+
+        $this->assertTrue($result['delivery_uncertain']);
+        $this->assertDatabaseCount('user_otp_tokens', 1);
+        $this->assertTrue((new OtpService(new FonnteOtpDelivery))
+            ->verify($user, OtpPurpose::ACTIVATION, $result['plain_otp'])['success']);
     }
 
     public function test_12_non_json_api_response_is_handled_gracefully(): void
