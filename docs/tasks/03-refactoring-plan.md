@@ -34,7 +34,7 @@
 ## Fase A — Audit ulang menyeluruh (sebelum perbaikan)
 
 - [ ] Tetapkan baseline git, branch, migration status, versi dependensi, config tanpa membocorkan rahasia; inventaris modul/route/model/migration/tes dan bandingkan dengan PRD ini.
-- [ ] Audit setiap alur pendaftar: registrasi, NIK/sibling, OTP aktivasi dan pemulihan, sandi sementara dan wajib ganti, bagian formulir yang benar-benar ada, upload/revisi, submit, PDF/QR tanpa nomor dan versi bernomor, reopen, status jadwal.
+- [ ] Audit setiap alur pendaftar: registrasi, NIK/sibling, OTP aktivasi dan pemulihan, password awal dari tanggal lahir NIK dan ganti opsional, bagian formulir yang benar-benar ada, upload/revisi, submit, PDF/QR tanpa nomor dan versi bernomor, reopen, status jadwal.
 - [ ] Audit setiap alur panitia/superadmin: verifikasi/pengesahan, sequence, pencarian/ekspor, periode/program/berkas, akun/permission, komunikasi/template/contoh, audit viewer, batch/pemetaan/jadwal, dan indikator operasional.
 - [ ] Audit wawancara: gate role dan tahap, pemeriksaan fisik semua pendaftar sebelum sesi, hold, session locking, nilai, koreksi, rekap/ekspor, tanpa hasil seleksi.
 - [ ] Audit kualitas kode: controller tipis, reuse Action/Service, validasi Form Request, transaksi/locking, error handling, query N+1/performa 7.000 pendaftar, duplikasi generator/kontrak, dead code, penamaan, aksesibilitas dan konsistensi UI. Catat temuan dengan file/baris dan prioritas.
@@ -54,7 +54,8 @@
 - [ ] Perbaiki OTP pendaftar dan lupa sandi end-to-end; uji pesan sampai perangkat uji dengan persetujuan eksplisit per putaran pengiriman. Jangan catat OTP/sandi.
 - [x] Reproduksi dan perbaiki kartu OTP yang transparan; tes Playwright memeriksa opasitas desktop/mobile (lihat `04-laporan-e2e-playwright.md`).
 - [x] Bedakan timeout Fonnte yang tidak pasti dari penolakan pasti; pertahankan hash OTP lima menit agar kode yang tiba tetap dapat diverifikasi, dan tampilkan peringatan status tidak pasti. Tes terarah lulus.
-- [ ] Selesaikan uji OTP asli sampai aktivasi, sandi sementara, wajib ganti sandi, dan dashboard. Pada 1 Desember, kirim ulang tidak diterima perangkat; jangan menganggap token tersimpan sebagai bukti pesan terkirim.
+- [x] Uji registrasi baru, OTP asli, pesan password awal, login, dan dashboard di situs uji pada 1 Desember; lihat `../../livetest/10-AKTIVASI-OTP-LIVE-2026-12-01.md`. Ganti password pertama diputuskan opsional. Uji lokal sebelumnya menunjukkan kirim ulang tidak diterima; cabang kirim ulang dan lupa password masih perlu diuji tersendiri.
+- [ ] Audit dan mitigasi risiko password awal yang dapat ditebak dari tanggal lahir NIK dengan ganti password opsional sebelum panel resmi diluncurkan; verifikasi rate limit login dan pemulihan dengan uji nyata.
 - [ ] Satukan generator dan validasi `YYNNNN`; hilangkan asumsi `YYNNN`/nomor saat submit dari kode, tes, PDF, pencarian, CSV, dan teks UI. Pertahankan identitas data lama melalui rencana rekonsiliasi yang ditinjau.
 - [ ] Uji bukti dua tahap: PDF ber-QR tanpa nomor setelah submit; versi bernomor setelah pengesahan; verifikasi publik tanpa PII, riwayat versi, dan perilaku PDF lama setelah revisi.
 - [ ] Uji pengesahan atomik/idempoten lintas program, tahun, klik ganda, concurrent request, rollback; peringatan mendekati 9.999 dan tahan pengesahan saat habis tanpa menutup pendaftaran.

@@ -1,6 +1,6 @@
 # Status Proyek PPDB MIN 1 Kota Madiun
 
-**Pembaruan:** 1 Desember 2026 — Sprint 1 P0 + perubahan PPDBM/password-NIK/rate-limit (WIB)
+**Pembaruan:** 1 Desember 2026 — Sprint 1 P0 dan livetest aktivasi OTP (WIB)
 **Fungsi:** sumber tunggal status implementasi aktual. Aturan dan target ada di [`tasks/01-prd-dan-alur-terbaru.md`](tasks/01-prd-dan-alur-terbaru.md); temuan kode di [`tasks/02-arsitektur-dan-audit.md`](tasks/02-arsitektur-dan-audit.md); pekerjaan berikutnya di [`tasks/03-refactoring-plan.md`](tasks/03-refactoring-plan.md).
 
 ## Keadaan saat ini
@@ -13,7 +13,7 @@ Situs `ahmaddanyfn.biz.id` adalah lingkungan **uji dummy yang boleh direset**, m
 
 | Area | Bukti kode saat ini | Gap terhadap rancangan 29 November |
 | --- | --- | --- |
-| Registrasi dan aktivasi | NIK lookup HMAC, OTP, password sementara setelah verifikasi OTP, wajib ganti password pertama. | Consent WA terpisah belum ada; akun pending dapat mengganti nomor lewat NIK+nama; kirim ulang password dapat mengganti hash sebelum WA berhasil; tanpa periode aktif kode membuat periode default. |
+| Registrasi dan aktivasi | NIK lookup HMAC, OTP, password awal dari tanggal lahir NIK setelah verifikasi OTP; ganti password pertama opsional menurut keputusan pemilik 1 Desember. | Pola password dapat ditebak dan perlu mitigasi sebelum panel resmi; consent WA terpisah belum ada; audit pemulihan dan konfigurasi periode masih diperlukan. |
 | Berkas dan nomor | Unggahan privat/revisi dan penerbitan `YYNNNN` setelah berkas wajib disetujui ada. | Generator format lama masih ada; pengesahan masih mengirim WA jadwal, termasuk tanggal/jam cadangan yang tidak sah; edit setelah pengesahan belum terkunci dengan benar. |
 | PDF dan QR | Draft, bukti pengiriman ber-QR tanpa nomor (`SUBMISSION_RECEIPT`), dan PDF final bernomor dengan QR ada. | Verifikasi QR versi lama belum tersedia. |
 | Batch dan jadwal | Batch serta pemetaan ketika pengesahan tersedia. | Kuota terpisah dari rentang, pendaftar bernomor sebelum batch belum dipetakan ulang; belum ada review dan tombol kirim jadwal/perubahan untuk admin PPDB dan superadmin; belum ada catatan telepon bagi wali yang menolak WA. |
@@ -41,7 +41,8 @@ Audit aksesibilitas otomatis pa11y WCAG2AA lokal mendeteksi masalah kontras: ber
 
 ## Uji lapangan dan operasi yang belum tertutup
 
-- Uji interaktif lokal 1 Desember pada SQLite terisolasi dan nomor uji pemilik mereproduksi kartu OTP transparan (`.reveal` tanpa `.revealed`). Kelas penyebab dihapus; screenshot sebelum/sesudah dan tes Playwright opasitas desktop/mobile ada di [`tasks/04-laporan-e2e-playwright.md`](tasks/04-laporan-e2e-playwright.md). OTP pertama masuk meskipun Fonnte timeout, tetapi kode saat itu tidak menyimpan token. Perbaikan lokal berikutnya membedakan respons tidak pasti, menyimpan hash OTP yang bisa diverifikasi, dan menampilkan peringatan jujur. Dua kiriman ulang tidak diterima menurut pemilik; aktivasi manual sampai dashboard **belum terbukti**. Uji ulang kanal dan alur lengkap masih wajib.
+- Livetest situs uji 1 Desember membuktikan registrasi baru → input OTP terlihat → OTP asli diterima dan diverifikasi → password awal diterima → login dan dashboard HTTP 200 setelah reload. Tidak terlihat HTTP 500. Rincian di [`../livetest/10-AKTIVASI-OTP-LIVE-2026-12-01.md`](../livetest/10-AKTIVASI-OTP-LIVE-2026-12-01.md). Pemilik menegaskan ganti password pertama opsional dan password awal dari tanggal lahir NIK. Akun uji DRAFT masih ada di situs uji.
+- Uji interaktif **lokal** 1 Desember pada SQLite terisolasi mereproduksi kartu OTP transparan (`.reveal` tanpa `.revealed`). Kelas penyebab dihapus; screenshot sebelum/sesudah dan tes Playwright opasitas desktop/mobile ada di [`tasks/04-laporan-e2e-playwright.md`](tasks/04-laporan-e2e-playwright.md). OTP pertama masuk meskipun Fonnte timeout, tetapi kode saat itu tidak menyimpan token. Perbaikan lokal berikutnya membedakan respons tidak pasti, menyimpan hash OTP yang bisa diverifikasi, dan menampilkan peringatan jujur. Dua kiriman ulang pada uji lokal itu tidak diterima menurut pemilik; aktivasi lokal hingga dashboard belum terbukti. Uji **situs** berikutnya berhasil hingga dashboard sebagaimana dicatat di atas.
 - `livetest/` dan `adminlivetest/` berisi catatan uji dummy bertanggal. Bukti lama berlaku pada kode/lingkungan saat diuji, bukan otomatis pada rancangan baru.
 - OTP pernah tidak sampai pada uji pendaftar; satu pesan uji superadmin ke nomor pemilik pernah dikonfirmasi masuk walaupun UI gateway menampilkan gagal. Penyebab dan alur OTP perlu diuji ulang dengan pengiriman yang disetujui pemilik.
 - Uji PDF/QR fisik, GPS/map pada form penuh, foto, alur admin/superadmin/pewawancara, serta backup/restore dan migrasi MariaDB aman belum seluruhnya diterima. Insiden migrasi wilayah pada situs uji memerlukan pemeriksaan basis data tanpa `migrate:fresh`.

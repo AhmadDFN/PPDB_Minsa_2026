@@ -49,9 +49,9 @@ Pedoman wajib dan instruksi permanen coding agent/developer di repositori ini. S
 5. **Bukti Pendaftaran PDF**: Draft ber-watermark "DRAFT". Setelah `SUBMITTED`, rancangan terbaru meminta bukti pengiriman ber-QR tanpa nomor; setelah pengesahan berkas, bukti bernomor `YYNNNN`. QR versi lama tetap dapat diverifikasi tanpa PII. Bukan bukti kelulusan. **Kode belum sepenuhnya sesuai.**
 6. **Keputusan Fase 10.4 dan rancangan 29 November 2026 (`APPROVED — IMPLEMENTATION GAPS OPEN`)**:
    - Form registrasi hanya: NIK, nama lengkap, nomor WA, dan persetujuan orang tua/wali.
-   - Password dibuat otomatis oleh sistem (random secure password).
+   - Password awal dibuat otomatis dari tanggal lahir pada NIK; jika tanggal tidak valid, gunakan fallback acak. Keputusan pemilik 1 Desember 2026. Risiko password dapat ditebak harus ditutup sebelum panel resmi diluncurkan.
    - Password sementara dikirim via WhatsApp hanya setelah OTP berhasil diverifikasi.
-   - Wajib ganti password pada login pertama (`must_change_password`).
+   - Ganti password pada login pertama bersifat opsional menurut keputusan pemilik 1 Desember 2026; tampilkan akses ganti password dengan jelas.
    - OTP dan password sementara dikirim dalam pesan WhatsApp terpisah.
    - Format nomor registrasi/antrean resmi: **`YYNNNN`** (contoh `270001`, sequence global tiap tahun penerimaan, bersama seluruh program, maksimal 9.999, unique business identifier, pertahankan internal PK/FK database).
    - Nomor `YYNNNN` diterbitkan secara atomik saat pendaftaran disahkan panitia setelah seluruh dokumen wajib `APPROVED`, lalu digunakan untuk pemetaan batch wawancara.
