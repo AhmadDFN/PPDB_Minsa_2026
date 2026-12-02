@@ -10,7 +10,7 @@ Superadmin menyiapkan layanan sebelum pendaftaran dibuka dan memantau pelaksanaa
 
 1. Buka **Periode Pendaftaran** dan tinjau tahun akademik, rentang waktu, status serta jumlah pendaftar yang sudah terkait dengan setiap periode.
 2. Pilih **Tambah periode** untuk penerimaan baru atau **Edit** pada baris yang dimaksud. Isi nama periode, tahun akademik, tanggal dan jam mulai–selesai dalam WIB, tanggal referensi usia dan status. Tambahkan keterangan bila diperlukan.
-3. Periksa tanggal referensi usia dengan saksama. Tanggal ini menjadi dasar penghitungan usia anak pada periode tersebut. Simpan formulir, periksa kembali baris periode, lalu gunakan **Aktifkan** ketika layanan siap dibuka. **Tutup** mengubah ketersediaan periode bagi pengguna.
+3. Periksa tanggal referensi usia dengan saksama. Tanggal ini menjadi dasar penghitungan usia anak pada periode tersebut. **1 Juli adalah tanggal default yang disarankan** (mengikuti tahun pertama tahun akademik), tetapi Anda dapat menentukan tanggal lain sesuai kebijakan madrasah; tanggal yang sudah dipilih manual tidak ditimpa otomatis. Simpan formulir, periksa kembali baris periode, lalu gunakan **Aktifkan** ketika layanan siap dibuka. **Tutup** mengubah ketersediaan periode bagi pengguna.
 4. Periksa program yang ditawarkan dan daftar persyaratan dokumen untuk periode itu. Cocokkan penandaan wajib/opsional, urutan, tipe file dan batas ukuran dengan petunjuk yang diberikan kepada wali.
 
 ![Daftar periode dengan rentang tanggal dan status](./assets/03-superadmin/02-periode.png)

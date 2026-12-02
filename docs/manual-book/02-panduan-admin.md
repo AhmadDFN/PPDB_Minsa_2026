@@ -6,7 +6,7 @@
 
 1. Buka halaman masuk administrator di `/admin/login`. Gunakan email dan kata sandi staf. Hak akses mengikuti penugasan akun.
 2. Di dashboard, baca ringkasan pendaftaran. Buka daftar pendaftar untuk menelusuri peserta atau menu verifikasi untuk memeriksa unggahan.
-3. Cari nama anak. Setelah nomor terbit, nomor tersebut juga dapat digunakan pada pencarian verifikasi. Cocokkan periode, program dan identitas pada detail peserta sebelum bertindak.
+3. Cari nama anak. Setelah nomor terbit, nomor tersebut juga dapat digunakan pada pencarian verifikasi. Cocokkan periode, program dan identitas pada detail peserta sebelum bertindak. Kolom **Usia Siswa** pada daftar pendaftar menampilkan usia saat ini (dihitung saat halaman dibuka, zona WIB) dan usia pada tanggal acuan periode pendaftaran tersebut; keduanya dihitung dari tanggal lahir dan tidak disimpan permanen. Informasi usia hanya bersifat administratif, bukan dasar kelulusan atau penolakan otomatis.
 
 ![Formulir masuk panitia](./assets/02-admin/01-masuk.png)
 

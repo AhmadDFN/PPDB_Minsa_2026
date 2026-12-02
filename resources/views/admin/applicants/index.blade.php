@@ -137,6 +137,7 @@
                             <tr>
                                 <th scope="col" class="py-3 px-4 sm:px-6">No. Pendaftaran</th>
                                 <th scope="col" class="py-3 px-4">Calon Siswa</th>
+                                <th scope="col" class="py-3 px-4">Usia Siswa</th>
                                 <th scope="col" class="py-3 px-4">Program & Periode</th>
                                 <th scope="col" class="py-3 px-4">Status</th>
                                 <th scope="col" class="py-3 px-4">Waktu Registrasi</th>
@@ -165,6 +166,25 @@
                                         <div class="text-[11px] font-mono text-gray-500 mt-0.5">
                                             NIK: {{ $reg->applicant?->user?->getMaskedNik() ?? '—' }}
                                         </div>
+                                    </td>
+
+                                    {{-- Usia Siswa (runtime: saat ini + pada tanggal acuan periode) --}}
+                                    <td class="py-3.5 px-4 whitespace-nowrap align-top">
+                                        @if ($reg->age_now)
+                                            <div class="text-[11px] text-gray-500">
+                                                Saat ini: <span class="text-gray-700">{{ $reg->age_now['formatted'] }}</span>
+                                            </div>
+                                        @else
+                                            <div class="text-[11px] text-gray-400 italic">Usia saat ini belum tersedia</div>
+                                        @endif
+                                        @if ($reg->age_reference)
+                                            <div class="text-[11px] text-gray-500 mt-0.5">
+                                                Per {{ $reg->admissionPeriod?->age_reference_date ? \Carbon\Carbon::parse($reg->admissionPeriod->age_reference_date)->translatedFormat('d M Y') : 'acuan' }}:
+                                                <span class="font-semibold text-primary-700">{{ $reg->age_reference['formatted'] }}</span>
+                                            </div>
+                                        @else
+                                            <div class="text-[11px] text-gray-400 italic mt-0.5">Tanggal acuan belum diatur</div>
+                                        @endif
                                     </td>
 
                                     {{-- Program & Periode --}}

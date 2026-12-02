@@ -153,7 +153,7 @@ class Applicant extends Model
                 'years' => 0,
                 'months' => 0,
                 'days' => 0,
-                'formatted' => '0 tahun 0 bulan 0 hari',
+                'formatted' => 'Belum lahir pada tanggal acuan',
             ];
         }
 

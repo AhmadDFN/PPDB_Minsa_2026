@@ -77,6 +77,7 @@
 
 ## Fase D — Perapian dan uji fungsional penuh
 
+- [x] Kolom **Usia Siswa** (runtime) pada Data Pendaftar: usia saat ini (WIB) + usia pada `age_reference_date` periode masing-masing; default tanggal acuan 1 Juli tahun akademik dapat diubah Superadmin; tanpa perubahan skema. Tes unit/feature (AGE-01..22) dan verifikasi UI desktop/tablet/mobile lulus; lihat `PROJECT_STATUS.md`.
 - [ ] Benahi temuan audit kode P1/P2 secara terukur; rapikan pola Action/Service dan Form Request tanpa refactor besar yang tidak perlu; tambah tes hanya untuk risiko nyata dan regresi.
 - [ ] Rekonsiliasi teks/UI Blade pendaftar, panitia, superadmin, pewawancara, PDF, QR, contoh template WA, jam PTSP 07.00–15.00, nama `PPDB`, dan tidak ada klaim kelulusan. Perbaiki kontras halaman publik dan fokus/label modal, lalu uji keyboard serta pembaca layar.
 - [ ] Uji automated SQLite lalu suite MariaDB untuk migration, constraint, race condition, dan transaksi; pastikan fixture tes memakai dummy konsisten.

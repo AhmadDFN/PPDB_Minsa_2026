@@ -19,22 +19,23 @@ Situs `ahmaddanyfn.biz.id` adalah lingkungan **uji dummy yang boleh direset**, m
 | Batch dan jadwal | Batch serta pemetaan ketika pengesahan tersedia. | Kuota terpisah dari rentang, pendaftar bernomor sebelum batch belum dipetakan ulang; belum ada review dan tombol kirim jadwal/perubahan untuk admin PPDB dan superadmin; belum ada catatan telepon bagi wali yang menolak WA. |
 | Wawancara | Tahap, sesi, nilai, rekap dan koreksi ada. | Pemeriksaan berkas fisik asli untuk semua dan hold server sebelum sesi belum tersedia. |
 | Komunikasi | Fonnte memiliki timeout dan editor template tersedia; satu pesan uji pernah dikonfirmasi diterima pemilik. | Limiter bersama, outbox, prioritas OTP, status pengiriman pasti/tidak pasti, monitoring worker, dan fallback PTSP belum dibuktikan. |
-| UI | Blade/Tailwind, landing dengan GSAP/Lenis. | Kontras otomatis pada empat halaman publik masih bermasalah; modal admin dan akses keyboard penuh belum lulus audit. |
+| UI | Blade/Tailwind, landing dengan GSAP/Lenis. Kolom **Usia Siswa** (runtime) pada Data Pendaftar: usia saat ini (WIB) + usia pada `age_reference_date` periode masing-masing. | Kontras otomatis pada empat halaman publik masih bermasalah; modal admin dan akses keyboard penuh belum lulus audit. |
 
 Temuan beserta file/baris dan batas bukti dijabarkan di `tasks/02`. Kategori “ada” tidak berarti seluruh cabang, keamanan, atau penerimaan lapangan sudah lulus.
 
 ## Quality gate terakhir yang dijalankan
 
-Audit lokal 1 Desember 2026 setelah perbaikan tampilan OTP dan respons timeout gateway (working tree lokal):
+Audit lokal 2 Desember 2026 (follow-up: final verification & gap closure) — kolom **Usia Siswa** runtime + default tanggal acuan periode (tanpa perubahan skema):
 
 | Gate | Hasil |
 | --- | --- |
-| `php artisan test` | **430 tes: 414 lulus, 0 gagal, 16 dilewati, 1.938 assertions.** Sprint 1 P0 + PPDBM/password-NIK/rate-limit selesai. |
-| `vendor/bin/pint --test` | Lulus. |
+| `php artisan test` | **442 tes: 426 lulus, 0 gagal, 16 dilewati, 1.987 assertions.** 13 tes baru (usia runtime/acuan, integritas historis, N+1, akurasi tanggal WIB, audit `age_reference_date`) lulus. |
+| `vendor/bin/pint --test` (seluruh repo) | Lulus. |
 | `npm.cmd run build` | Lulus. |
-| `composer audit --no-interaction` | Tidak ada advisory. |
+| `composer audit --no-interaction` | **Tidak dapat dijalankan** — wrapper `/c/ProgramData/ComposerSetup/bin/composer` ada, tetapi `composer.phar` tidak tersedia di host. Tanpa instalasi global (butuh izin Owner). |
 | `npm.cmd audit --audit-level=high` | 0 vulnerability. |
 | `git diff --check` | Lulus. |
+| Verifikasi UI (browser, sesi admin sah) | Kolom Usia Siswa tampil benar pada desktop 1440×900, tablet 768×1024, mobile 390×844; horizontal scroll pada tablet/mobile; search/filter/pagination OK; auto-default tanggal acuan 1 Juli + pilihan manual tidak ditimpa. Evidence: `cache/scratch/usia_{desktop,tablet,mobile}.png`. |
 | E2E Playwright | **2 tes lulus:** alur User→Admin→Superadmin dan regresi OTP form. Sprint 1 P0 selesai. |
 
 Audit aksesibilitas otomatis pa11y WCAG2AA lokal mendeteksi masalah kontras: beranda 2, daftar 7, login pendaftar 5, login admin 6. Pemeriksaan keyboard, pembaca layar, dan halaman terautentikasi masih perlu dilakukan. Bukti MariaDB dan panel resmi tetap diperlukan sebelum rilis.

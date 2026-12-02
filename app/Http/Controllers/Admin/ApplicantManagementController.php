@@ -91,6 +91,21 @@ class ApplicantManagementController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        // Derived age info per row (runtime, not persisted). Applicant & admissionPeriod are eager loaded above,
+        // so this loop triggers no additional queries (no N+1).
+        $now = now();
+        $registrations->getCollection()->transform(function (Registration $reg) use ($now): Registration {
+            $applicant = $reg->applicant;
+            $period = $reg->admissionPeriod;
+
+            $reg->age_now = $applicant?->calculateAgeAt($now);
+            $reg->age_reference = $applicant && $period?->age_reference_date
+                ? $applicant->calculateAgeAt($period->age_reference_date)
+                : null;
+
+            return $reg;
+        });
+
         // Filter options for dropdowns
         $periods = AdmissionPeriod::query()
             ->orderByDesc('is_active')

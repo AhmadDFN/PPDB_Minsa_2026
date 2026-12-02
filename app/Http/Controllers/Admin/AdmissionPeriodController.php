@@ -103,7 +103,7 @@ class AdmissionPeriodController
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'academic_year' => ['required', 'string', 'max:15'],
+            'academic_year' => ['required', 'string', 'max:15', 'regex:/^\d{4}\/\d{4}$/'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after:start_date'],
             'age_reference_date' => ['required', 'date'],
@@ -117,7 +117,7 @@ class AdmissionPeriodController
 
     private function snapshot(AdmissionPeriod $period): array
     {
-        return ['name' => $period->name, 'academic_year' => $period->academic_year, 'start_date' => $period->start_date?->toISOString(), 'end_date' => $period->end_date?->toISOString(), 'status' => $period->status?->value, 'is_active' => $period->is_active];
+        return ['name' => $period->name, 'academic_year' => $period->academic_year, 'start_date' => $period->start_date?->toISOString(), 'end_date' => $period->end_date?->toISOString(), 'age_reference_date' => $period->age_reference_date?->toDateString(), 'status' => $period->status?->value, 'is_active' => $period->is_active];
     }
 
     private function calendarDate(string $value): string

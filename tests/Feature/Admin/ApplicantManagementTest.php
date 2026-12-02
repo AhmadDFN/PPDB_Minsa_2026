@@ -28,6 +28,7 @@ use App\Support\NikManager;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -374,6 +375,197 @@ class ApplicantManagementTest extends TestCase
             route('admin.applicants.documents.preview', [$regDataA['registration'], $regDataB['document']])
         );
         $idorResponse->assertNotFound();
+    }
+
+    public function test_applicants_list_displays_age_column_with_current_and_reference_age(): void
+    {
+        // Freeze "now" so the "current age" value is deterministic.
+        $this->travelTo(Carbon::parse('2027-07-01 09:00:00'));
+        $admin = $this->createAdminUser('admin_ppdb');
+
+        $this->createCompleteRegistration(
+            nik: '3573010101200201',
+            fullName: 'Siswa Uji Usia',
+            regNumber: '27201',
+            period: $this->activePeriod,
+            periodProgram: $this->activeRegulerPeriodProgram,
+            status: RegistrationStatus::SUBMITTED,
+        );
+
+        $response = $this->actingAs($admin)->get(route('admin.applicants.index'));
+
+        $response->assertOk();
+        $response->assertSee('Usia Siswa');
+        // Reference date activePeriod = 2026-07-01, birth_date 2020-01-15 => 6 tahun 5 bulan 16 hari.
+        $response->assertSee('Per 01 Jul 2026');
+        $response->assertSee('6 tahun 5 bulan 16 hari');
+        // Current age at frozen 2027-07-01 => 7 tahun 5 bulan 16 hari.
+        $response->assertSee('Saat ini:');
+        $response->assertSee('7 tahun 5 bulan 16 hari');
+
+        $this->travelBack();
+    }
+
+    public function test_applicants_list_shows_fallback_when_birth_date_missing(): void
+    {
+        $admin = $this->createAdminUser('admin_ppdb');
+
+        $user = User::factory()->create([
+            'name' => 'Siswa Tanpa Tanggal Lahir',
+            'account_type' => AccountType::APPLICANT,
+            'account_status' => AccountStatus::ACTIVE,
+        ]);
+        $applicant = Applicant::factory()->create([
+            'user_id' => $user->id,
+            'full_name' => 'Siswa Tanpa Tanggal Lahir',
+            'birth_date' => null,
+        ]);
+        Registration::factory()->create([
+            'applicant_id' => $applicant->id,
+            'admission_period_id' => $this->activePeriod->id,
+            'admission_period_program_id' => $this->activeRegulerPeriodProgram->id,
+            'registration_number' => '27203',
+            'status' => RegistrationStatus::SUBMITTED,
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('admin.applicants.index'));
+
+        $response->assertOk();
+        $response->assertSee('Usia Siswa');
+        $response->assertSee('Belum ditentukan');
+    }
+
+    public function test_two_periods_use_their_own_reference_date_with_frozen_time(): void
+    {
+        $this->travelTo(Carbon::parse('2027-07-01 09:00:00'));
+        $this->activePeriod->update(['is_active' => false, 'status' => AdmissionPeriodStatus::CLOSED]);
+        $admin = $this->createAdminUser('admin_ppdb');
+
+        $periodA = AdmissionPeriod::factory()->create([
+            'name' => 'TP 2027/2028', 'academic_year' => '2027/2028',
+            'age_reference_date' => '2027-07-01', 'status' => AdmissionPeriodStatus::ACTIVE, 'is_active' => true,
+        ]);
+        $periodB = AdmissionPeriod::factory()->create([
+            'name' => 'TP 2028/2029', 'academic_year' => '2028/2029',
+            'age_reference_date' => '2028-07-15', 'status' => AdmissionPeriodStatus::CLOSED, 'is_active' => false,
+        ]);
+        $progA = AdmissionPeriodProgram::factory()->create(['admission_period_id' => $periodA->id, 'program_id' => $this->regulerProgram->id]);
+        $progB = AdmissionPeriodProgram::factory()->create(['admission_period_id' => $periodB->id, 'program_id' => $this->regulerProgram->id]);
+
+        $this->createCompleteRegistration('3573010101200301', 'Siswa Periode A', '27301', $periodA, $progA);
+        $this->createCompleteRegistration('3573010101200302', 'Siswa Periode B', '27302', $periodB, $progB);
+
+        $response = $this->actingAs($admin)->get(route('admin.applicants.index'));
+
+        $response->assertOk();
+        // Each row shows its own period reference date.
+        $response->assertSee('Per 01 Jul 2027');
+        $response->assertSee('Per 15 Jul 2028');
+    }
+
+    public function test_activating_new_period_does_not_change_previous_period_age(): void
+    {
+        $this->travelTo(Carbon::parse('2028-08-01 09:00:00'));
+        $this->activePeriod->update(['is_active' => false, 'status' => AdmissionPeriodStatus::CLOSED]);
+        $admin = $this->createAdminUser('admin_ppdb');
+
+        $oldPeriod = AdmissionPeriod::factory()->create([
+            'name' => 'TP 2027/2028', 'academic_year' => '2027/2028',
+            'age_reference_date' => '2027-07-01', 'status' => AdmissionPeriodStatus::CLOSED, 'is_active' => false,
+        ]);
+        $oldProgram = AdmissionPeriodProgram::factory()->create(['admission_period_id' => $oldPeriod->id, 'program_id' => $this->regulerProgram->id]);
+        $this->createCompleteRegistration('3573010101200311', 'Siswa Lama', '27311', $oldPeriod, $oldProgram);
+
+        // Activate a new period.
+        $newPeriod = AdmissionPeriod::factory()->create([
+            'name' => 'TP 2028/2029', 'academic_year' => '2028/2029',
+            'age_reference_date' => '2028-07-15', 'status' => AdmissionPeriodStatus::ACTIVE, 'is_active' => true,
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('admin.applicants.index'));
+
+        $response->assertOk();
+        // Old-period applicant still uses 2027-07-01 reference, not the active period's.
+        $response->assertSee('Per 01 Jul 2027');
+        $response->assertDontSee('Per 15 Jul 2028');
+    }
+
+    public function test_changing_reference_date_only_affects_that_period(): void
+    {
+        $this->travelTo(Carbon::parse('2027-07-01 09:00:00'));
+        $this->activePeriod->update(['is_active' => false, 'status' => AdmissionPeriodStatus::CLOSED]);
+        $admin = $this->createAdminUser('admin_ppdb');
+
+        $periodA = AdmissionPeriod::factory()->create([
+            'name' => 'TP 2027/2028', 'academic_year' => '2027/2028',
+            'age_reference_date' => '2027-07-01', 'status' => AdmissionPeriodStatus::ACTIVE, 'is_active' => true,
+        ]);
+        $periodB = AdmissionPeriod::factory()->create([
+            'name' => 'TP 2028/2029', 'academic_year' => '2028/2029',
+            'age_reference_date' => '2028-07-15', 'status' => AdmissionPeriodStatus::CLOSED, 'is_active' => false,
+        ]);
+        $progA = AdmissionPeriodProgram::factory()->create(['admission_period_id' => $periodA->id, 'program_id' => $this->regulerProgram->id]);
+        $progB = AdmissionPeriodProgram::factory()->create(['admission_period_id' => $periodB->id, 'program_id' => $this->regulerProgram->id]);
+        $this->createCompleteRegistration('3573010101200321', 'Siswa A', '27321', $periodA, $progA);
+        $this->createCompleteRegistration('3573010101200322', 'Siswa B', '27322', $periodB, $progB);
+
+        // Superadmin corrects period A reference date only.
+        $periodA->update(['age_reference_date' => '2027-07-10']);
+
+        $response = $this->actingAs($admin)->get(route('admin.applicants.index'));
+
+        $response->assertOk();
+        $response->assertSee('Per 10 Jul 2027');
+        $response->assertSee('Per 15 Jul 2028');
+    }
+
+    public function test_birth_date_change_recomputes_both_ages(): void
+    {
+        $this->travelTo(Carbon::parse('2027-07-01 09:00:00'));
+        $admin = $this->createAdminUser('admin_ppdb');
+
+        $regData = $this->createCompleteRegistration('3573010101200331', 'Siswa Koreksi', '27331', $this->activePeriod, $this->activeRegulerPeriodProgram);
+        $applicant = $regData['applicant'];
+
+        $before = $this->actingAs($admin)->get(route('admin.applicants.index'));
+        $before->assertOk();
+        $before->assertSee('Per 01 Jul 2026');
+
+        // Correct birth_date.
+        $applicant->update(['birth_date' => '2019-01-10']);
+
+        $after = $this->actingAs($admin)->get(route('admin.applicants.index'));
+        $after->assertOk();
+        // Reference 2026-07-01, birth 2019-01-10 => 7 tahun 5 bulan 21 hari.
+        $after->assertSee('7 tahun 5 bulan 21 hari');
+    }
+
+    public function test_age_column_does_not_introduce_n_plus_one_queries(): void
+    {
+        $admin = $this->createAdminUser('admin_ppdb');
+
+        for ($i = 1; $i <= 5; $i++) {
+            $this->createCompleteRegistration(
+                nik: sprintf('35730101012004%02d', $i),
+                fullName: "Siswa Query {$i}",
+                regNumber: sprintf('27%03d', 400 + $i),
+                period: $this->activePeriod,
+                periodProgram: $this->activeRegulerPeriodProgram,
+                status: RegistrationStatus::SUBMITTED,
+            );
+        }
+
+        // Warm up to avoid counting one-time setup queries.
+        $this->actingAs($admin)->get(route('admin.applicants.index'))->assertOk();
+
+        $queryCount = 0;
+        DB::listen(function () use (&$queryCount): void {
+            $queryCount++;
+        });
+        $this->actingAs($admin)->get(route('admin.applicants.index'))->assertOk();
+
+        // 5 rows, eager-loaded: query count must not scale with row count.
+        $this->assertLessThan(20, $queryCount, "Age column introduced N+1: {$queryCount} queries for 5 rows");
     }
 
     private function createAdminUser(string $role): User
