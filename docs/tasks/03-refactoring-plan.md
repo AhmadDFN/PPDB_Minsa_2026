@@ -19,7 +19,7 @@
 - Batch hanya dikelola superadmin; admin PPDB dan superadmin boleh mengirim jadwal setelah review. Rentang nomor menentukan kuota batch.
 - Pendaftar tanpa izin WA dihubungi telepon dan hasilnya dicatat; penggantian nomor hanya setelah verifikasi PTSP.
 - Migrasi additive; tidak ada `migrate:fresh` pada staging/produksi, push/deploy/ubah rahasia memerlukan izin tertulis terpisah.
-- **Gerbang saat ini:** dokumen saja. Tidak ada perubahan kode, commit, push, atau deployment sebelum review rencana sesuai `AGENTS.md`.
+- **Gerbang saat ini:** perubahan consent WA/PTSP masih lokal, belum diverifikasi penuh, dan perlu dibahas serta ditinjau keamanan sebelum dipakai. Tidak ada migrasi atau deployment. Pengguna akan menindaklanjuti tinjauan besok; checklist fase berikutnya menunggu arahan setelah itu.
 
 ## Review Focus
 

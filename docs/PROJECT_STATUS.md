@@ -1,6 +1,6 @@
 # Status Proyek PPDB MIN 1 Kota Madiun
 
-**Pembaruan:** 1 Desember 2026 — Sprint 1 P0 dan livetest aktivasi OTP (WIB)
+**Pembaruan:** 3 Desember 2026 — status consent WA dan jalur PTSP (WIB)
 **Fungsi:** sumber tunggal status implementasi aktual. Aturan dan target ada di [`tasks/01-prd-dan-alur-terbaru.md`](tasks/01-prd-dan-alur-terbaru.md); temuan kode di [`tasks/02-arsitektur-dan-audit.md`](tasks/02-arsitektur-dan-audit.md); pekerjaan berikutnya di [`tasks/03-refactoring-plan.md`](tasks/03-refactoring-plan.md).
 
 ## Keadaan saat ini
@@ -13,7 +13,7 @@ Situs `ahmaddanyfn.biz.id` adalah lingkungan **uji dummy yang boleh direset**, m
 
 | Area | Bukti kode saat ini | Gap terhadap rancangan 29 November |
 | --- | --- | --- |
-| Registrasi dan aktivasi | NIK lookup HMAC, OTP, password awal dari tanggal lahir NIK setelah verifikasi OTP; ganti password pertama opsional menurut keputusan pemilik 1 Desember. | Pola password dapat ditebak dan perlu mitigasi sebelum panel resmi; consent WA terpisah belum ada; audit pemulihan dan konfigurasi periode masih diperlukan. |
+| Registrasi dan aktivasi | Baseline di `origin/main`: NIK lookup HMAC, OTP, password awal dari tanggal lahir NIK setelah verifikasi OTP; ganti password pertama opsional menurut keputusan pemilik 1 Desember. Perubahan consent WA/PTSP ada di working tree lokal dan belum ditinjau/dikirim. | Pola password dapat ditebak dan perlu mitigasi sebelum panel resmi; uji serta review consent/PTSP belum lengkap; audit pemulihan dan konfigurasi periode masih diperlukan. |
 | Berkas dan nomor | Unggahan privat/revisi dan penerbitan `YYNNNN` setelah berkas wajib disetujui ada. | Generator format lama masih ada; pengesahan masih mengirim WA jadwal, termasuk tanggal/jam cadangan yang tidak sah; edit setelah pengesahan belum terkunci dengan benar. |
 | PDF dan QR | Draft, bukti pengiriman ber-QR tanpa nomor (`SUBMISSION_RECEIPT`), dan PDF final bernomor dengan QR ada. | Verifikasi QR versi lama belum tersedia. |
 | Batch dan jadwal | Batch serta pemetaan ketika pengesahan tersedia. | Kuota terpisah dari rentang, pendaftar bernomor sebelum batch belum dipetakan ulang; belum ada review dan tombol kirim jadwal/perubahan untuk admin PPDB dan superadmin; belum ada catatan telepon bagi wali yang menolak WA. |
@@ -52,7 +52,7 @@ Audit aksesibilitas otomatis pa11y WCAG2AA lokal mendeteksi masalah kontras: ber
 
 ## Tata kelola perubahan
 
-Konsolidasi dokumentasi ini **tidak mengubah kode aplikasi, data, server, atau perilaku live**. Urutan perbaikan ada di `tasks/03`; perubahan kode menunggu review/persetujuan rancangan. Push, deployment, perubahan rahasia, dan migrasi destruktif tetap mengikuti persetujuan tertulis pemilik di `AGENTS.md`.
+Pembaruan dokumentasi ini **tidak mengubah kode aplikasi, data, server, atau perilaku live**. Working tree lokal memuat perubahan consent WA dan jalur PTSP yang belum selesai diverifikasi dan belum mendapat review keamanan independen; perubahan itu bukan fitur siap pakai. Jangan jalankan migrasi atau deploy. Sebelum melanjutkan, bahas alur tersebut bersama administrator/pembimbing dewasa sekolah dan minta review keamanan. Kebijakan PRD tetap menjadi acuan: consent WA terpisah dan opsional; tanpa consent tidak ada kiriman WA dan aktivasi dibantu PTSP; penggantian nomor hanya setelah verifikasi identitas PTSP. Situs/domain pribadi hanya untuk pengujian dengan data dummy; situs resmi tetap lingkungan terpisah. Push, deployment, perubahan rahasia, dan migrasi tetap mengikuti persetujuan tertulis pemilik di `AGENTS.md`.
 
 Laporan fase/manual/blueprint lama merupakan snapshot historis dan sebagian berisi aturan yang kini salah. Riwayatnya tetap tersedia di Git sebelum konsolidasi ini; untuk progres baru, perbarui berkas status ini dan checklist di `tasks/03`, tanpa membuat master paralel.
 
