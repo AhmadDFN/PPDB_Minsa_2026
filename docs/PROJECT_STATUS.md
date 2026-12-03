@@ -37,6 +37,7 @@ Audit lokal 2 Desember 2026 (follow-up: final verification & gap closure) — ko
 | `git diff --check` | Lulus. |
 | Verifikasi UI (browser, sesi admin sah) | Kolom Usia Siswa tampil benar pada desktop 1440×900, tablet 768×1024, mobile 390×844; horizontal scroll pada tablet/mobile; search/filter/pagination OK; auto-default tanggal acuan 1 Juli + pilihan manual tidak ditimpa. Evidence: `cache/scratch/usia_{desktop,tablet,mobile}.png`. |
 | E2E Playwright | **2 tes lulus:** alur User→Admin→Superadmin dan regresi OTP form. Sprint 1 P0 selesai. |
+| Landing mobile (baru) | `tests/browser/mobile_landing_check.py` lulus pada 320/360/390/430 px: tanpa horizontal scroll, target sentuh menu ≥44×44, tab ≥44 px, timer grid 2 kolom di mobile dan 4 kolom dari 768 px. |
 
 Audit aksesibilitas otomatis pa11y WCAG2AA lokal mendeteksi masalah kontras: beranda 2, daftar 7, login pendaftar 5, login admin 6. Pemeriksaan keyboard, pembaca layar, dan halaman terautentikasi masih perlu dilakukan. Bukti MariaDB dan panel resmi tetap diperlukan sebelum rilis.
 

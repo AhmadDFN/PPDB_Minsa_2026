@@ -29,3 +29,4 @@ Thumbs.db
 
 /.worktrees
 /.worktrees${wt}
+/test-results

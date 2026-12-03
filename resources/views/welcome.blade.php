@@ -13,7 +13,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/landing.js'])
 </head>
-<body class="bg-[#060E0C] text-[#F0F4F8] antialiased min-h-screen overflow-x-hidden font-sans">
+<body class="bg-[#060E0C] text-[#F0F4F8] antialiased min-h-screen overflow-x-clip font-sans">
 
     {{-- Ambient gradient orbs (parallax via GSAP) --}}
     <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10" aria-hidden="true">
@@ -28,7 +28,7 @@
     {{-- ===== NAVBAR ===== --}}
     <header class="glass sticky top-0 z-50 border-b border-white/5 transition-all duration-300">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16 sm:h-20 gap-3">
+            <div class="flex items-center justify-between h-14 sm:h-20 gap-2 sm:gap-3">
                 <a href="#beranda" class="flex items-center gap-3 group select-none" aria-label="MIN 1 Kota Madiun">
                     <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-white/5 border border-white/10 p-1 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                         <img src="{{ asset('images/logo-minsatama.png') }}" alt="Logo MIN 1 Kota Madiun" class="w-full h-full object-contain" width="36" height="36" loading="eager" fetchpriority="high">
@@ -66,34 +66,39 @@
                     @endauth
                 </div>
 
-                <button type="button" id="mobileMenuBtn" aria-label="Buka Menu" aria-expanded="false" class="lg:hidden p-2.5 rounded-xl bg-white/5 border border-white/10 text-white cursor-pointer">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                <button type="button" id="mobileMenuBtn" aria-label="Menu utama" aria-expanded="false" class="lg:hidden min-h-11 min-w-11 inline-flex items-center justify-center gap-2 px-2 sm:px-3 rounded-xl bg-white/5 border border-white/10 text-white cursor-pointer">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg><span class="text-xs font-semibold">Menu</span>
                 </button>
             </div>
         </div>
         <div id="mobileMenu" class="hidden lg:hidden border-t border-white/5 bg-[#060E0C]/95 backdrop-blur-xl px-4 pt-3 pb-6 space-y-1">
-            <a href="#beranda" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Beranda</a>
-            <a href="#profil" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Profil Madrasah</a>
-            <a href="#program" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Program Kelas</a>
-            <a href="#digital" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Ekosistem Digital</a>
-            <a href="#quran" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Al-Qur'an Center</a>
-            <a href="#alur-jadwal" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Alur &amp; Jadwal PPDBM</a>
-            <a href="#lokasi" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Lokasi &amp; PTSP</a>
-            <div class="pt-3 border-t border-white/5 flex flex-col gap-2">
-                @auth
-                    <a href="{{ route('applicant.dashboard') }}" class="btn btn-primary w-full text-center justify-center">Portal Pendaftar</a>
-                @else
-                    <a href="{{ route('login') }}" class="btn btn-outline w-full text-center justify-center">Masuk NIK</a>
-                    <a href="{{ route('register') }}" class="btn btn-accent w-full text-center justify-center">Daftar PPDBM</a>
-                @endauth
-            </div>
+                    <div class="grid grid-cols-2 gap-2 pb-3 mb-2 border-b border-white/5">
+                        @auth
+                            @if (auth()->user()->isAdmin())
+                                <a href="{{ route('admin.dashboard') }}" class="btn btn-primary min-h-11 w-full justify-center">Panel Admin</a>
+                            @else
+                                <a href="{{ route('applicant.dashboard') }}" class="btn btn-primary min-h-11 w-full justify-center">Portal Pendaftar</a>
+                            @endif
+                        @else
+                            <a href="{{ route('login') }}" class="btn btn-outline min-h-11 w-full justify-center">Masuk NIK</a>
+                            <a href="{{ route('register') }}" class="btn btn-accent min-h-11 w-full justify-center">Daftar PPDBM</a>
+                        @endauth
+                    </div>
+                    <a href="#beranda" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Beranda</a>
+            <a href="#profil" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Profil Madrasah</a>
+            <a href="#program" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Program Kelas</a>
+            <a href="#digital" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Ekosistem Digital</a>
+            <a href="#quran" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Al-Qur'an Center</a>
+            <a href="#alur-jadwal" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Alur &amp; Jadwal PPDBM</a>
+            <a href="#lokasi" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Lokasi &amp; PTSP</a>
+
         </div>
     </header>
 
     {{-- ===== HERO ===== --}}
-    <section id="beranda" class="relative pt-20 pb-16 sm:pt-28 sm:pb-24 lg:pt-36 lg:pb-32 min-h-[90vh] flex items-center">
+    <section id="beranda" class="relative pt-8 pb-8 sm:pt-28 sm:pb-24 lg:pt-36 lg:pb-32 min-h-0 lg:min-h-[90vh] flex items-center">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-            <div class="grid lg:grid-cols-[1.05fr_0.95fr] gap-12 lg:gap-10 items-center">
+            <div class="grid min-w-0 lg:grid-cols-[1.05fr_0.95fr] gap-8 lg:gap-10 items-center">
             <div class="text-center lg:text-left max-w-2xl mx-auto lg:mx-0">
                 <div data-hero-anim class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-600/10 border border-emerald-600/20 text-xs font-bold tracking-wide text-emerald-400 mb-6">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-glow"></span>
@@ -119,7 +124,16 @@
                     Madrasah Ibtidaiyah Negeri berdiri sejak <strong class="text-white">1948</strong>, akreditasi <strong class="text-amber-400">A</strong>. Pendaftaran, verifikasi, dan wawancara PPDBM kini sepenuhnya digital. Pilih Program Unggulan (Tahfidz &amp; Sains) atau Reguler.
                 </p>
 
-                <article data-hero-anim class="mt-8 max-w-lg mx-auto rounded-2xl border border-emerald-600/20 bg-white/5 p-5 text-left">
+                <div data-hero-anim class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3 lg:justify-start">
+                    @auth
+                        <a href="{{ route('applicant.dashboard') }}" class="btn btn-primary btn-lg w-full sm:w-auto">Buka Dasbor Pendaftar</a>
+                    @else
+                        <a href="{{ route('register') }}" class="btn btn-accent btn-lg w-full sm:w-auto">Akses Aplikasi PPDBM</a>
+                    @endauth
+                    <button type="button" onclick="openDocModal()" class="btn btn-outline btn-lg w-full sm:w-auto">Checklist Dokumen</button>
+                </div>
+
+                <article data-hero-anim class="mt-6 max-w-lg mx-auto rounded-2xl border border-emerald-600/20 bg-white/5 p-4 sm:p-5 text-left">
                     @if ($activePeriod)
                         <h2 class="text-lg font-bold text-white">{{ $activePeriod->name }}</h2>
                         <p class="mt-1 text-sm text-[#F0F4F8]">Tahun ajaran {{ $activePeriod->academic_year }}</p>
@@ -136,7 +150,7 @@
                         <span class="uppercase tracking-wider font-semibold text-amber-400">Batas Pendaftaran</span>
                         <span class="font-mono text-[#8892A8]">{{ $activePeriod->end_date->translatedFormat('d M Y') }}</span>
                     </div>
-                    <div class="grid grid-cols-4 gap-2 sm:gap-3">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
                         <div class="rounded-2xl p-3 sm:p-4 text-center bg-white/5 border border-emerald-600/20"><div id="cd-days" class="font-mono text-2xl sm:text-3xl font-bold text-emerald-400">00</div><div class="text-[10px] uppercase tracking-wider text-[#4A5378] mt-0.5">Hari</div></div>
                         <div class="rounded-2xl p-3 sm:p-4 text-center bg-white/5 border border-amber-500/20"><div id="cd-hours" class="font-mono text-2xl sm:text-3xl font-bold text-amber-400">00</div><div class="text-[10px] uppercase tracking-wider text-[#4A5378] mt-0.5">Jam</div></div>
                         <div class="rounded-2xl p-3 sm:p-4 text-center bg-white/5 border border-emerald-600/20"><div id="cd-minutes" class="font-mono text-2xl sm:text-3xl font-bold text-emerald-400">00</div><div class="text-[10px] uppercase tracking-wider text-[#4A5378] mt-0.5">Menit</div></div>
@@ -145,24 +159,15 @@
                 </div>
                 @endif
 
-                <div data-hero-anim class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-                    @auth
-                        <a href="{{ route('applicant.dashboard') }}" class="btn btn-primary btn-lg w-full sm:w-auto">Buka Dasbor Pendaftar</a>
-                    @else
-                        <a href="{{ route('register') }}" class="btn btn-accent btn-lg w-full sm:w-auto">Akses Aplikasi PPDBM</a>
-                    @endauth
-                    <button type="button" onclick="openDocModal()" class="btn btn-outline btn-lg w-full sm:w-auto">Checklist Dokumen</button>
-                </div>
-
-                <div data-hero-anim class="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs text-[#4A5378]">
+                <div data-hero-anim class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs text-[#4A5378]">
                     <span class="inline-flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Gratis tanpa biaya pendaftaran</span>
                     <span class="inline-flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Verifikasi 1&times;24 jam</span>
                 </div>
             </div>
 
             {{-- Hero visual: live application console --}}
-            <div data-hero-visual class="relative mx-auto w-full max-w-md lg:max-w-none">
-                <div class="hero-orb hero-orb--emerald" aria-hidden="true"></div>
+            <div data-hero-visual class="relative mx-auto min-w-0 w-full max-w-md lg:max-w-none">
+                <div class="hero-orb hero-orb--emerald max-w-[calc(100vw-2rem)]" aria-hidden="true"></div>
                 <div class="hero-orb hero-orb--amber" aria-hidden="true"></div>
 
                 <div class="conic-frame relative rounded-3xl p-[1.5px]">
@@ -263,7 +268,7 @@
     </section>
 
     {{-- ===== PROFIL & SEJARAH ===== --}}
-    <section id="profil" class="py-20 sm:py-28">
+    <section id="profil" class="py-12 sm:py-28">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid lg:grid-cols-2 gap-12 items-center">
                 <div data-reveal class="space-y-6">
@@ -312,16 +317,16 @@
     </section>
 
     {{-- ===== PROGRAM KELAS ===== --}}
-    <section id="program" class="py-20 sm:py-28 border-t border-white/5 bg-white/[0.02]">
+    <section id="program" class="py-12 sm:py-28 border-t border-white/5 bg-white/[0.02]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div data-reveal class="text-center max-w-3xl mx-auto mb-14">
                 <span class="badge badge-primary mb-4">PROGRAM KELAS</span>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Dua Jalur Pendidikan: <span class="text-gradient">Unggulan &amp; Reguler</span></h2>
                 <p class="mt-4 text-[#8892A8] text-sm sm:text-base">Keduanya menggunakan pendaftaran 100% digital tanpa map fisik.</p>
             </div>
-            <div data-reveal-stagger class="grid lg:grid-cols-2 gap-6 lg:gap-8">
+            <div data-reveal-stagger class="grid min-w-0 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8">
                 {{-- Unggulan --}}
-                <div class="interactive-card rounded-3xl p-7 sm:p-9 bg-gradient-to-br from-emerald-600/5 to-transparent border border-emerald-600/20 relative overflow-hidden">
+                <div class="interactive-card rounded-3xl p-5 sm:p-9 bg-gradient-to-br from-emerald-600/5 to-transparent border border-emerald-600/20 relative overflow-hidden">
                     <div class="absolute -right-12 -top-12 w-44 h-44 bg-emerald-600/8 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
                     <div class="relative">
                         <div class="flex flex-wrap items-center gap-2 mb-5"><span class="badge badge-secondary">UNGULAN</span><span class="badge badge-gray">100% Paperless</span></div>
@@ -343,7 +348,7 @@
                     </div>
                 </div>
                 {{-- Reguler --}}
-                <div class="interactive-card rounded-3xl p-7 sm:p-9 bg-gradient-to-br from-teal-600/5 to-transparent border border-teal-600/20 relative overflow-hidden">
+                <div class="interactive-card rounded-3xl p-5 sm:p-9 bg-gradient-to-br from-teal-600/5 to-transparent border border-teal-600/20 relative overflow-hidden">
                     <div class="absolute -right-12 -top-12 w-44 h-44 bg-teal-600/8 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
                     <div class="relative">
                         <div class="flex flex-wrap items-center gap-2 mb-5"><span class="badge badge-primary">REGULER</span><span class="badge badge-gray">100% Paperless</span></div>
@@ -368,14 +373,14 @@
     </section>
 
     {{-- ===== EKOSISTEM DIGITAL ===== --}}
-    <section id="digital" class="py-20 sm:py-28">
+    <section id="digital" class="py-12 sm:py-28">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div data-reveal class="text-center max-w-3xl mx-auto mb-14">
                 <span class="badge badge-accent mb-4">EKOSISTEM DIGITAL</span>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Transformasi Digital <span class="text-gradient">Madrasah Literat</span></h2>
                 <p class="mt-4 text-[#8892A8] text-sm sm:text-base">MIN 1 Kota Madiun telah merintis transformasi digital pendidikan sejak lama. PPDBM adalah salah satu sistem digital yang berjalan.</p>
             </div>
-            <div data-reveal-stagger class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div data-reveal-stagger class="grid min-w-0 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                 <div class="interactive-card rounded-2xl p-6 bg-white/5 border border-emerald-600/20">
                     <div class="w-12 h-12 rounded-xl bg-emerald-600/15 border border-emerald-600/30 flex items-center justify-center mb-4">
                         <svg class="w-6 h-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
@@ -409,7 +414,7 @@
     </section>
 
     {{-- ===== AL-QUR'AN CENTER ===== --}}
-    <section id="quran" class="py-20 sm:py-28 border-t border-white/5 bg-white/[0.02]">
+    <section id="quran" class="py-12 sm:py-28 border-t border-white/5 bg-white/[0.02]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div data-reveal class="text-center max-w-3xl mx-auto mb-14">
                 <span class="badge badge-secondary mb-4">AL-QUR'AN CENTER</span>
@@ -437,7 +442,7 @@
     </section>
 
     {{-- ===== ALUR PPDBM + WAWANCARA ===== --}}
-    <section id="alur-jadwal" class="py-20 sm:py-28">
+    <section id="alur-jadwal" class="py-12 sm:py-28">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div data-reveal class="text-center max-w-3xl mx-auto mb-14">
                 <span class="badge badge-primary mb-4">ALUR PPDBM &amp; WAWANCARA</span>
@@ -445,10 +450,10 @@
                 <p class="mt-4 text-[#8892A8] text-sm sm:text-base">Seluruh alur dikelola sistem aplikasi. Tidak ada map fisik.</p>
             </div>
 
-            <div data-reveal class="flex justify-center mb-10">
-                <div class="inline-flex p-1.5 rounded-2xl bg-white/5 border border-white/10 gap-2">
-                    <button type="button" id="tabBtnUnggulan" class="px-5 sm:px-7 py-3 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 text-white transition-all cursor-pointer">Alur Unggulan</button>
-                    <button type="button" id="tabBtnReguler" class="px-5 sm:px-7 py-3 rounded-xl font-bold text-xs sm:text-sm text-[#8892A8] hover:text-white transition-all cursor-pointer">Alur Reguler</button>
+            <div data-reveal class="flex justify-center mb-8 sm:mb-10">
+                            <div class="inline-flex max-w-full flex-wrap justify-center p-1.5 rounded-2xl bg-white/5 border border-white/10 gap-2">
+                                <button type="button" id="tabBtnUnggulan" class="min-h-11 px-4 sm:px-7 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-600 text-white transition-all cursor-pointer">Alur Unggulan</button>
+                                <button type="button" id="tabBtnReguler" class="min-h-11 px-4 sm:px-7 py-2.5 rounded-xl font-bold text-xs sm:text-sm text-[#8892A8] hover:text-white transition-all cursor-pointer">Alur Reguler</button>
                 </div>
             </div>
 
@@ -474,7 +479,7 @@
                     <h3 class="text-lg font-extrabold text-white">Jadwal PPDBM T.A. {{ $activePeriod->academic_year ?? 'menyusul' }}</h3>
                     <div class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400 bg-emerald-600/10 px-4 py-2 rounded-xl border border-emerald-600/20"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Verifikasi &amp; PTSP: 07.00-15.00 WIB</div>
                 </div>
-                <div class="overflow-x-auto">
+                <div class="min-w-0 max-w-full overflow-x-auto" tabindex="0" role="region" aria-label="Tabel perbandingan alur pendaftaran">
                     <table class="w-full text-left border-collapse min-w-[640px]">
                         <thead><tr class="border-b border-white/10 text-xs uppercase tracking-wider text-[#4A5378]"><th class="py-3 px-4">Tahapan</th><th class="py-3 px-4">Unggulan</th><th class="py-3 px-4">Reguler</th><th class="py-3 px-4 text-right">Metode</th></tr></thead>
                         <tbody class="divide-y divide-white/5 text-sm">
@@ -491,7 +496,7 @@
     </section>
 
     {{-- ===== LOKASI & PTSP + FAQ ===== --}}
-    <section id="lokasi" class="py-20 sm:py-28 border-t border-white/5 bg-white/[0.02]">
+    <section id="lokasi" class="py-12 sm:py-28 border-t border-white/5 bg-white/[0.02]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div data-reveal class="text-center max-w-3xl mx-auto mb-12">
                 <span class="badge badge-accent mb-4">LOKET PTSP</span>
