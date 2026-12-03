@@ -1,0 +1,27 @@
+# Warm Storybook · Buku keluarga Minsatama
+
+Sampul krem berbintik, jilid hijau dan ilustrasi potong-kertas mengantar keluarga dari rumah menuju kelas. Piko adalah burung hantu berpeci pembawa buku, digambar khusus dalam SVG inline. Ilustrasi madrasah bukan foto atau denah faktual.
+
+## Sepuluh momen yang tersedia
+1. Basmalah saat sampul dibuka (1 detik; sekali per sesi, tidak menangkap input).
+2. Hero 100svh, tiga baris judul muncul bertahap, Piko bergerak di sampul.
+3. Lima tahap alur menempel; jalur tergambar dan Piko berjalan mengikuti gulir. Mode pengurangan gerak menampilkan daftar biasa.
+4. Pita salam bergerak tanpa ujung.
+5. Daftar isi layar penuh bernomor, dibuka dengan sapuan lingkaran.
+6. Pertanyaan bernomor disorot saat diarahkan; ketuk untuk membuka jawaban.
+7. Galeri koleksi digital bergeser dengan scroll snap, nomor koleksi, dan ilustrasi cadangan.
+8. Penghitung pengabdian, judul muncul per baris, tombol magnetik pada pointer presisi dan umpan balik tekan.
+9. Tiket program berubah sisi; stiker bergoyang; doa belajar; Piko memberi progres berkas dengan konfeti ketika empat berkas wajib lengkap.
+10. Bar Daftar dan WhatsApp menyelinap saat gulir turun dan kembali ketika gulir berhenti atau naik.
+
+## Data untuk panitia
+Objek `CONFIG` di akhir HTML memuat jam, hari, libur PTSP, batas pendaftaran, serta `[ISI]`: tahun berdiri resmi, SK, tanggal verifikasi/tes/pengumuman, kuota tiap program, kebijakan akhir periode, kepala madrasah, foto, testimoni, prestasi, luas, dan jumlah kelas. `tampilkanKlaimBelumVerifikasi` default `false`. Konfirmasi data sebelum terbit. Letakkan foto asli di `media/{kelas,moodle,pustaka,raport}.webp`. Logo tersedia melalui `/images/logo-minsatama.png`, dengan monogram M1 sebagai cadangan.
+
+## QA dan selector
+Chrome headless via file lokal tanpa server, dengan font eksternal diblokir: menu dan Esc, gerbang dan pilihan Reguler, jumlah dokumen Reguler, persistensi centang setelah muat ulang, serta perubahan tahap 01/03/05 lulus. Lebar dokumen sama dengan viewport pada 360×740, 390×844, 430×932, dan 1280×820. Tidak ada exception JavaScript pada rangkaian tersebut. Screenshot dan HTTP ditangani induk.
+
+- Menu: `#menu`, panel `dialog.menuMode[open]`
+- Gerbang: `.intro [data-gate]`, panel `dialog[open] #gateway`, tutup `#close`
+- Alur: `#pin`, halaman menempel `#pin .page`, tahap `#pageNo`; gulir sekitar 0%, 50%, 100% dari jarak pin efektif.
+- Lokasi: `#lokasi`, badge `#lokasi .live`
+- Cek cepat di konsol sesudah membuka halaman: `console.assert(document.querySelectorAll('.flow li').length === 5 && document.documentElement.scrollWidth === innerWidth)`.
