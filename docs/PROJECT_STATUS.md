@@ -32,8 +32,8 @@ Audit lokal 2 Desember 2026 (follow-up: final verification & gap closure) — ko
 | `php artisan test` | **442 tes: 426 lulus, 0 gagal, 16 dilewati, 1.987 assertions.** 13 tes baru (usia runtime/acuan, integritas historis, N+1, akurasi tanggal WIB, audit `age_reference_date`) lulus. |
 | `vendor/bin/pint --test` (seluruh repo) | Lulus. |
 | `npm.cmd run build` | Lulus. |
-| `composer audit --no-interaction` | **Tidak dapat dijalankan** — wrapper `/c/ProgramData/ComposerSetup/bin/composer` ada, tetapi `composer.phar` tidak tersedia di host. Tanpa instalasi global (butuh izin Owner). |
-| `npm.cmd audit --audit-level=high` | 0 vulnerability. |
+| Composer 2.7.1 `audit --locked --no-interaction` | **Belum terverifikasi:** pemanggilan langsung ke `composer.phar` berhasil dijalankan, tetapi kedua percobaan audit gagal menghubungi `https://packagist.org/api/security-advisories/` (`curl error 28`, timeout sekitar 10 detik). Hasil kerentanan tidak tersedia; ulangi saat koneksi tersedia. |
+| `npm.cmd audit --omit=dev` (3 Desember 2026) | `found 0 vulnerabilities`. Hanya dependensi production yang diperiksa. |
 | `git diff --check` | Lulus. |
 | Verifikasi UI (browser, sesi admin sah) | Kolom Usia Siswa tampil benar pada desktop 1440×900, tablet 768×1024, mobile 390×844; horizontal scroll pada tablet/mobile; search/filter/pagination OK; auto-default tanggal acuan 1 Juli + pilihan manual tidak ditimpa. Evidence: `cache/scratch/usia_{desktop,tablet,mobile}.png`. |
 | E2E Playwright | **2 tes lulus:** alur User→Admin→Superadmin dan regresi OTP form. Sprint 1 P0 selesai. |
@@ -52,7 +52,7 @@ Audit aksesibilitas otomatis pa11y WCAG2AA lokal mendeteksi masalah kontras: ber
 
 ## Tata kelola perubahan
 
-Pembaruan dokumentasi ini **tidak mengubah kode aplikasi, data, server, atau perilaku live**. Working tree lokal memuat perubahan consent WA dan jalur PTSP yang belum selesai diverifikasi dan belum mendapat review keamanan independen; perubahan itu bukan fitur siap pakai. Jangan jalankan migrasi atau deploy. Sebelum melanjutkan, bahas alur tersebut bersama administrator/pembimbing dewasa sekolah dan minta review keamanan. Kebijakan PRD tetap menjadi acuan: consent WA terpisah dan opsional; tanpa consent tidak ada kiriman WA dan aktivasi dibantu PTSP; penggantian nomor hanya setelah verifikasi identitas PTSP. Situs/domain pribadi hanya untuk pengujian dengan data dummy; situs resmi tetap lingkungan terpisah. Push, deployment, perubahan rahasia, dan migrasi tetap mengikuti persetujuan tertulis pemilik di `AGENTS.md`.
+Pembaruan dokumentasi ini **tidak mengubah kode aplikasi, data, server, atau perilaku live**. Working tree lokal memuat perubahan consent WA dan jalur PTSP yang belum selesai diverifikasi dan belum mendapat review keamanan independen; perubahan itu bukan fitur siap pakai. Draft pembahasan disiapkan, tetapi implementasi lanjutan tertunda sampai admin bertugas mengonfirmasi alur dan kewenangan. Jangan jalankan migrasi atau deploy sebelum ada konfirmasi tersebut dan review keamanan. Kebijakan PRD tetap menjadi acuan: consent WA terpisah dan opsional; tanpa consent tidak ada kiriman WA dan aktivasi dibantu PTSP; penggantian nomor hanya setelah verifikasi identitas PTSP. Situs/domain pribadi hanya untuk pengujian dengan data dummy; situs resmi tetap lingkungan terpisah. Push, deployment, perubahan rahasia, dan migrasi tetap mengikuti persetujuan tertulis pemilik di `AGENTS.md`.
 
 Laporan fase/manual/blueprint lama merupakan snapshot historis dan sebagian berisi aturan yang kini salah. Riwayatnya tetap tersedia di Git sebelum konsolidasi ini; untuk progres baru, perbarui berkas status ini dan checklist di `tasks/03`, tanpa membuat master paralel.
 
