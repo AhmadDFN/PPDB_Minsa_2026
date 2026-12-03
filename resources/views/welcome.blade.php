@@ -13,7 +13,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/landing.js'])
 </head>
-<body class="bg-[#060E0C] text-[#E8F0EC] antialiased min-h-screen overflow-x-hidden font-sans">
+<body class="bg-[#060E0C] text-[#F0F4F8] antialiased min-h-screen overflow-x-hidden font-sans">
 
     {{-- Ambient gradient orbs (parallax via GSAP) --}}
     <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10" aria-hidden="true">
@@ -93,7 +93,8 @@
     {{-- ===== HERO ===== --}}
     <section id="beranda" class="relative pt-20 pb-16 sm:pt-28 sm:pb-24 lg:pt-36 lg:pb-32 min-h-[90vh] flex items-center">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-            <div class="text-center max-w-4xl mx-auto">
+            <div class="grid lg:grid-cols-[1.05fr_0.95fr] gap-12 lg:gap-10 items-center">
+            <div class="text-center lg:text-left max-w-2xl mx-auto lg:mx-0">
                 <div data-hero-anim class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-600/10 border border-emerald-600/20 text-xs font-bold tracking-wide text-emerald-400 mb-6">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-glow"></span>
                     @if ($activePeriod?->isOpen())
@@ -121,7 +122,7 @@
                 <article data-hero-anim class="mt-8 max-w-lg mx-auto rounded-2xl border border-emerald-600/20 bg-white/5 p-5 text-left">
                     @if ($activePeriod)
                         <h2 class="text-lg font-bold text-white">{{ $activePeriod->name }}</h2>
-                        <p class="mt-1 text-sm text-[#E8F0EC]">Tahun ajaran {{ $activePeriod->academic_year }}</p>
+                        <p class="mt-1 text-sm text-[#F0F4F8]">Tahun ajaran {{ $activePeriod->academic_year }}</p>
                         <p class="mt-2 text-sm text-[#8892A8]">Pendaftaran {{ $activePeriod->start_date->translatedFormat('d F Y') }} – {{ $activePeriod->end_date->translatedFormat('d F Y') }}.</p>
                     @else
                         <h2 class="text-lg font-bold text-white">Belum ada periode aktif</h2>
@@ -152,9 +153,86 @@
                     @endauth
                     <button type="button" onclick="openDocModal()" class="btn btn-outline btn-lg w-full sm:w-auto">Checklist Dokumen</button>
                 </div>
+
+                <div data-hero-anim class="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs text-[#4A5378]">
+                    <span class="inline-flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Gratis tanpa biaya pendaftaran</span>
+                    <span class="inline-flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Verifikasi 1&times;24 jam</span>
+                </div>
+            </div>
+
+            {{-- Hero visual: live application console --}}
+            <div data-hero-visual class="relative mx-auto w-full max-w-md lg:max-w-none">
+                <div class="hero-orb hero-orb--emerald" aria-hidden="true"></div>
+                <div class="hero-orb hero-orb--amber" aria-hidden="true"></div>
+
+                <div class="conic-frame relative rounded-3xl p-[1.5px]">
+                    <div class="relative rounded-3xl bg-[#131829]/95 backdrop-blur-xl border border-white/5 p-5 sm:p-6 shadow-2xl">
+                        <div class="flex items-center justify-between mb-5">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-glow"></span>
+                                <span class="text-xs font-bold tracking-wide text-emerald-400 uppercase">Konsol PPDBM</span>
+                            </div>
+                            <span class="font-mono text-[10px] text-[#4A5378]">{{ $activePeriod?->academic_year ?? date('Y') }}</span>
+                        </div>
+
+                        <ol class="space-y-3" data-console-steps>
+                            <li class="console-step flex items-center gap-3">
+                                <span class="step-dot"></span>
+                                <span class="flex-1 text-sm text-[#F0F4F8]">Buat akun orang tua</span>
+                                <span class="text-[10px] font-bold text-emerald-400 uppercase tracking-wide">Selesai</span>
+                            </li>
+                            <li class="console-step flex items-center gap-3">
+                                <span class="step-dot step-dot--active"></span>
+                                <span class="flex-1 text-sm text-[#F0F4F8]">Isi formulir pendaftaran</span>
+                                <span class="text-[10px] font-bold text-amber-400 uppercase tracking-wide">Aktif</span>
+                            </li>
+                            <li class="console-step flex items-center gap-3">
+                                <span class="step-dot step-dot--idle"></span>
+                                <span class="flex-1 text-sm text-[#8892A8]">Unggah dokumen</span>
+                                <span class="text-[10px] text-[#4A5378] uppercase tracking-wide">Menunggu</span>
+                            </li>
+                            <li class="console-step flex items-center gap-3">
+                                <span class="step-dot step-dot--idle"></span>
+                                <span class="flex-1 text-sm text-[#8892A8]">Verifikasi &amp; wawancara</span>
+                                <span class="text-[10px] text-[#4A5378] uppercase tracking-wide">Menunggu</span>
+                            </li>
+                        </ol>
+
+                        <div class="mt-5 pt-5 border-t border-white/5 flex items-center justify-between">
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider text-[#4A5378] mb-1">Progres pendaftaran</div>
+                                <div class="font-mono text-2xl font-bold text-white"><span data-console-progress>50</span>%</div>
+                            </div>
+                            <div class="h-10 w-10 rounded-xl bg-emerald-600/15 border border-emerald-600/25 grid place-items-center">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="float-slow absolute -left-4 sm:-left-8 top-10 rounded-2xl bg-[#131829]/90 backdrop-blur border border-amber-500/25 px-4 py-3 shadow-xl" style="animation-delay:.4s">
+                    <div class="font-mono text-xl font-bold text-amber-400">78<span class="text-sm">th</span></div>
+                    <div class="text-[10px] uppercase tracking-wider text-[#8892A8]">Tahun mengabdi</div>
+                </div>
+                <div class="float-slow absolute -right-2 sm:-right-6 bottom-12 rounded-2xl bg-[#131829]/90 backdrop-blur border border-emerald-600/25 px-4 py-3 shadow-xl" style="animation-delay:1.2s">
+                    <div class="font-mono text-xl font-bold text-emerald-400">A</div>
+                    <div class="text-[10px] uppercase tracking-wider text-[#8892A8]">Akreditasi</div>
+                </div>
+            </div>
             </div>
         </div>
     </section>
+
+    {{-- ===== KEYWORD MARQUEE ===== --}}
+    <div class="marquee border-y border-white/5 bg-white/[0.015]" aria-hidden="true">
+        <div class="marquee__track">
+            @php $kw = ['Tahfidz 5 Juz','Sains Terpadu','Pembelajaran Digital','Akreditasi A','PTSP 07.00–15.00','Sejak 1948','Guru Bersertifikat','Komunitas Qur\'ani']; @endphp
+            @foreach (array_merge($kw, $kw) as $k)
+                <span class="marquee__item">{{ $k }}</span>
+                <span class="marquee__sep">&#10022;</span>
+            @endforeach
+        </div>
+    </div>
 
     {{-- ===== STATS COUNTERS ===== --}}
     <section class="py-12 border-y border-white/5 bg-white/[0.02]">
@@ -249,7 +327,7 @@
                         <div class="flex flex-wrap items-center gap-2 mb-5"><span class="badge badge-secondary">UNGULAN</span><span class="badge badge-gray">100% Paperless</span></div>
                         <h3 class="text-2xl font-extrabold text-white mb-2">Tahfidz &amp; Sains Digital</h3>
                         <p class="text-sm text-[#8892A8] mb-5 leading-relaxed">Kurikulum Plus berbasis Self Activities Learning (SAL), Smart Classroom ber-AC, Homeroom Teacher, Outing Class, Musical Class (pianika).</p>
-                        <div class="grid sm:grid-cols-2 gap-2 text-xs text-[#E8F0EC] mb-5">
+                        <div class="grid sm:grid-cols-2 gap-2 text-xs text-[#F0F4F8] mb-5">
                             <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>Tartil &amp; Turjuman (8 JP/mgg)</div>
                             <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>Tahfidz Qur'an (3 JP/mgg)</div>
                             <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>B. Inggris Komunikatif (4 JP)</div>
@@ -271,7 +349,7 @@
                         <div class="flex flex-wrap items-center gap-2 mb-5"><span class="badge badge-primary">REGULER</span><span class="badge badge-gray">100% Paperless</span></div>
                         <h3 class="text-2xl font-extrabold text-white mb-2">Kurikulum Merdeka &amp; Kemenag</h3>
                         <p class="text-sm text-[#8892A8] mb-5 leading-relaxed">Pendidikan dasar berstandar nasional, integrasi kurikulum Kemendikdasmen + pendidikan agama Islam Kemenag, pembiasaan ibadah, tahfidz Juz 30.</p>
-                        <div class="grid sm:grid-cols-2 gap-2 text-xs text-[#E8F0EC] mb-5">
+                        <div class="grid sm:grid-cols-2 gap-2 text-xs text-[#F0F4F8] mb-5">
                             <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-teal-400 shrink-0"></span>Shalat Dhuha &amp; Dhuhur Jamaah</div>
                             <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-teal-400 shrink-0"></span>Tahfidz Juz 30 &amp; BTA</div>
                             <div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>Lab Komputer &amp; E-Learning</div>
@@ -561,10 +639,10 @@
             <div class="p-6 space-y-4">
                 <div class="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-3 text-xs">
                     <div class="flex items-center justify-between border-b border-white/10 pb-2.5"><span class="font-bold text-white uppercase tracking-wider">Dokumen Wajib</span><span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 font-mono">PDF/JPG/PNG</span></div>
-                    <div class="flex items-center justify-between text-[#E8F0EC]"><span>&#10003; Akta Kelahiran</span><span class="text-emerald-400">Wajib</span></div>
-                    <div class="flex items-center justify-between text-[#E8F0EC]"><span>&#10003; Kartu Keluarga (KK)</span><span class="text-emerald-400">Wajib</span></div>
-                    <div class="flex items-center justify-between text-[#E8F0EC]"><span>&#10003; Surat Ket. Aktif TK/RA/BA</span><span class="text-emerald-400">Wajib</span></div>
-                    <div class="flex items-center justify-between text-[#E8F0EC]"><span>&#10003; Pas Foto 3x4</span><span class="text-emerald-400">Wajib</span></div>
+                    <div class="flex items-center justify-between text-[#F0F4F8]"><span>&#10003; Akta Kelahiran</span><span class="text-emerald-400">Wajib</span></div>
+                    <div class="flex items-center justify-between text-[#F0F4F8]"><span>&#10003; Kartu Keluarga (KK)</span><span class="text-emerald-400">Wajib</span></div>
+                    <div class="flex items-center justify-between text-[#F0F4F8]"><span>&#10003; Surat Ket. Aktif TK/RA/BA</span><span class="text-emerald-400">Wajib</span></div>
+                    <div class="flex items-center justify-between text-[#F0F4F8]"><span>&#10003; Pas Foto 3x4</span><span class="text-emerald-400">Wajib</span></div>
                     <div class="flex items-center justify-between text-amber-300 pt-2 border-t border-white/10"><span>&#9733; Piagam/Tahfidz</span><span class="text-amber-400">Opsional Unggulan</span></div>
                 </div>
                 <div class="flex justify-end gap-3">

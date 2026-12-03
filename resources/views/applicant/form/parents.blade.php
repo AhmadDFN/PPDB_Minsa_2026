@@ -2,7 +2,7 @@
     <div class="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
         <!-- Header -->
         <div class="mb-6">
-            <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 hover:underline mb-2">
+            <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center min-h-11 gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 hover:underline mb-1">
                 &larr; Kembali ke Dasbor
             </a>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-[#F0F4F8] tracking-tight">Data Orang Tua & Wali</h1>

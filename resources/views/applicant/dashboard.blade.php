@@ -40,7 +40,7 @@
                     <div class="pt-1 flex items-center gap-3">
                         <a
                             href="{{ route('applicant.password.change') }}"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10 transition hover:border-primary-500/40"
+                            class="inline-flex items-center justify-center min-h-11 gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10 transition hover:border-primary-500/40"
                             title="Ganti Kata Sandi (Opsional)"
                         >
                             <svg class="w-4 h-4 text-primary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -232,7 +232,7 @@
                         </div>
                     </div>
                     @if ($canEdit)
-                        <a href="{{ route('applicant.biodata.edit') }}" class="px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['biodata']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
+                        <a href="{{ route('applicant.biodata.edit') }}" class="inline-flex items-center justify-center min-h-11 px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['biodata']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
                             {{ $completion['biodata']['is_complete'] ? 'Ubah' : 'Isi' }}
                         </a>
                     @endif
@@ -262,7 +262,7 @@
                         </div>
                     </div>
                     @if ($canEdit)
-                        <a href="{{ route('applicant.address.edit') }}" class="px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['address']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
+                        <a href="{{ route('applicant.address.edit') }}" class="inline-flex items-center justify-center min-h-11 px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['address']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
                             {{ $completion['address']['is_complete'] ? 'Ubah' : 'Isi' }}
                         </a>
                     @endif
@@ -292,7 +292,7 @@
                         </div>
                     </div>
                     @if ($canEdit)
-                        <a href="{{ route('applicant.parents.edit') }}" class="px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
+                        <a href="{{ route('applicant.parents.edit') }}" class="inline-flex items-center justify-center min-h-11 px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
                             {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] ? 'Ubah' : 'Isi' }}
                         </a>
                     @endif
@@ -322,7 +322,7 @@
                         </div>
                     </div>
                     @if ($canEdit)
-                        <a href="{{ route('applicant.education.edit') }}" class="px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['education']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
+                        <a href="{{ route('applicant.education.edit') }}" class="inline-flex items-center justify-center min-h-11 px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['education']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
                             {{ $completion['education']['is_complete'] ? 'Ubah' : 'Isi' }}
                         </a>
                     @endif
@@ -352,7 +352,7 @@
                         </div>
                     </div>
                     @if ($canEditProgram)
-                        <a href="{{ route('applicant.program.edit') }}" class="px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['program']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
+                        <a href="{{ route('applicant.program.edit') }}" class="inline-flex items-center justify-center min-h-11 px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['program']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
                             {{ $completion['program']['is_complete'] ? 'Ubah Program' : 'Pilih Program' }}
                         </a>
                     @endif
@@ -388,7 +388,7 @@
                         </div>
                     </div>
                     @if ($canEdit)
-                        <a href="{{ route('applicant.documents.index') }}" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10 transition shrink-0">
+                        <a href="{{ route('applicant.documents.index') }}" class="inline-flex items-center justify-center min-h-11 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10 transition shrink-0">
                             Kelola Dokumen
                         </a>
                     @endif
@@ -415,7 +415,7 @@
                     @if ($registration?->isDraft())
                         <form method="POST" action="{{ route('applicant.registration.pdf.draft') }}">
                             @csrf
-                            <button type="submit" class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold text-[#F0F4F8] bg-primary-600 hover:bg-primary-500 transition shadow-md cursor-pointer">
+                            <button type="submit" class="w-full sm:w-auto min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold text-[#F0F4F8] bg-primary-600 hover:bg-primary-500 transition shadow-md cursor-pointer">
                                 Buat PDF Draf
                             </button>
                         </form>
@@ -435,14 +435,14 @@
                         @if (! $isApproved && $latestReceiptStatus !== 'current')
                             <form method="POST" action="{{ route('applicant.registration.pdf.submission-receipt') }}">
                                 @csrf
-                                <button type="submit" class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold text-[#F0F4F8] bg-primary-600 hover:bg-primary-500 transition shadow-md cursor-pointer">
+                                <button type="submit" class="w-full sm:w-auto min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold text-[#F0F4F8] bg-primary-600 hover:bg-primary-500 transition shadow-md cursor-pointer">
                                     {{ $latestReceiptPdf ? 'Perbarui Bukti Pengiriman' : 'Buat Bukti Pengiriman' }}
                                 </button>
                             </form>
                         @elseif ($isApproved && $latestFinalStatus !== 'current')
                             <form method="POST" action="{{ route('applicant.registration.pdf.final') }}">
                                 @csrf
-                                <button type="submit" class="w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold text-[#F0F4F8] bg-primary-600 hover:bg-primary-500 transition shadow-md cursor-pointer">
+                                <button type="submit" class="w-full sm:w-auto min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold text-[#F0F4F8] bg-primary-600 hover:bg-primary-500 transition shadow-md cursor-pointer">
                                     {{ $latestFinalPdf ? 'Perbarui PDF Final' : 'Buat Bukti PDF Final' }}
                                 </button>
                             </form>

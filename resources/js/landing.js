@@ -82,6 +82,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 stagger: 0.15,
             });
         }
+        const heroVisual = document.querySelector('[data-hero-visual]');
+        if (heroVisual) {
+            heroTl.from(heroVisual, { y: 60, opacity: 0, duration: 1, ease: 'power3.out' }, 0.35);
+        }
+
+        // Hero console: progress count-up + rotating active step
+        const consoleEl = document.querySelector('[data-console-progress]');
+        if (consoleEl) {
+            const progressProxy = { val: 50 };
+            gsap.to(progressProxy, {
+                val: 92,
+                duration: 2.4,
+                delay: 1,
+                ease: 'power2.out',
+                onUpdate: () => { consoleEl.textContent = Math.round(progressProxy.val); },
+            });
+            const steps = document.querySelectorAll('[data-console-steps] .step-dot');
+            if (steps.length > 1) {
+                let idx = 1;
+                setInterval(() => {
+                    steps.forEach((d, k) => {
+                        d.classList.toggle('step-dot--active', k === idx);
+                        d.classList.toggle('step-dot--idle', k !== idx);
+                    });
+                    idx = (idx + 1) % steps.length;
+                }, 2600);
+            }
+        }
 
         // Section reveals (replaces vanilla IntersectionObserver)
         gsap.utils.toArray('[data-reveal]').forEach((el) => {

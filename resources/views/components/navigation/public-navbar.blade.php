@@ -44,18 +44,18 @@
                     @endif
                     <form method="POST" action="{{ auth()->user()->isAdmin() ? route('admin.logout') : route('logout') }}" class="inline">
                         @csrf
-                        <button type="submit" class="px-3 py-2.5 rounded-xl text-xs font-semibold text-[#8892A8] hover:text-red-400 hover:bg-red-500/10 transition" title="Keluar">
+                        <button type="submit" class="flex items-center justify-center min-h-11 px-3 py-2.5 rounded-xl text-xs font-semibold text-[#8892A8] hover:text-red-400 hover:bg-red-500/10 transition" title="Keluar">
                             Keluar
                         </button>
                     </form>
                 @else
-                    <a href="{{ route('login') }}" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[#8892A8] hover:text-white hover:bg-white/5 transition">
+                    <a href="{{ route('login') }}" class="inline-flex items-center justify-center min-h-11 gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[#8892A8] hover:text-white hover:bg-white/5 transition">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
                         </svg>
                         <span>Masuk NIK</span>
                     </a>
-                    <a href="{{ route('register') }}" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-[#0A0E1A] bg-accent-500 hover:bg-accent-400 shadow-lg shadow-accent-500/20 transition-all active:scale-95">
+                    <a href="{{ route('register') }}" class="inline-flex items-center justify-center min-h-11 gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-[#0A0E1A] bg-accent-500 hover:bg-accent-400 shadow-lg shadow-accent-500/20 transition-all active:scale-95">
                         <span>Daftar Akun Baru</span>
                     </a>
                 @endauth
@@ -66,7 +66,7 @@
                 <button
                     type="button"
                     id="mobile-menu-button"
-                    class="p-2.5 rounded-xl text-white bg-white/5 hover:bg-white/10 border border-white/10 focus:outline-none focus:ring-2 focus:ring-primary-600 transition cursor-pointer"
+                    class="inline-flex items-center justify-center min-h-11 min-w-11 p-2.5 rounded-xl text-white bg-white/5 hover:bg-white/10 border border-white/10 focus:outline-none focus:ring-2 focus:ring-primary-600 transition cursor-pointer"
                     aria-label="Buka menu navigasi"
                     aria-expanded="false"
                     aria-controls="mobile-menu-panel"
@@ -87,11 +87,11 @@
         id="mobile-menu-panel"
         class="hidden lg:hidden border-t border-white/5 bg-[#0A0E1A]/95 backdrop-blur-xl px-4 pt-3 pb-6 space-y-1"
     >
-        <a href="{{ url('/') }}" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Beranda</a>
-        <a href="{{ url('/#program') }}" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Program Pendidikan</a>
-        <a href="{{ url('/#alur-jadwal') }}" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Alur Pendaftaran</a>
-        <a href="{{ url('/#lokasi') }}" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Lokasi &amp; PTSP</a>
-        <a href="{{ url('/#faq') }}" class="block px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">FAQ</a>
+        <a href="{{ url('/') }}" class="block min-h-11 px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Beranda</a>
+        <a href="{{ url('/#program') }}" class="block min-h-11 px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Program Pendidikan</a>
+        <a href="{{ url('/#alur-jadwal') }}" class="block min-h-11 px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Alur Pendaftaran</a>
+        <a href="{{ url('/#lokasi') }}" class="block min-h-11 px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Lokasi &amp; PTSP</a>
+        <a href="{{ url('/#faq') }}" class="block min-h-11 px-4 py-3 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">FAQ</a>
 
         <div class="pt-4 border-t border-white/5 flex flex-col gap-2.5">
             @auth
@@ -111,29 +111,3 @@
         </div>
     </div>
 </header>
-
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const btn = document.getElementById('mobile-menu-button');
-    const panel = document.getElementById('mobile-menu-panel');
-    const openIcon = document.getElementById('menu-open-icon');
-    const closeIcon = document.getElementById('menu-close-icon');
-
-    if (btn && panel) {
-        btn.addEventListener('click', function () {
-            const isOpen = !panel.classList.contains('hidden');
-            if (isOpen) {
-                panel.classList.add('hidden');
-                openIcon.classList.remove('hidden');
-                closeIcon.classList.add('hidden');
-                btn.setAttribute('aria-expanded', 'false');
-            } else {
-                panel.classList.remove('hidden');
-                openIcon.classList.add('hidden');
-                closeIcon.classList.remove('hidden');
-                btn.setAttribute('aria-expanded', 'true');
-            }
-        });
-    }
-});
-</script>

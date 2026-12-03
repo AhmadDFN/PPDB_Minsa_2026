@@ -60,7 +60,7 @@
     "src": "_space-mono-700-normal-mWgeinG7.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-1OBPYU2m.css",
+    "file": "assets/app-UOfXH5fv.css",
     "name": "app",
     "names": [
       "app.css"
@@ -75,7 +75,7 @@
     "isEntry": true
   },
   "resources/js/landing.js": {
-    "file": "assets/landing-OaIHTbzK.js",
+    "file": "assets/landing-DuRJCsv4.js",
     "name": "landing",
     "src": "resources/js/landing.js",
     "isEntry": true

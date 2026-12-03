@@ -87,7 +87,7 @@
                 <form method="POST" action="{{ route('logout') }}" class="inline">
                     @csrf
                     <button type="submit"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-red-400 hover:text-red-300 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition cursor-pointer"
+                        class="inline-flex items-center justify-center min-h-11 gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-red-400 hover:text-red-300 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition cursor-pointer"
                         title="Keluar">
                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
@@ -100,7 +100,7 @@
             {{-- Mobile --}}
             <div class="flex md:hidden items-center">
                 <button type="button" id="applicant-mobile-menu-button"
-                    class="p-2 rounded-xl text-white bg-white/5 border border-white/10 focus:outline-none focus:ring-2 focus:ring-primary-600 transition cursor-pointer"
+                    class="inline-flex items-center justify-center min-h-11 min-w-11 p-2 rounded-xl text-white bg-white/5 border border-white/10 focus:outline-none focus:ring-2 focus:ring-primary-600 transition cursor-pointer"
                     aria-label="Buka menu navigasi pendaftar" aria-expanded="false">
                     <svg id="applicant-menu-open-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
@@ -125,16 +125,16 @@
                 <span class="text-xs font-mono font-bold text-primary-400">{{ $maskedNik }}</span>
             </div>
         </div>
-        <a href="{{ route('applicant.dashboard') }}" class="block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {{ request()->routeIs('applicant.dashboard') ? 'bg-primary-600/20 text-primary-400 font-bold' : 'text-[#8892A8] hover:bg-white/5' }}">Dasbor</a>
-        <a href="{{ route('applicant.biodata.edit') }}" class="block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {{ $isFormActive ? 'bg-primary-600/20 text-primary-400 font-bold' : 'text-[#8892A8] hover:bg-white/5' }}">Formulir Pendaftaran</a>
-        <a href="{{ route('applicant.documents.index') }}" class="block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {{ request()->routeIs('applicant.documents.*') ? 'bg-primary-600/20 text-primary-400 font-bold' : 'text-[#8892A8] hover:bg-white/5' }}">Dokumen Persyaratan</a>
-        <a href="{{ route('applicant.registration.review') }}" class="block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {{ request()->routeIs('applicant.registration.review') ? 'bg-primary-600/20 text-primary-400 font-bold' : 'text-[#8892A8] hover:bg-white/5' }}">Tinjau Pendaftaran</a>
-        <a href="{{ route('applicant.password.change') }}" class="block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {{ request()->routeIs('applicant.password.change*') ? 'bg-primary-600/20 text-primary-400 font-bold' : 'text-[#8892A8] hover:bg-white/5' }}">Ganti Kata Sandi</a>
+        <a href="{{ route('applicant.dashboard') }}" class="block min-h-11 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {{ request()->routeIs('applicant.dashboard') ? 'bg-primary-600/20 text-primary-400 font-bold' : 'text-[#8892A8] hover:bg-white/5' }}">Dasbor</a>
+        <a href="{{ route('applicant.biodata.edit') }}" class="block min-h-11 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {{ $isFormActive ? 'bg-primary-600/20 text-primary-400 font-bold' : 'text-[#8892A8] hover:bg-white/5' }}">Formulir Pendaftaran</a>
+        <a href="{{ route('applicant.documents.index') }}" class="block min-h-11 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {{ request()->routeIs('applicant.documents.*') ? 'bg-primary-600/20 text-primary-400 font-bold' : 'text-[#8892A8] hover:bg-white/5' }}">Dokumen Persyaratan</a>
+        <a href="{{ route('applicant.registration.review') }}" class="block min-h-11 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {{ request()->routeIs('applicant.registration.review') ? 'bg-primary-600/20 text-primary-400 font-bold' : 'text-[#8892A8] hover:bg-white/5' }}">Tinjau Pendaftaran</a>
+        <a href="{{ route('applicant.password.change') }}" class="block min-h-11 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition {{ request()->routeIs('applicant.password.change*') ? 'bg-primary-600/20 text-primary-400 font-bold' : 'text-[#8892A8] hover:bg-white/5' }}">Ganti Kata Sandi</a>
         <div class="pt-3 border-t border-white/5 flex flex-col gap-2">
             <a href="{{ url('/') }}" class="text-xs text-center text-[#4A5378] hover:text-white py-1">Web Utama Madrasah</a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button type="submit" class="w-full py-2.5 rounded-xl text-xs font-bold text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition">Keluar dari Akun</button>
+                <button type="submit" class="w-full min-h-11 py-2.5 rounded-xl text-xs font-bold text-red-400 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition">Keluar dari Akun</button>
             </form>
         </div>
     </div>

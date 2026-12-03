@@ -24,7 +24,7 @@
                 <button
                     type="button"
                     id="admin-sidebar-toggle"
-                    class="lg:hidden p-2 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    class="inline-flex items-center justify-center min-h-11 min-w-11 lg:hidden p-2 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
                     aria-label="Buka navigasi sidebar"
                 >
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

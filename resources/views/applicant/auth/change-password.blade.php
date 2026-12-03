@@ -1,4 +1,4 @@
-<x-layouts.app title="Ganti Kata Sandi - PPDBM Minsatama">
+<x-layouts.applicant title="Ganti Kata Sandi - PPDBM Minsatama">
     <div class="min-h-[calc(100vh-16rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
         <div class="w-full max-w-md">
             {{-- Header Brand --}}
@@ -84,7 +84,7 @@
                 </form>
 
                 <div class="mt-6 pt-5 border-t border-white/10 flex items-center justify-between text-xs text-[#8892A8]">
-                    <a href="{{ route('applicant.dashboard') }}" class="text-[#0B6E3F] hover:text-[#0B6E3F]/80 font-semibold hover:underline flex items-center gap-1">
+                    <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center min-h-11 gap-1 text-[#0B6E3F] hover:text-[#0B6E3F]/80 font-semibold hover:underline">
                         &larr; Kembali ke Dasbor
                     </a>
                     <form method="POST" action="{{ route('logout') }}" class="inline">
@@ -97,4 +97,4 @@
             </x-ui.card>
         </div>
     </div>
-</x-layouts.app>
+</x-layouts.applicant>
