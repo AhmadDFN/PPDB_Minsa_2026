@@ -42,3 +42,13 @@ Cek batas WIB dari konsol browser: `console.assert(service(new Date("2026-12-25T
 - Alur membedakan submit dengan bukti QR tanpa nomor, pengesahan panitia dan nomor `YYNNNN`, pemetaan serta pengiriman jadwal oleh panitia, pemeriksaan dokumen asli sebelum wawancara, dan wawancara tanpa keputusan kelulusan.
 - Detail program, periode, SLA, biaya, dan jadwal yang tidak didukung sumber ditampilkan sebagai `[ISI: ...]`. PRD adalah rancangan, bukan bukti implementasi.
 - Desain, komposisi visual, dan ilustrasi varian dipertahankan.
+
+## Pembaruan audit & pratinjau statis
+
+- Target countdown yang diminta: `2027-07-01T00:00:01+07:00` (WIB). Ini target hitung mundur, bukan tanggal resmi pembukaan/penutupan PMBM. Jangan gunakan timer untuk menyembunyikan CTA atau menandai pendaftaran tutup.
+- Subdomain memuat landing statis dengan login visual calon murid/admin. Semua input dan tombol login sengaja disabled; tidak mengirim data dan tidak mengautentikasi. Jangan tampilkan sebagai layanan login aktif.
+- Foto `.webp` tidak tersedia di worktree. Static export mengandalkan ilustrasi SVG orisinal yang sudah ada, dengan label ilustrasi; jangan menyebutnya foto madrasah. Logo resmi disalin ke `deploy/static/images/logo-minsatama.png`.
+- Export statis tidak memuat route Laravel atau backend.
+- Uji browser lokal pada 360, 390, 430, 768, 1440 px: countdown berubah per detik, dialog/tab berfungsi, Escape menutup dialog, tidak ada horizontal overflow atau JS error.
+- Hostinger auto-deploy diikat ke branch `publish/desainN`. Desain3 terverifikasi HTTP 200; desain1/2 menampilkan challenge WAF 403 di browser otomatis dan perlu pemeriksaan manual tanpa menurunkan perlindungan.
+- Sumber resmi yang ditemukan hanya menyajikan jadwal PMBM 2026/2027 yang telah lewat; jadwal 2027/2028 belum ditemukan.
