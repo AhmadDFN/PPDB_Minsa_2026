@@ -1,12 +1,13 @@
+<style>body{background:#04141A!important;color:#ecf8fb!important}.bg-white\/5{background:#0b242b!important}.text-emerald-400{color:#2DD4BF!important}.text-amber-400{color:#F5C86B!important}</style>
 <x-layouts.app title="Masuk Akun Calon Siswa — {{ \App\Models\SystemSetting::getInstitutionName() }}">
     <div class="min-h-[calc(100vh-16rem)] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
         <div class="w-full max-w-md">
             <div class="text-center mb-8">
-                <div class="inline-flex items-center justify-center w-20 h-20 mb-4 rounded-2xl bg-white/5 border border-white/10 p-2">
+                <div class="inline-flex items-center justify-center w-20 h-20 mb-4 rounded-2xl bg-[#0b242b] border border-[color:var(--accent)] p-2">
                     <img src="{{ asset('images/logo-minsatama.png') }}" alt="Logo MIN 1 Kota Madiun" class="w-full h-full object-contain" width="64" height="64">
                 </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Masuk Akun Calon Siswa</h1>
-                <p class="mt-2 text-sm text-[#8892A8]">Gunakan NIK calon siswa dan kata sandi yang telah dikirimkan ke WhatsApp</p>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-[#ecf8fb] tracking-tight">Masuk Akun Calon Siswa</h1>
+                <p class="mt-2 text-sm text-[#bccfd3]">Gunakan NIK calon siswa dan kata sandi yang telah dikirimkan ke WhatsApp</p>
             </div>
 
             @if (session('success'))<div class="mb-5"><x-ui.alert type="success" dismissible>{{ session('success') }}</x-ui.alert></div>@endif
@@ -20,13 +21,13 @@
                     <x-forms.input name="nik" label="NIK Calon Siswa" type="text" maxlength="16" pattern="[0-9]*" inputmode="numeric" placeholder="16 digit NIK calon siswa" required autofocus help="NIK yang tercantum pada Kartu Keluarga / Akta Kelahiran." />
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
-                            <label for="password" class="block text-sm font-medium text-[#F0F4F8]">Kata Sandi <span class="text-red-500 font-bold">*</span></label>
-                            <a href="{{ route('password.request') }}" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 hover:underline">Lupa kata sandi?</a>
+                            <label for="password" class="block text-sm font-medium text-[#ecf8fb]">Kata Sandi <span class="text-red-500 font-bold">*</span></label>
+                            <a href="{{ route('password.request') }}" class="text-xs font-semibold text-[#2DD4BF] hover:text-[#10B981] hover:underline">Lupa kata sandi?</a>
                         </div>
                         <div class="relative">
                             <input type="password" name="password" id="password" required placeholder="Masukkan kata sandi akun"
-                                class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none pr-10 {{ $errors->has('password') ? 'border-red-500/60 bg-red-500/10 text-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-white/10 bg-[#131829] text-[#F0F4F8] placeholder-[#4A5378] focus:border-[#0F7FA3] focus:ring-2 focus:ring-[#0F7FA3]/30' }}" />
-                            <button type="button" onclick="togglePasswordVisibility('password', this)" class="absolute inset-y-0 right-0 flex items-center pr-3 text-[#4A5378] hover:text-[#8892A8]" aria-label="Lihat kata sandi">
+                                class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none pr-10 {{ $errors->has('password') ? 'border-red-500/60 bg-red-500/10 text-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-[color:var(--line)] bg-[#071a20] text-[#ecf8fb] placeholder-[#8aa2a7] focus:border-[#2DD4BF] focus:ring-2 focus:ring-[#2DD4BF]/30' }}" />
+                            <button type="button" onclick="togglePasswordVisibility('password', this)" class="absolute inset-y-0 right-0 flex items-center pr-3 text-[#8aa2a7] hover:text-[#bccfd3]" aria-label="Lihat kata sandi">
                                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -37,24 +38,24 @@
                     </div>
                     <div class="flex items-center justify-between">
                         <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded border-white/10 bg-[#131829] text-[#0F7FA3] focus:ring-[#0F7FA3]" />
-                            <span class="text-xs text-[#8892A8] font-medium">Ingat saya di perangkat ini</span>
+                            <input type="checkbox" name="remember" value="1" class="h-4 w-4 rounded border-[color:var(--line)] bg-[#071a20] text-[#2DD4BF] focus:ring-[#2DD4BF]" />
+                            <span class="text-xs text-[#bccfd3] font-medium">Ingat saya di perangkat ini</span>
                         </label>
                     </div>
                     <div class="pt-2">
                         <x-ui.button type="submit" variant="primary" class="w-full justify-center py-3 text-base shadow-md font-semibold">Masuk ke Akun Calon Siswa</x-ui.button>
                     </div>
                 </form>
-                <div class="mt-6 pt-6 border-t border-white/10 flex flex-col gap-2 text-center text-xs text-[#8892A8]">
+                <div class="mt-6 pt-6 border-t border-[color:var(--line)] flex flex-col gap-2 text-center text-xs text-[#bccfd3]">
                     <div>Belum menerima password sementara dari WhatsApp?
                         <form method="POST" action="{{ route('activation.resend_password') }}" class="inline">
                             @csrf
-                            <button type="submit" class="font-semibold text-emerald-400 hover:text-emerald-300 hover:underline">Kirim ulang ke WhatsApp</button>
+                            <button type="submit" class="font-semibold text-[#2DD4BF] hover:text-[#10B981] hover:underline">Kirim ulang ke WhatsApp</button>
                         </form>
                     </div>
-                    <div class="pt-2 border-t border-white/5 text-sm">
+                    <div class="pt-2 border-t border-[color:var(--line)] text-sm">
                         Belum memiliki akun pendaftaran?
-                        <a href="{{ route('register') }}" class="font-semibold text-amber-400 hover:text-amber-300 underline underline-offset-2">Daftar Sekarang</a>
+                        <a href="{{ route('register') }}" class="font-semibold text-[#F5C86B] hover:text-[#F1DDA0] underline underline-offset-2">Daftar Sekarang</a>
                     </div>
                 </div>
             </x-ui.card>

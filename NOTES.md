@@ -34,3 +34,11 @@ Foto lokal opsional: media/{kelas,tahfidz,sains,digital}.webp. Gambar garis bawa
 Tautan daftar/masuk sesuai brief. Repo sebelumnya mencatat domain tersebut sebagai lingkungan uji; konfirmasikan tujuan produksi sebelum publikasi dan jangan gunakan data siswa asli di lingkungan uji.
 
 Cek batas WIB dari konsol browser: `console.assert(service(new Date("2026-12-25T08:00:00+07:00")).includes("Senin"))`.
+
+
+## Acuan isi dan alur
+
+- Mengikuti `docs/tasks/01-prd-dan-alur-terbaru.md`: sistem pendaftaran tidak menetapkan seleksi, ranking, kelulusan/penolakan, atau kuota pendaftaran.
+- Alur membedakan submit dengan bukti QR tanpa nomor, pengesahan panitia dan nomor `YYNNNN`, pemetaan serta pengiriman jadwal oleh panitia, pemeriksaan dokumen asli sebelum wawancara, dan wawancara tanpa keputusan kelulusan.
+- Detail program, periode, SLA, biaya, dan jadwal yang tidak didukung sumber ditampilkan sebagai `[ISI: ...]`. PRD adalah rancangan, bukan bukti implementasi.
+- Desain, komposisi visual, dan ilustrasi varian dipertahankan.
