@@ -32,7 +32,7 @@
 .live{display:inline-block;letter-spacing:0;font-size:.8rem;font-weight:800}
 .live:before{content:'●';color:#a25739;margin-right:.35em}
 .live.on:before{color:var(--leaf)}
-.cover{position:relative;margin-inline:auto;width:min(95%,510px);border:2px solid var(--ink);border-left:11px solid var(--leaf);border-radius:4px 20px 20px 4px;background:#f6d38d;box-shadow:3px 5px #ffeed3,4px 7px var(--ink),9px 12px #b7a18055;transform:rotate(2deg);padding:9px 11px 6px}
+.cover{position:relative;margin-inline:auto;width:min(95%,510px);border:2px solid var(--ink);border-left:11px solid var(--leaf);border-radius:14px 24px 24px 14px;background:#f6d38d;box-shadow:3px 5px #ffeed3,4px 7px var(--ink),9px 12px #b7a18055;transform:rotate(2deg);padding:9px 11px 6px}
 .cover:before{content:'';width:45px;height:19px;background:#f7cc65bd;position:absolute;top:-11px;left:45%;rotate:-9deg}
 .picture{position:relative;border:1.5px solid var(--ink);border-radius:90px 90px 4px 4px;overflow:hidden}
 .picture>svg:first-child{width:100%;display:block;height:clamp(142px,23svh,270px);object-fit:cover;background:#bfe3e5}
@@ -45,7 +45,7 @@
 .ribbon span{display:inline-block}main>section.wrap{padding-block:clamp(3rem,7vw,7rem);border-bottom:1px solid var(--line)}
 .stamp,.bubble{display:inline-block;background:#f8dea5;border-radius:.7em;padding:.5em .8em;font-weight:800}
 .grid{display:grid;gap:1.25rem;margin:1.35rem 0}
-.card{border-top:1px dashed var(--line);padding:1rem 0}
+.card{border:1px dashed var(--line);border-radius:14px;padding:1rem}
 .seg{display:flex;gap:.7rem;margin:1.3rem 0}
 .seg button{display:grid;flex:1;max-width:270px;gap:.5em;background:#e7ebe1;border-radius:14px;padding:1em .5em;justify-items:start;padding-left:1em;font-size:1.45rem;border:1px dashed;transition:transform .45s var(--ease)}
 .seg button[aria-pressed=true]{color:#fff;background:var(--leaf);transform:perspective(600px) rotateY(-7deg) rotate(-2deg);box-shadow:3px 4px #d9b56c}
@@ -90,7 +90,8 @@
 .page{text-align:center}
 .page p{margin-inline:auto}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 .bottom.away{transform:none}
-.loader{visibility:hidden}} .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.7s infinite}@keyframes blink{0%,91%,95%,100%{transform:scaleY(1)}93%{transform:scaleY(.12)}}</style>
+.loader{visibility:hidden}} .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.7s infinite}@keyframes blink{0%,91%,95%,100%{transform:scaleY(1)}93%{transform:scaleY(.12)}}@media(max-width:600px){.wrap{width:calc(100% - 2rem)}main>section.wrap{padding-inline:.25rem}.grid{gap:1rem}}
+</style>
 </head>
 <body>
 <a class="skip" href="#utama">Lewati ke konten utama</a>
@@ -189,7 +190,7 @@
 </div>
 </figure>
 </div>
-<div class="folio wrap">EDISI PENERIMAAN KELAS SATU <span>26 NOV — 27 DES 2026</span>
+<div class="folio wrap">EDISI PENERIMAAN KELAS SATU <span>Periode pendaftaran mengikuti konfigurasi panitia</span>
 </div>
 </section>
 <div class="ribbon">
@@ -207,8 +208,7 @@
 <p>Berawal dari MI Tarbiyyatul Islamiyyah pada 1 Januari 1948, madrasah ini menjadi MIN pada 10 September 1970. Melalui KMA No. 679 Tahun 2016, namanya menjadi MIN 1 Kota Madiun.</p>
 <p class="stamp">Dua kampus di Demangan · Akreditasi A (BAN-S/M) · NPSN 60720864</p>
 <p>Kampus Utama di Sitinggil menjadi pusat PTSP dan helpdesk PPDBM. Kampus 2 berada di Jl. Kapten Tendean.</p>
-<p>Kepala Madrasah: <span data-val="kepala">
-</span>
+<p>Kepala Madrasah: Marsiati, S.Pd.
 </p>
 <details>
 <summary>Arsip profil madrasah</summary>
@@ -234,8 +234,7 @@
 <small>TIKET 02</small> Reguler</button>
 </div>
 <div class="grid" id="programCards">
-<p>Unggulan: Tahfidz & Sains Digital, wawancara psikologi, pemetaan akademik dan BTQ.</p>
-<p>Reguler: Kurikulum Merdeka & Kemenag, observasi kesiapan belajar dan wawancara wali.</p>
+<p>Informasi program menunggu rincian resmi yang disahkan panitia. Pilihan pada formulir mengikuti periode aktif.</p>
 </div>
 </section>
 <section class="wrap" id="digital">
@@ -299,7 +298,7 @@
 </article>
 <article class="card ">
 <h3>Mushalla</h3>
-<p>Ruang ibadah 14 × 14 meter dengan kapasitas 200 siswa.</p>
+<p>Mushola madrasah memiliki dua tempat wudu dengan 12 keran, ruang imam, serta ruang makmum putra dan putri. Ukuran dan kapasitas tidak dicantumkan pada sumber resmi yang ditemukan.</p>
 </article>
 </div>
 </section>
@@ -308,7 +307,7 @@
 <p lang="ar" dir="rtl">رَبِّ زِدْنِي عِلْمًا</p>“Ya Tuhanku, tambahkanlah ilmu kepadaku.”</aside>
 <section class="wrap" id="alur">
 <small class="eyebrow">05 / Jadwal keluarga</small>
-<h2>Dari akun sampai bukti QR</h2>
+<h2>Dari akun sampai sesi wawancara</h2>
 <div class="seg" role="group" aria-label="Pilih program">
 <button data-program="Unggulan">
 <small>TIKET 01</small> Unggulan</button>
@@ -332,14 +331,16 @@
 </div>
 <ol class="flow">
 <li>
-<b>Akun & biodata.</b> Registrasi dengan NIK calon siswa dan nomor WhatsApp aktif untuk OTP.</li>
+<b>Akun dan aktivasi.</b> Wali mengisi NIK dan nama calon siswa, nomor telepon kontak, menyetujui pemrosesan data, lalu memilih izin WhatsApp terpisah. Jika izin ditolak, aktivasi dibantu PTSP tanpa kiriman WhatsApp.</li>
 <li>
 <b>Dokumen digital.</b> Unggah PDF, JPG, atau PNG, maksimal 5 MB per berkas.</li>
 <li>
-<b>Verifikasi PTSP.</b> Pemeriksaan berkas pada hari layanan pukul 07.00–15.00 WIB.</li>
-<li id="branchStep">Pemetaan dan tes untuk Unggulan; observasi dan wawancara untuk Reguler.</li>
+<b>Pemeriksaan unggahan.</b> Panitia meninjau dokumen wajib dan dapat meminta revisi. PTSP melayani 07.00–15.00 WIB.</li>
+<li id="branchStep">Tahapan wawancara mengikuti jadwal yang ditetapkan panitia pada periode aktif.</li>
 <li>
-<b>Pengumuman real-time.</b> Pantau portal dan unduh bukti PDF ber-QR. Bukti pendaftaran bukan surat kelulusan.</li>
+<b>Submit dan pengesahan.</b> Submit menghasilkan bukti QR tanpa nomor. Sesudah dokumen wajib disetujui dan disahkan panitia, bukti pendaftaran memuat nomor <code>YYNNNN</code>. Keduanya bukan bukti kelulusan.</li>
+<li>
+<b>Jadwal dan wawancara.</b> Status jadwal menyusul sampai panitia memetakan batch, meninjau penerima, lalu mengirim jadwal. Semua wali menunjukkan dokumen asli sebelum sesi. Wawancara dan rekap nilai tidak menetapkan kelulusan. Rincian ini mengacu PRD, belum membuktikan fitur sudah aktif.</li>
 </ol>
 <div class="grid">
 <article class="card ">
@@ -350,7 +351,7 @@
 </p>
 </article>
 <article class="card ">
-<h3>Tes / wawancara</h3>
+<h3>Jadwal wawancara</h3>
 <p>
 <span data-val="tes">
 </span>
@@ -364,18 +365,18 @@
 </p>
 </article>
 </div>
-<p class="clockline">Menuju 27 Desember, 23.59 WIB <b id="clock">
+<p class="clockline">Periode pendaftaran mengikuti konfigurasi panitia <b id="clock">
 </b>
 <small>Hari : jam : menit : detik</small>
 </p>
-<p>25 Desember libur nasional; batas pendaftaran jatuh pada Minggu, 27 Desember. <span data-val="kebijakan">
+<p>Tanggal pendaftaran mengikuti periode resmi yang ditetapkan panitia. Periode pendaftaran mengikuti konfigurasi panitia. <span data-val="kebijakan">
 </span>
 </p>
 </section>
 <section class="wrap" id="berkas">
 <small class="eyebrow">06 / Persiapan</small>
 <h2>Checklist dokumen</h2>
-<p>Tandai berkas yang siap pada perangkat ini. Centang tidak mengirim dokumen ke panitia.</p>
+<p>Tandai berkas yang siap pada perangkat ini. Centang hanya pengingat lokal dan tidak mengirim dokumen ke panitia.</p>
 <svg class="guide" aria-hidden="true" viewBox="0 0 160 170">
 <use href="#pip"/>
 </svg>
@@ -385,30 +386,30 @@
 </progress>
 <div id="checks">
 </div>
-<noscript>Dokumen wajib: Akta kelahiran, KK, surat keterangan aktif TK/RA/BA, dan pas foto 3×4. Untuk Unggulan, piagam bersifat opsional.</noscript>
+<noscript>Daftar persyaratan mengikuti formulir aktif dan ketetapan panitia.</noscript>
 </section>
 <section class="wrap" id="faq">
 <small class="eyebrow">07 / Tanya jawab</small>
 <h2>Pertanyaan orang tua</h2>
 <details>
 <summary>Apakah perlu membawa map fisik?</summary>
-<p>Pendaftaran awal dilakukan daring. Bawa dokumen asli saat pemeriksaan fisik sebelum wawancara; konfirmasi ketentuan map ke PTSP.</p>
+<p>Pendaftaran awal dilakukan daring. Semua wali menunjukkan dokumen asli kepada panitia sebelum sesi wawancara. Tanyakan lokasi dan tata cara pemeriksaan kepada PTSP.</p>
 </details>
 <details>
 <summary>Dokumen apa yang wajib?</summary>
-<p>Akta kelahiran, Kartu Keluarga, surat keterangan aktif TK/RA/BA, dan pas foto 3×4. Piagam atau sertifikat tahfidz bersifat opsional untuk Unggulan.</p>
+<p>Periksa persyaratan pada formulir dan periode aktif. Situs resmi MIN memuat daftar PMBM 2026/2027 yang jadwalnya sudah lewat. Untuk periode sistem ini, ikuti daftar aktif pada formulir agar tidak memakai syarat lama.</p>
 </details>
 <details>
 <summary>Apa bedanya Unggulan dan Reguler?</summary>
-<p>Unggulan memadukan tahfidz, sains digital, dan pemetaan akademik. Reguler mengutamakan kesiapan belajar dengan observasi dan wawancara wali, tanpa tes psikologi.</p>
+<p>Rincian program mengikuti informasi resmi panitia. Program Reguler tersedia. Rincian kurikulum dan kegiatan Reguler tidak ditemukan pada sumber resmi yang saya temukan.</p>
 </details>
 <details>
-<summary>Apakah pendaftaran berbayar?</summary>
-<p>Tidak. Pendaftaran gratis dan portal dapat diakses 24 jam selama periode penerimaan.</p>
+<summary>Bagaimana mengetahui biaya dan periode?</summary>
+<p>Konfirmasi biaya dan jadwal periode kepada panitia melalui kontak resmi.</p>
 </details>
 <details>
-<summary>Kapan berkas diverifikasi?</summary>
-<p>Waktu verifikasi 1×24 jam pada layanan PTSP. Untuk unggahan menjelang penutupan, periksa kebijakan panitia pada bagian jadwal.</p>
+<summary>Kapan berkas diperiksa?</summary>
+<p>Panitia memeriksa dokumen unggahan. Tanyakan jadwal tindak lanjut kepada PTSP.</p>
 </details>
 </section>
 <section class="wrap" id="lokasi">
@@ -470,34 +471,20 @@
 </ul>
 <p>Pilihan di sini untuk melihat panduan. Tentukan program pada formulir pendaftaran.</p>
 <div class="actions">
-<a id="register" class="btn primary" href="https://ahmaddanyfn.biz.id/daftar">Daftar Akun Baru</a>
+<a class="btn primary" href="#lokasi">Tanyakan pendaftaran kepada panitia</a>
 <span id="closed" hidden>Pendaftaran ditutup</span>
-<a class="btn" href="https://ahmaddanyfn.biz.id/login">Sudah Punya Akun?</a>
+
 </div>
 </div>
 </dialog>
 <noscript>
 <p class="wrap">
-<a href="https://ahmaddanyfn.biz.id/daftar">Daftar Akun Baru</a> · <a href="https://ahmaddanyfn.biz.id/login">Masuk akun</a>
+<a class="btn primary" href="#lokasi">Tanyakan pendaftaran kepada panitia</a> · 
 </p>
-<style>[data-gate],#menu,.seg,.bottom{display:none}</style>
+<style>[data-gate],#menu,.seg,.bottom{display:none}@media(max-width:600px){.wrap{width:calc(100% - 2rem)}main>section.wrap{padding-inline:.25rem}.grid{gap:1rem}}
+</style>
 </noscript>
 <script>const CONFIG = {
-  "tahunBerdiri": "[ISI: tahun berdiri resmi]",
-  "sk": "[ISI: nomor SK pendirian]",
-  "verifikasi": "[ISI: tanggal tahap verifikasi]",
-  "tes": "[ISI: tanggal tes atau wawancara]",
-  "pengumuman": "[ISI: tanggal pengumuman]",
-  "kuotaUnggulan": "[ISI: kuota Unggulan]",
-  "kuotaReguler": "[ISI: kuota Reguler]",
-  "kebijakan": "[ISI: kebijakan verifikasi setelah batas pendaftaran]",
-  "kepala": "[ISI: nama Kepala Madrasah]",
-  "foto": "[ISI: foto madrasah]",
-  "testimoni": "[ISI: testimoni dengan izin]",
-  "prestasi": "[ISI: prestasi terverifikasi]",
-  "luas": "[ISI: luas tanah]",
-  "ruang": "[ISI: jumlah ruang kelas]",
-  "tampilkanKlaimBelumVerifikasi": false,
   "ptsp": {
     "buka": "07:00",
     "tutup": "15:00",
@@ -512,10 +499,14 @@
       "2026-12-25"
     ]
   },
-  "batas": "2026-12-27T23:59:00+07:00"
+  "batas": "",
+  "periodePendaftaran": "Mengikuti ketetapan panitia.",
+  "programUnggulan": "Tahfidz & Sains Digital: Tartil dan Turjuman 8 JP, Tahfidzul Qur’an 3 JP, Bahasa Inggris 4 JP, Olimpiade IPA 2 JP, Olimpiade Matematika 2 JP; e-learning Moodle dan SAL.",
+  "programReguler": "Tersedia. Rincian program Reguler belum ditemukan pada sumber resmi.",
+  "jadwalWawancara": "Ditetapkan panitia pada periode aktif."
 };
-const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],el=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text}),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;all('[data-val]').forEach(n=>n.textContent=CONFIG[n.dataset.val]);if(CONFIG.tampilkanKlaimBelumVerifikasi){$('#claims').hidden=false;$('#claims').textContent='Klaim untuk peninjauan: WSIS Prizes 2022 · Madrasah Adiwiyata · '+CONFIG.luas+' · '+CONFIG.ruang}let program='Unggulan',docs=['Akta kelahiran','Kartu Keluarga','Surat keterangan aktif TK/RA/BA','Pas foto 3×4','Piagam / sertifikat tahfidz (opsional)'],saved=new Set();try{let x=JSON.parse(localStorage.getItem('piko-26-check'));if(Array.isArray(x))saved=new Set(x.filter(i=>docs.includes(i)))}catch{}function check(){let done=docs.slice(0,4).filter(d=>saved.has(d)).length;$('#total').textContent=done+' dari 4 dokumen wajib siap';$('progress').value=done}function choose(n){program=n;let u=n==='Unggulan';all('[data-program]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.program===n));$('#choose').value=n;let cards=u?[['Tahfidz & Sains Digital','Kurikulum plus Self Activities Learning (SAL), Smart Classroom ber-AC, Homeroom Teacher, Outing Class, dan Musical Class (pianika).'],['Pembelajaran pekanan','Tartil & Turjuman 8 JP; Tahfidz Qur’an 3 JP; Bahasa Inggris Komunikatif 4 JP; Olimpiade IPA & Matematika 4 JP. Dilengkapi E-Learning.'],['Pemetaan & tes','Wawancara psikologi, Tes Pemetaan Akademik, dan BTQ.']]:[['Kurikulum Merdeka & Kemenag','Shalat Dhuha dan Dhuhur berjamaah, Tahfidz Juz 30 dan BTA, lab komputer dan E-Learning.'],['Kegiatan & usia','Pramuka, olahraga, dan seni. Usia diprioritaskan 7 tahun, minimal 6 tahun per 1 Juli 2026.'],['Observasi & wawancara','Observasi kesiapan belajar serta wawancara orang tua/wali, tanpa tes psikologi.']];$('#branchStep').replaceChildren(el('b',cards[2][0]+'.'),document.createTextNode(' '+cards[2][1]));dispatchEvent(new Event('stepchange'));cards.push(['Kuota program',u?CONFIG.kuotaUnggulan:CONFIG.kuotaReguler]);$('#programCards').replaceChildren(...cards.map(([a,b],i)=>{let c=el('article','');c.className='card '+(i===0||i===3?'wide':'');c.append(el('h3',a),el('p',b));return c}));$('#checks').replaceChildren(...docs.slice(0,u?5:4).map(d=>{let l=el('label',''),x=el('input','');l.className='check';x.type='checkbox';x.checked=saved.has(d);x.onchange=()=>{if(x.checked)saved.add(d);else saved.delete(d);try{localStorage.setItem('piko-26-check',JSON.stringify([...saved]))}catch{}check()};l.append(x,d);return l}));check()}all('[data-program]').forEach(b=>b.onclick=()=>choose(b.dataset.program));$('#choose').onchange=e=>choose(e.target.value);choose(program);
-const z=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});function service(now){let p=CONFIG.ptsp,n=Object.fromEntries(z.formatToParts(now).map(x=>[x.type,x.value])),idx=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(n.weekday),time=n.hour+':'+n.minute;function works(i){let date=new Date(Date.UTC(+n.year,+n.month-1,+n.day+i)).toISOString().slice(0,10);return p.hari.includes((idx+i)%7)&&!p.libur.includes(date)}let open=works(0)&&time>=p.buka&&time<p.tutup;if(open)return 'PTSP BUKA · Buka sampai '+p.tutup.replace(':','.')+' WIB';for(let i=0;i<366;i++)if(works(i)&&(i||time<p.buka))return 'PTSP TUTUP · Buka kembali '+['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][(idx+i)%7]+' '+p.buka.replace(':','.')+' WIB';return 'PTSP TUTUP'}function tick(){let now=new Date(),s=service(now),left=Math.max(0,Math.ceil((Date.parse(CONFIG.batas)-now)/1000));all('.live').forEach(x=>{if(x.textContent!==s)x.textContent=s;x.classList.toggle('on',s.includes('BUKA'))});$('#clock').textContent=left?[Math.floor(left/86400),Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60].map(x=>String(x).padStart(2,'0')).join(' : '):'Pendaftaran ditutup';$('#register').hidden=!left;$('#closed').hidden=!!left}tick();setInterval(tick,1000);
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],el=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text}),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;all('[data-val]').forEach(n=>n.textContent=CONFIG[n.dataset.val]);if(CONFIG.tampilkanKlaimBelumVerifikasi){$('#claims').hidden=false;$('#claims').textContent='Klaim untuk peninjauan:  ·  · '+CONFIG.luas+' · '+CONFIG.ruang}let program='Unggulan',docs=['Akta kelahiran','Kartu Keluarga','Surat keterangan aktif TK/RA/BA','Pas foto 3×4','Piagam / sertifikat tahfidz (opsional)'],saved=new Set();try{let x=JSON.parse(localStorage.getItem('piko-26-check'));if(Array.isArray(x))saved=new Set(x.filter(i=>docs.includes(i)))}catch{}function check(){let done=docs.slice(0,4).filter(d=>saved.has(d)).length;$('#total').textContent=done+' dari 4 dokumen wajib siap';$('progress').value=done}function choose(n){program=n;let u=n==='Unggulan';all('[data-program]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.program===n));$('#choose').value=n;let cards=u?[['Tahfidz & Sains Digital','Pembelajaran Unggulan memuat Tartil dan Turjuman Al-Qur’an 8 JP per pekan, Tahfidzul Qur’an 3 JP, Bahasa Inggris 4 JP, Olimpiade IPA 2 JP, dan Olimpiade Matematika 2 JP. Sumber: laman Program Unggulan MIN 1 Kota Madiun.'],['Kegiatan pekanan','Pembelajaran memakai e-learning berbasis Moodle dan Self Activities Learning (SAL). Sumber: laman Program Unggulan MIN 1 Kota Madiun.'],['Pemetaan & wawancara','Pemetaan dan jadwal wawancara ditetapkan panitia untuk setiap periode aktif.']]:[['Program Reguler','Rincian program Reguler belum ditemukan pada laman resmi yang dapat diverifikasi.'],['Pembelajaran','Rincian kegiatan Reguler belum ditemukan pada laman resmi yang dapat diverifikasi.'],['Pemetaan & wawancara','Pemetaan dan jadwal wawancara ditetapkan panitia untuk setiap periode aktif.']];$('#branchStep').replaceChildren(el('b',cards[2][0]+'.'),document.createTextNode(' '+cards[2][1]));dispatchEvent(new Event('stepchange'));cards.push(['Penerimaan tanpa kuota','PRD menetapkan tidak ada pembatasan kuota pendaftaran. Jadwal wawancara diatur panitia.']);$('#programCards').replaceChildren(...cards.map(([a,b],i)=>{let c=el('article','');c.className='card '+(i===0||i===3?'wide':'');c.append(el('h3',a),el('p',b));return c}));$('#checks').replaceChildren(...docs.slice(0,u?5:4).map(d=>{let l=el('label',''),x=el('input','');l.className='check';x.type='checkbox';x.checked=saved.has(d);x.onchange=()=>{if(x.checked)saved.add(d);else saved.delete(d);try{localStorage.setItem('piko-26-check',JSON.stringify([...saved]))}catch{}check()};l.append(x,d);return l}));check()}all('[data-program]').forEach(b=>b.onclick=()=>choose(b.dataset.program));$('#choose').onchange=e=>choose(e.target.value);choose(program);
+const z=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});function service(now){let p=CONFIG.ptsp,n=Object.fromEntries(z.formatToParts(now).map(x=>[x.type,x.value])),idx=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(n.weekday),time=n.hour+':'+n.minute;function works(i){let date=new Date(Date.UTC(+n.year,+n.month-1,+n.day+i)).toISOString().slice(0,10);return p.hari.includes((idx+i)%7)&&!p.libur.includes(date)}let open=works(0)&&time>=p.buka&&time<p.tutup;if(open)return 'PTSP BUKA · Buka sampai '+p.tutup.replace(':','.')+' WIB';for(let i=0;i<366;i++)if(works(i)&&(i||time<p.buka))return 'PTSP TUTUP · Buka kembali '+['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][(idx+i)%7]+' '+p.buka.replace(':','.')+' WIB';return 'PTSP TUTUP'}function tick(){let now=new Date(),s=service(now),end=Date.parse(CONFIG.batas),left=Number.isFinite(end)?Math.max(0,Math.ceil((end-now)/1000)):0;all('.live').forEach(x=>{if(x.textContent!==s)x.textContent=s;x.classList.toggle('on',s.includes('BUKA'))});$('#clock').textContent=Number.isFinite(end)?(left?[Math.floor(left/86400),Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60].map(x=>String(x).padStart(2,'0')).join(' : '):'Pendaftaran ditutup'):'';$('#register').hidden=Number.isFinite(end)?!left:false;$('#closed').hidden=Number.isFinite(end)?!!left:true}tick();setInterval(tick,1000);
 const dlg=$('dialog');function show(menu){$('#menuLinks').hidden=!menu;$('#gateway').hidden=menu;$('#modalTitle').textContent=menu?'Jelajahi panduan':'Gerbang Aplikasi PPDBM';dlg.classList.toggle('menuMode',menu);dlg.showModal()}all('[data-gate]').forEach(x=>x.onclick=()=>show(false));$('#menu').onclick=()=>show(true);$('#close').onclick=()=>dlg.close();all('dialog nav a').forEach(a=>a.onclick=()=>dlg.close());
 const pin=$('#pin'), path=$('#trail'), track=$('#traced'), walker=$('#walker'),steps=all('.flow li'), length=path.getTotalLength();
 let stage=-1, prev=scrollY, queued=false, idle;

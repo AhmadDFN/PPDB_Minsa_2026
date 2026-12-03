@@ -25,3 +25,11 @@ Chrome headless via file lokal tanpa server, dengan font eksternal diblokir: men
 - Alur: `#pin`, halaman menempel `#pin .page`, tahap `#pageNo`; gulir sekitar 0%, 50%, 100% dari jarak pin efektif.
 - Lokasi: `#lokasi`, badge `#lokasi .live`
 - Cek cepat di konsol sesudah membuka halaman: `console.assert(document.querySelectorAll('.flow li').length === 5 && document.documentElement.scrollWidth === innerWidth)`.
+
+
+## Acuan isi dan alur
+
+- Mengikuti `docs/tasks/01-prd-dan-alur-terbaru.md`: sistem pendaftaran tidak menetapkan seleksi, ranking, kelulusan/penolakan, atau kuota pendaftaran.
+- Alur membedakan submit dengan bukti QR tanpa nomor, pengesahan panitia dan nomor `YYNNNN`, pemetaan serta pengiriman jadwal oleh panitia, pemeriksaan dokumen asli sebelum wawancara, dan wawancara tanpa keputusan kelulusan.
+- Detail program, periode, SLA, biaya, dan jadwal yang tidak didukung sumber ditampilkan sebagai `[ISI: ...]`. PRD adalah rancangan, bukan bukti implementasi.
+- Desain, komposisi visual, dan ilustrasi varian dipertahankan.
