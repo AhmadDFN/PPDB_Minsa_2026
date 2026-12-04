@@ -528,32 +528,61 @@
                 </div>
             </div>
 
-            <div id="faq" class="mt-16">
+            <div id="faq" class="mt-16 sm:mt-20">
                 <div data-reveal class="text-center mb-8">
-                    <h3 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">FAQ</h3>
+                    <span class="badge badge-primary mb-4">INFORMASI PENDAFTARAN</span>
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Pertanyaan yang Sering Diajukan</h3>
                 </div>
                 <div class="max-w-3xl mx-auto space-y-3">
-                    <div data-reveal class="rounded-2xl overflow-hidden border border-white/10 bg-white/5">
-                        <button type="button" data-faq-toggle="1" class="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer">
-                            <span class="font-bold text-white text-sm">Apakah perlu map fisik?</span>
-                            <span id="faq-icon-1" class="text-emerald-400 font-bold text-lg transition-transform rotate-180" aria-hidden="true">&#9662;</span>
-                        </button>
-                        <div id="faq-body-1" class="px-5 pb-4 text-sm text-[#8892A8] border-t border-white/5 pt-3"><strong class="text-white">Tidak.</strong> 100% paperless. Upload scan/foto langsung di aplikasi.</div>
-                    </div>
-                    <div data-reveal class="rounded-2xl overflow-hidden border border-white/10 bg-white/5">
-                        <button type="button" data-faq-toggle="2" class="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer">
-                            <span class="font-bold text-white text-sm">Dokumen yang wajib disiapkan?</span>
-                            <span id="faq-icon-2" class="text-emerald-400 font-bold text-lg transition-transform" aria-hidden="true">&#9662;</span>
-                        </button>
-                        <div id="faq-body-2" class="hidden px-5 pb-4 text-sm text-[#8892A8] border-t border-white/5 pt-3">Akta Kelahiran, KK, Surat Keterangan Aktif TK/RA/BA, Pas Foto. Piagam prestasi opsional untuk Unggulan. Format PDF/JPG/PNG maks. 5 MB.</div>
-                    </div>
-                    <div data-reveal class="rounded-2xl overflow-hidden border border-white/10 bg-white/5">
-                        <button type="button" data-faq-toggle="3" class="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer">
-                            <span class="font-bold text-white text-sm">Bedanya Unggulan dan Reguler?</span>
-                            <span id="faq-icon-3" class="text-emerald-400 font-bold text-lg transition-transform" aria-hidden="true">&#9662;</span>
-                        </button>
-                        <div id="faq-body-3" class="hidden px-5 pb-4 text-sm text-[#8892A8] border-t border-white/5 pt-3"><strong class="text-emerald-400">Unggulan:</strong> Kurikulum Plus (Tahfidz, Sains, B.Inggris, Musik, Smart Classroom) + wawancara psikologi. <strong class="text-teal-400">Reguler:</strong> Kurikulum nasional + Kemenag, pembiasaan ibadah, tahfidz Juz 30, tanpa tes psikologi.</div>
-                    </div>
+                    <details data-reveal class="group rounded-2xl border border-white/10 bg-white/5">
+                        <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 sm:px-5 [&amp;::-webkit-details-marker]:hidden">
+                            <span class="font-bold text-white text-sm sm:text-base">Apakah pendaftaran PPDBM menggunakan sistem zonasi?</span>
+                            <span class="shrink-0 text-emerald-400 transition-transform group-open:rotate-180" aria-hidden="true">&#9662;</span>
+                        </summary>
+                        <div class="border-t border-white/5 px-4 pb-4 pt-3 text-sm leading-relaxed text-[#8892A8] sm:px-5">Tidak. PPDBM MIN 1 Kota Madiun <strong class="text-white">tidak menggunakan sistem zonasi</strong>.</div>
+                    </details>
+                    <details data-reveal class="group rounded-2xl border border-white/10 bg-white/5">
+                        <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 sm:px-5 [&amp;::-webkit-details-marker]:hidden">
+                            <span class="font-bold text-white text-sm sm:text-base">Apakah pendaftaran dibuka dalam beberapa gelombang?</span>
+                            <span class="shrink-0 text-emerald-400 transition-transform group-open:rotate-180" aria-hidden="true">&#9662;</span>
+                        </summary>
+                        <div class="border-t border-white/5 px-4 pb-4 pt-3 text-sm leading-relaxed text-[#8892A8] sm:px-5">Pendaftaran hanya dibuka dalam <strong class="text-white">satu gelombang</strong>. Tanggal pendaftaran mengikuti jadwal resmi PPDBM yang diumumkan madrasah.</div>
+                    </details>
+                    <details data-reveal class="group rounded-2xl border border-white/10 bg-white/5">
+                        <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 sm:px-5 [&amp;::-webkit-details-marker]:hidden">
+                            <span class="font-bold text-white text-sm sm:text-base">Bagaimana cara mendaftar?</span>
+                            <span class="shrink-0 text-emerald-400 transition-transform group-open:rotate-180" aria-hidden="true">&#9662;</span>
+                        </summary>
+                        <div class="border-t border-white/5 px-4 pb-4 pt-3 text-sm leading-relaxed text-[#8892A8] sm:px-5">Pendaftaran dilakukan <strong class="text-white">secara online</strong> melalui aplikasi PPDBM. Tidak ada pendaftaran langsung atau berkas fisik.</div>
+                    </details>
+                    <details data-reveal class="group rounded-2xl border border-white/10 bg-white/5">
+                        <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 sm:px-5 [&amp;::-webkit-details-marker]:hidden">
+                            <span class="font-bold text-white text-sm sm:text-base">Berapa daya tampung setiap program?</span>
+                            <span class="shrink-0 text-emerald-400 transition-transform group-open:rotate-180" aria-hidden="true">&#9662;</span>
+                        </summary>
+                        <div class="border-t border-white/5 px-4 pb-4 pt-3 text-sm leading-relaxed text-[#8892A8] sm:px-5"><strong class="text-emerald-400">Unggulan:</strong> 4 kelas. <strong class="text-teal-400">Reguler:</strong> 5 kelas. Setiap kelas berkapasitas 28 siswa.</div>
+                    </details>
+                    <details data-reveal class="group rounded-2xl border border-white/10 bg-white/5">
+                        <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 sm:px-5 [&amp;::-webkit-details-marker]:hidden">
+                            <span class="font-bold text-white text-sm sm:text-base">Apa perbedaan Program Unggulan dan Reguler?</span>
+                            <span class="shrink-0 text-emerald-400 transition-transform group-open:rotate-180" aria-hidden="true">&#9662;</span>
+                        </summary>
+                        <div class="border-t border-white/5 px-4 pb-4 pt-3 text-sm leading-relaxed text-[#8892A8] sm:px-5">Program Unggulan memiliki kurikulum dan kegiatan khusus. <a class="font-semibold text-emerald-400 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400" href="https://min1kotamadiun.sch.id/program-unggulan-min-1-kota-madiun/" target="_blank" rel="noopener noreferrer">Pelajari Program Unggulan di situs resmi MIN 1 Kota Madiun</a>.</div>
+                    </details>
+                    <details data-reveal class="group rounded-2xl border border-white/10 bg-white/5">
+                        <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 sm:px-5 [&amp;::-webkit-details-marker]:hidden">
+                            <span class="font-bold text-white text-sm sm:text-base">Bolehkah memilih kedua program sekaligus?</span>
+                            <span class="shrink-0 text-emerald-400 transition-transform group-open:rotate-180" aria-hidden="true">&#9662;</span>
+                        </summary>
+                        <div class="border-t border-white/5 px-4 pb-4 pt-3 text-sm leading-relaxed text-[#8892A8] sm:px-5">Tidak. Setiap pendaftar hanya dapat memilih <strong class="text-white">satu program</strong>, Unggulan atau Reguler.</div>
+                    </details>
+                    <details data-reveal class="group rounded-2xl border border-white/10 bg-white/5">
+                        <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 sm:px-5 [&amp;::-webkit-details-marker]:hidden">
+                            <span class="font-bold text-white text-sm sm:text-base">Jika tidak diterima di Unggulan, apakah bisa masuk Reguler?</span>
+                            <span class="shrink-0 text-emerald-400 transition-transform group-open:rotate-180" aria-hidden="true">&#9662;</span>
+                        </summary>
+                        <div class="border-t border-white/5 px-4 pb-4 pt-3 text-sm leading-relaxed text-[#8892A8] sm:px-5">Pendaftar Unggulan yang belum diterima dapat masuk dalam <strong class="text-white">pool seleksi Reguler yang sama</strong>. Penerimaan di Reguler tetap bergantung pada hasil seleksi dan daya tampung yang tersedia.</div>
+                    </details>
                 </div>
             </div>
         </div>
