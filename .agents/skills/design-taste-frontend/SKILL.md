@@ -10,7 +10,8 @@ description: >-
   whenever you build, design, redesign, restyle, polish or review a landing page, company,
   product, shop, cafe, hotel, studio, SaaS, AI, developer-tool or game site, as static HTML/CSS or
   inside an existing React, Next.js, Vue, Svelte, Astro or Tailwind project, or when the user says
-  a page looks generic, templated or "AI-made".
+  a page looks generic, templated or "AI-made". When working in the PPDB MIN 1 Kota Madiun
+  repository, also read `references/ppdbm-design-language.md` for its project-specific theme.
 hooks:
   Stop:
     - hooks:
@@ -375,6 +376,10 @@ Each line names its checks: `consistency.mjs` ids in brackets, `check.mjs` findi
 - Copying a reference site's code, copy, pictures or signature effect.
 - Deleting or editing the kit's own files (`assets/`, `scripts/`) to clear a check: a check that
   flags a kit file is reported, and the page is checked again after any change.
+
+## PPDBM project-specific theme
+
+For any design task in this repository, read [`references/ppdbm-design-language.md`](references/ppdbm-design-language.md) together with this skill before applying a visual system. The document distinguishes rendered observations, source-code findings, project recommendations, and items not audited. Reuse shared PPDBM brand traits; do not treat landing-only effects as defaults for applicant or staff pages. This theme is project-specific and does not override AGENTS.md or the user's current scope.
 
 ## References
 

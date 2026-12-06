@@ -12,6 +12,7 @@ use App\Enums\OtpPurpose;
 use App\Enums\RegistrationStatus;
 use App\Models\AdmissionPeriod;
 use App\Models\Applicant;
+use App\Models\CommunicationConsent;
 use App\Models\Registration;
 use App\Models\User;
 use App\Services\Authentication\OtpService;
@@ -45,8 +46,11 @@ class RegisterApplicantAction
         $nikHash = NikManager::hash($normalizedNik);
         $encryptedNik = NikManager::encrypt($normalizedNik);
         $normalizedPhone = preg_replace('/\D/', '', $data['phone']) ?? '';
+        $whatsappConsentGranted = ($data['whatsapp_consent'] ?? null) === '1'
+            || ($data['whatsapp_consent'] ?? null) === 1
+            || ($data['whatsapp_consent'] ?? null) === true;
 
-        $result = DB::transaction(function () use ($data, $nikHash, $encryptedNik, $normalizedPhone) {
+        $result = DB::transaction(function () use ($data, $nikHash, $encryptedNik, $normalizedPhone, $whatsappConsentGranted) {
             /** @var User|null $existingUser */
             $existingUser = User::where('nik_lookup_hash', $nikHash)
                 ->lockForUpdate()
@@ -128,8 +132,11 @@ class RegisterApplicantAction
                     ]
                 );
 
-                // Invalidate previous unconsumed activation OTP tokens
-                $this->otpService->invalidatePrevious($existingUser, OtpPurpose::ACTIVATION->value);
+                $this->recordWhatsappConsent($existingUser, $registration, $whatsappConsentGranted);
+
+                if ($whatsappConsentGranted) {
+                    $this->otpService->invalidatePrevious($existingUser, OtpPurpose::ACTIVATION->value);
+                }
 
                 return [
                     'user' => $existingUser,
@@ -184,6 +191,8 @@ class RegisterApplicantAction
                 'user_agent' => request()?->userAgent() ?? 'Registration Form',
             ]);
 
+            $this->recordWhatsappConsent($user, $registration, $whatsappConsentGranted);
+
             return [
                 'user' => $user,
                 'applicant' => $applicant,
@@ -197,13 +206,15 @@ class RegisterApplicantAction
         $otpDeliveryUncertain = false;
         $plainOtp = '';
 
-        try {
-            $otpData = $this->otpService->generateAndSend($result['user'], OtpPurpose::ACTIVATION, $normalizedPhone);
-            $plainOtp = $otpData['plain_otp'];
-            $otpDispatched = true;
-            $otpDeliveryUncertain = $otpData['delivery_uncertain'];
-        } catch (RuntimeException) {
-            $otpDispatched = false;
+        if ($whatsappConsentGranted) {
+            try {
+                $otpData = $this->otpService->generateAndSend($result['user'], OtpPurpose::ACTIVATION, $normalizedPhone);
+                $plainOtp = $otpData['plain_otp'];
+                $otpDispatched = true;
+                $otpDeliveryUncertain = $otpData['delivery_uncertain'];
+            } catch (RuntimeException) {
+                $otpDispatched = false;
+            }
         }
 
         return [
@@ -215,6 +226,24 @@ class RegisterApplicantAction
             'otp_delivery_uncertain' => $otpDeliveryUncertain,
             'registration_number' => $result['registration_number'],
         ];
+    }
+
+    private function recordWhatsappConsent(User $user, Registration $registration, bool $isGranted): void
+    {
+        CommunicationConsent::create([
+            'user_id' => $user->id,
+            'registration_id' => $registration->id,
+            'purpose' => CommunicationConsent::WHATSAPP_COMMUNICATION,
+            'consent_version' => (string) config('ppdb.whatsapp_consent.version', 'v1.0'),
+            'statement_text' => (string) config(
+                'ppdb.whatsapp_consent.statement',
+                'Saya menyetujui penggunaan nomor ini untuk menerima kode OTP, kata sandi sementara, dan informasi layanan PPDBM melalui WhatsApp.'
+            ),
+            'is_granted' => $isGranted,
+            'decided_at' => now(),
+            'ip_address' => request()?->ip(),
+            'user_agent' => request()?->userAgent(),
+        ]);
     }
 
     /**

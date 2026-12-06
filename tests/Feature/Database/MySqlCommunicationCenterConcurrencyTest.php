@@ -58,6 +58,19 @@ class MySqlCommunicationCenterConcurrencyTest extends TestCase
             $this->fail('CI concurrency flag is enabled but the expected MySQL connection is unavailable: '.$exception->getMessage());
         }
         $this->runId = bin2hex(random_bytes(8));
+
+        // Reset communication data from prior test classes sharing the disposable database.
+        CommunicationAuditLog::query()->delete();
+        CommunicationChannelCredential::query()->delete();
+        CommunicationChannel::query()->delete();
+        CommunicationSetting::query()->delete();
+        CommunicationSetting::query()->insertOrIgnore([
+            'id' => 1,
+            'active_channel_id' => null,
+            'database_provider_mode_enabled' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     protected function tearDown(): void

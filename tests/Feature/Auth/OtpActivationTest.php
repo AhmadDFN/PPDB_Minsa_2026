@@ -81,14 +81,14 @@ class OtpActivationTest extends TestCase
                 'otp' => $otpData['plain_otp'],
             ]);
 
-        $response->assertRedirect(route('login'));
-        $response->assertSessionHas('success');
+        $response->assertRedirect(route('activation.password_display'));
 
         // Verify user was activated
         $user->refresh();
         $this->assertNotNull($user->phone_verified_at);
         $this->assertSame(AccountStatus::ACTIVE, $user->account_status);
-        $this->assertTrue($user->must_change_password);
+        $this->assertFalse($user->must_change_password);
+        $this->assertTrue($user->password_is_initial);
         $this->assertNull($user->password_changed_at);
 
         // Verify token is marked verified
@@ -161,28 +161,26 @@ class OtpActivationTest extends TestCase
         $this->assertTrue($firstToken->isExpired());
     }
 
-    public function test_can_resend_temporary_password_to_verified_applicant(): void
+    public function test_legacy_password_resend_redirects_to_otp_recovery_without_rotating_password(): void
     {
         $user = User::factory()->create([
             'phone' => '081234567890',
             'account_status' => AccountStatus::ACTIVE,
             'phone_verified_at' => now(),
             'account_type' => AccountType::APPLICANT,
-            'must_change_password' => true,
+            'must_change_password' => false,
+            'password_is_initial' => true,
             'password' => Hash::make('OldTemp1234'),
         ]);
+        $originalHash = $user->password;
 
         $response = $this->withSession(['activated_user_id' => $user->id])
             ->post(route('activation.resend_password'));
 
-        $response->assertRedirect();
-        $response->assertSessionHas('success');
-
-        $user->refresh();
-        $newPw = ArrayOtpDelivery::latestPasswordFor('081234567890');
-        $this->assertNotNull($newPw);
-        $this->assertNotSame('OldTemp1234', $newPw);
-        $this->assertTrue(Hash::check($newPw, $user->password));
-        $this->assertFalse(Hash::check('OldTemp1234', $user->password));
+        $response->assertRedirect(route('password.request'));
+        $response->assertSessionHas('info');
+        $this->assertSame([], ArrayOtpDelivery::allPasswords());
+        $this->assertSame($originalHash, $user->fresh()->password);
+        $this->assertTrue(Hash::check('OldTemp1234', $user->fresh()->password));
     }
 }

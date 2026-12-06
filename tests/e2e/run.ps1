@@ -59,7 +59,9 @@ try {
         $skill = Join-Path $env:USERPROFILE '.agents/skills/playwright-skill/run.js'
         node $skill manual-book.cjs
     } else {
-        & .\node_modules\.bin\playwright.cmd test
+        $node = 'C:\Program Files\nodejs\node.exe'
+        if (-not (Test-Path $node)) { $node = (Get-Command node.exe -ErrorAction Stop).Source }
+        & $node '.\node_modules\@playwright\test\cli.js' test
     }
     $testExit = $LASTEXITCODE
     Pop-Location

@@ -75,16 +75,24 @@ class PendingRegistrationRecoveryTest extends TestCase
         $payload = $this->validPayload($nik, '081111111111');
 
         $this->post(route('register.store'), $payload)->assertRedirect(route('activation.form'));
+        $user = User::where('nik_lookup_hash', NikManager::hash($nik))->firstOrFail();
+        $originalToken = UserOtpToken::where('user_id', $user->id)->latest('id')->firstOrFail();
+        $originalExpiry = $originalToken->expires_at->toISOString();
 
         // Sprint 1 #1: recovery with a different phone must be rejected — PTSP handles number changes.
         $payload['phone'] = '082222222222';
         $response = $this->post(route('register.store'), $payload);
 
         $response->assertSessionHasErrors(['nik']);
+        $response->assertDontSee('081111111111');
         $this->assertStringContainsString('PTSP', session('errors')->first('nik'));
 
-        $user = User::where('nik_lookup_hash', NikManager::hash($nik))->first();
+        $user->refresh();
         $this->assertSame('081111111111', $user->phone);
+        $this->assertNull(ArrayOtpDelivery::latestOtpFor('082222222222'));
+        $this->assertDatabaseCount('user_otp_tokens', 1);
+        $this->assertSame($originalExpiry, $originalToken->fresh()->expires_at->toISOString());
+        $this->assertTrue($originalToken->fresh()->isValid());
     }
 
     public function test_3_no_duplicate_user_is_created_on_pending_recovery(): void
@@ -202,6 +210,29 @@ class PendingRegistrationRecoveryTest extends TestCase
         $this->assertStringContainsString('ditangguhkan', session('errors')->first('nik'));
     }
 
+    public function test_pending_recovery_without_whatsapp_consent_fails_validation(): void
+    {
+        $nik = '3573010101190021';
+        $phone = '081111111111';
+        $payload = $this->validPayload($nik, $phone);
+
+        $this->post(route('register.store'), $payload);
+        $user = User::where('nik_lookup_hash', NikManager::hash($nik))->firstOrFail();
+        $token = UserOtpToken::where('user_id', $user->id)->latest('id')->firstOrFail();
+        $originalExpiry = $token->expires_at->toISOString();
+        $originalOtp = ArrayOtpDelivery::latestOtpFor($phone);
+
+        // AUTH-01: WhatsApp consent is mandatory — re-registration without it fails validation
+        unset($payload['whatsapp_consent']);
+        $response = $this->post(route('register.store'), $payload);
+
+        $response->assertSessionHasErrors('whatsapp_consent');
+        $this->assertDatabaseCount('user_otp_tokens', 1);
+        $this->assertSame($originalExpiry, $token->fresh()->expires_at->toISOString());
+        $this->assertSame($originalOtp, ArrayOtpDelivery::latestOtpFor($phone));
+        $this->assertTrue($token->fresh()->isValid());
+    }
+
     public function test_10_old_otp_is_invalidated_when_new_otp_is_issued(): void
     {
         $nik = '3573010101190010';
@@ -239,11 +270,12 @@ class PendingRegistrationRecoveryTest extends TestCase
         $response = $this->withSession(['activation_user_id' => $user->id])
             ->post(route('activation.verify'), ['otp' => $newOtp]);
 
-        $response->assertRedirect(route('login'));
+        $response->assertRedirect(route('activation.password_display'));
         $user->refresh();
         $this->assertNotNull($user->phone_verified_at);
         $this->assertSame(AccountStatus::ACTIVE, $user->account_status);
-        $this->assertTrue($user->must_change_password);
+        $this->assertFalse($user->must_change_password);
+        $this->assertTrue($user->password_is_initial);
     }
 
     public function test_12_account_remains_pending_before_otp_is_verified(): void
@@ -418,6 +450,7 @@ class PendingRegistrationRecoveryTest extends TestCase
             'birth_date' => '2019-03-20',
             'phone' => $phone,
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ];
     }
 }

@@ -17,11 +17,14 @@ use App\Http\Controllers\Admin\InterviewCriterionController;
 use App\Http\Controllers\Admin\InterviewRecapController;
 use App\Http\Controllers\Admin\InterviewStageController;
 use App\Http\Controllers\Admin\ProgramController;
+use App\Http\Controllers\Admin\PtspActivationController;
 use App\Http\Controllers\Admin\RegistrationReopenController;
 use App\Http\Controllers\Admin\RolePermissionController;
+use App\Http\Controllers\Admin\ScheduleNotificationController;
 use App\Http\Controllers\Admin\SystemSettingController;
 use App\Http\Controllers\Applicant\AdministrativeRegionController;
 use App\Http\Controllers\Applicant\ApplicantPasswordChangeController;
+use App\Http\Controllers\Applicant\ApplicantPhoneChangeController;
 use App\Http\Controllers\Applicant\DashboardController;
 use App\Http\Controllers\Applicant\DocumentController;
 use App\Http\Controllers\Applicant\RegistrationFormController;
@@ -90,6 +93,12 @@ Route::middleware(['auth', 'active', 'applicant'])->prefix('pendaftar')->name('a
     Route::get('/ganti-password', [ApplicantPasswordChangeController::class, 'show'])->name('password.change');
     Route::post('/ganti-password', [ApplicantPasswordChangeController::class, 'update'])->name('password.change.update');
 
+    // Self-Service Phone Change (AUTH-08: dual OTP verification)
+    Route::get('/ganti-nomor', [ApplicantPhoneChangeController::class, 'showForm'])->name('phone_change.form');
+    Route::post('/ganti-nomor/mulai', [ApplicantPhoneChangeController::class, 'initiate'])->name('phone_change.initiate');
+    Route::post('/ganti-nomor/verifikasi-lama', [ApplicantPhoneChangeController::class, 'verifyOldOtp'])->name('phone_change.verify_old');
+    Route::post('/ganti-nomor/verifikasi-baru', [ApplicantPhoneChangeController::class, 'verifyNewOtp'])->name('phone_change.verify_new');
+
     // Portal Features (guarded by ensure.password.not.temporary)
     Route::middleware('ensure.password.not.temporary')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -146,6 +155,13 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->name('admin.')-
         Route::get('/pendaftar/{registration}/dokumen/{document}/preview', [ApplicantManagementController::class, 'previewDocument'])->name('applicants.documents.preview');
         Route::get('/pendaftar/{registration}/dokumen/{document}/download', [ApplicantManagementController::class, 'downloadDocument'])->name('applicants.documents.download');
     });
+
+    Route::post('/pendaftar/{applicant}/ubah-nomor', [ApplicantManagementController::class, 'changePhone'])
+        ->middleware('can:verify_applicant_identity')
+        ->name('applicants.change-phone');
+    Route::post('/pendaftar/{applicant}/aktivasi-ptsp', [PtspActivationController::class, 'store'])
+        ->middleware('can:verify_applicant_identity')
+        ->name('applicants.ptsp-activation.issue');
 
     Route::middleware('can:export_reports')->prefix('reports')->name('reports.')->group(function () {
         Route::get('/', [AdminReportController::class, 'index'])->name('index');
@@ -240,6 +256,18 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->name('admin.')-
         Route::put('/sessions/{session}', [InterviewRecapController::class, 'override'])
             ->middleware('can:override_interview_scores')
             ->name('override');
+    });
+
+    // Schedule Notification Pipeline (Phase 4)
+    Route::middleware('can:verify_documents')->prefix('jadwal-notifikasi')->name('schedule-notifications.')->group(function () {
+        Route::get('/', [ScheduleNotificationController::class, 'index'])->name('index');
+        Route::get('/{interviewBatch}/preview', [ScheduleNotificationController::class, 'preview'])->name('preview');
+        Route::post('/{interviewBatch}/send', [ScheduleNotificationController::class, 'send'])->name('send');
+        Route::get('/{interviewBatch}/status', [ScheduleNotificationController::class, 'status'])->name('status');
+        Route::post('/{interviewBatch}/retry', [ScheduleNotificationController::class, 'retry'])->name('retry');
+        Route::post('/{interviewBatch}/send-change', [ScheduleNotificationController::class, 'sendChange'])->name('send-change');
+        Route::get('/{interviewBatch}/kontak', [ScheduleNotificationController::class, 'contacts'])->name('contacts');
+        Route::post('/{interviewBatch}/kontak/{nonConsentContactLog}', [ScheduleNotificationController::class, 'updateContact'])->name('update-contact');
     });
 
     // Master Pengaturan Wawancara (Superadmin only)

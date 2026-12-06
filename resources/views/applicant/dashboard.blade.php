@@ -74,6 +74,30 @@
             </div>
         </div>
 
+        {{-- AUTH-05: Password reminder for initial password --}}
+        @if (auth()->user()?->password_is_initial)
+            <div class="p-4 sm:p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3">
+                <svg class="w-5 h-5 text-amber-400 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+                </svg>
+                <div class="flex-1">
+                    <p class="text-sm font-semibold text-amber-300">
+                        Anda masih menggunakan kata sandi awal
+                    </p>
+                    <p class="text-xs text-amber-400/80 mt-1 leading-relaxed">
+                        Untuk keamanan akun Anda, disarankan mengganti kata sandi. Klik tombol di bawah untuk membuat kata sandi baru. Penggantian bersifat opsional dan tidak menghalangi pengisian formulir.
+                    </p>
+                    <a href="{{ route('applicant.password.change') }}"
+                       class="inline-flex items-center gap-1.5 mt-2 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                        </svg>
+                        Ganti Kata Sandi Sekarang
+                    </a>
+                </div>
+            </div>
+        @endif
+
         {{-- =========================================================================
              REOPEN ACCESS BANNER (If Active)
              ========================================================================= --}}

@@ -15,6 +15,8 @@ use App\Services\Authentication\OtpService;
 use App\Support\NikManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
@@ -100,16 +102,18 @@ class ApplicantActivationController extends Controller
 
         RateLimiter::clear($throttleKey);
 
-        // Sprint: password derived from NIK birth date (password{dd}{monthName}{yyyy})
+        // AUTH-03/F05: Use canonical birth_date from registration data, fall back to NIK
         $nik = $user->getDecryptedNik();
-        $plainTempPassword = NikManager::generatePasswordFromNik($nik);
+        $birthDate = $user->applicant?->birth_date?->format('Y-m-d');
+        $plainTempPassword = NikManager::generateInitialPassword($nik, $birthDate);
 
         // 2. Persist account activation and temporary password flags
         $user->update([
             'account_status' => AccountStatus::ACTIVE,
             'phone_verified_at' => now(),
             'password' => Hash::make($plainTempPassword),
-            'must_change_password' => true,
+            'must_change_password' => false,
+            'password_is_initial' => true,
             'password_changed_at' => null,
         ]);
 
@@ -135,19 +139,70 @@ class ApplicantActivationController extends Controller
         session([
             'activated_user_id' => $user->id,
             'password_dispatched' => $pwDispatched,
+            'otp_password_display' => Crypt::encryptString($plainTempPassword),
         ]);
 
-        if ($pwDispatched) {
-            return redirect()->route('login')->with(
-                'success',
-                'Verifikasi nomor WhatsApp berhasil! Password sementara telah dikirimkan ke WhatsApp Anda. Silakan masuk menggunakan NIK dan password tersebut.'
-            );
+        // AUTH-06: Show password one-time on dedicated page, not redirect to login
+        return redirect()->route('activation.password_display');
+    }
+
+    /**
+     * AUTH-06: One-time password display page.
+     * Password is stored encrypted in session, decrypted once, then immediately cleared.
+     * Refresh = no password shown. Cache-Control: no-store prevents browser caching.
+     */
+    public function showPasswordDisplay(Request $request): View|RedirectResponse|Response
+    {
+        $encryptedPassword = $request->session()->pull('otp_password_display');
+
+        if (! $encryptedPassword) {
+            // Password already consumed or session expired
+            return redirect()->route('login')
+                ->with('info', 'Tampilan kata sandi sudah tidak tersedia. Jika Anda belum mencatat kata sandi, silakan gunakan fitur Lupa Kata Sandi.');
         }
 
-        return redirect()->route('login')->with(
-            'warning',
-            'Verifikasi nomor WhatsApp berhasil dan akun Anda telah aktif. Namun pengiriman WhatsApp password sementara belum dapat dipastikan. Jika belum menerima pesan, silakan gunakan fitur kirim ulang password sementara.'
-        );
+        $userId = $request->session()->get('activated_user_id');
+        $user = $userId ? User::find($userId) : null;
+
+        if (! $user || ! $user->isApplicant() || $user->account_status !== AccountStatus::ACTIVE) {
+            $request->session()->forget(['activated_user_id', 'password_dispatched']);
+
+            return redirect()->route('login')
+                ->with('error', 'Sesi tidak valid. Silakan gunakan fitur Lupa Kata Sandi jika diperlukan.');
+        }
+
+        // F02: Reject display if user already has non-initial password
+        if (! $user->password_is_initial) {
+            $request->session()->forget(['activated_user_id', 'password_dispatched']);
+
+            return redirect()->route('login')
+                ->with('info', 'Akun Anda sudah memiliki kata sandi permanen.');
+        }
+
+        $plainPassword = Crypt::decryptString($encryptedPassword);
+        $passwordDispatched = (bool) $request->session()->get('password_dispatched', false);
+        $registration = $user->applicant?->registrations()->latest()->first();
+        $regNumber = $registration?->registration_number ?? '—';
+
+        return response()->view('auth.password-display', [
+            'password' => $plainPassword,
+            'user' => $user,
+            'registrationNumber' => $regNumber,
+            'passwordDispatched' => $passwordDispatched,
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache')
+            ->header('Referrer-Policy', 'no-referrer');
+    }
+
+    /**
+     * AUTH-06: User acknowledges they've noted the password. Clear session and go to login.
+     */
+    public function acknowledgePassword(Request $request): RedirectResponse
+    {
+        $request->session()->forget(['activated_user_id', 'password_dispatched', 'otp_password_display']);
+
+        return redirect()->route('login')
+            ->with('success', 'Akun Anda telah aktif. Silakan masuk menggunakan NIK dan kata sandi yang telah ditampilkan.');
     }
 
     /**
@@ -188,70 +243,14 @@ class ApplicantActivationController extends Controller
     }
 
     /**
-     * Resend a new temporary password to an activated applicant whose phone is verified.
+     * F03: Resend temporary password — session-based only, no NIK lookup.
+     * After one-time display ends, password loss = recovery with new OTP (AUTH-06).
      */
     public function resendTemporaryPassword(Request $request): RedirectResponse
     {
-        $userId = session('activated_user_id');
-        $user = null;
-
-        if ($userId) {
-            $user = User::find($userId);
-        }
-
-        if (! $user && $request->filled('nik')) {
-            $nikHash = NikManager::hash(NikManager::normalize((string) $request->input('nik')));
-            $user = User::where('nik_lookup_hash', $nikHash)->first();
-        }
-
-        if (! $user || ! $user->isApplicant() || $user->account_status !== AccountStatus::ACTIVE || ! $user->phone_verified_at) {
-            return back()->with('error', 'Akun pendaftar tidak ditemukan atau belum menyelesaikan verifikasi nomor WhatsApp.');
-        }
-
-        if (! $user->must_change_password) {
-            return redirect()->route('login')->with('info', 'Akun Anda sudah memiliki kata sandi permanen. Silakan gunakan fitur Lupa Kata Sandi jika tidak mengingatnya.');
-        }
-
-        $throttleKey = 'resend-temp-pw:'.$user->id.'|'.$request->ip();
-        if (RateLimiter::tooManyAttempts($throttleKey, 3)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
-
-            return back()->with('error', "Mohon tunggu {$seconds} detik sebelum meminta pengiriman ulang password sementara.");
-        }
-
-        RateLimiter::hit($throttleKey, 600);
-
-        // Sprint 1 #7: Dispatch FIRST. Only rotate the password hash if delivery succeeds,
-        // so a failed WhatsApp send does not lock the applicant out of their old password.
-        $nik = $user->getDecryptedNik();
-        $newPlainPassword = NikManager::generatePasswordFromNik($nik);
-        $regNumber = $user->applicant?->registrations()->latest()->first()?->registration_number ?? '—';
-
-        $dispatched = false;
-        try {
-            $dispatched = $this->deliveryService->sendTemporaryPassword(
-                phone: (string) $user->phone,
-                temporaryPassword: $newPlainPassword,
-                user: $user,
-                registrationNumber: $regNumber,
-                isResend: true
-            );
-        } catch (\Throwable) {
-            $dispatched = false;
-        }
-
-        if ($dispatched) {
-            // Delivery succeeded — now safe to rotate the hash. Old password is invalidated.
-            $user->update([
-                'password' => Hash::make($newPlainPassword),
-                'must_change_password' => true,
-            ]);
-
-            return back()->with('success', 'Password sementara baru telah dikirimkan ke WhatsApp Anda. Password lama kini sudah tidak berlaku.');
-        }
-
-        // Delivery failed — hash NOT updated. Applicant retains their old password and can retry.
-        return back()->with('warning', 'Pengiriman WhatsApp gagal. Kata sandi Anda saat ini masih berlaku. Silakan coba kembali dalam beberapa saat.');
+        // Keep old links safe: initial credentials are never rotated after activation.
+        return redirect()->route('password.request')
+            ->with('info', 'Kata sandi awal hanya dikirim satu kali setelah aktivasi. Untuk membuat kata sandi baru, verifikasi OTP melalui fitur Lupa Kata Sandi.');
     }
 
     /**

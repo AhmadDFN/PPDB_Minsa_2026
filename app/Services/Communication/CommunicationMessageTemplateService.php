@@ -19,12 +19,15 @@ final class CommunicationMessageTemplateService
 
     public const DOCUMENT_APPROVED_SCHEDULE = 'document_approved_schedule';
 
+    public const SCHEDULE_CHANGE = 'schedule_change';
+
     private const COLUMNS = [
         self::OTP_ACTIVATION => 'otp_activation_template',
         self::OTP_PASSWORD_RESET => 'otp_password_reset_template',
         self::TEMPORARY_PASSWORD => 'temporary_password_template',
         self::TEMPORARY_PASSWORD_RESEND => 'temporary_password_resend_template',
         self::DOCUMENT_APPROVED_SCHEDULE => 'document_approved_schedule_template',
+        self::SCHEDULE_CHANGE => 'schedule_change_template',
     ];
 
     private const DEFAULTS = [
@@ -33,6 +36,7 @@ final class CommunicationMessageTemplateService
         self::TEMPORARY_PASSWORD => "{{institution_name}}\n\nAssalamu'alaikum warahmatullahi wabarakatuh.\n\nVerifikasi akun PPDB Anda berhasil.\n\nAkun pendaftaran Anda telah berhasil diaktifkan. Berikut informasi untuk masuk ke aplikasi PPDB:\n\n*Informasi Akun*\n\n- Nomor Pendaftaran: {{registration_number}}\n- Username: NIK yang digunakan saat pendaftaran\n- NIK terdaftar: {{masked_nik}}\n- Password sementara: *{{temporary_password}}*\n\nSilakan masuk menggunakan username dan password sementara tersebut.\n\n*PENTING:*\n\n1. Anda wajib mengganti password saat pertama kali berhasil login.\n2. Jangan membagikan password kepada siapa pun.\n3. Simpan password baru dengan aman.\n4. Pastikan Anda hanya mengakses portal PPDB resmi {{institution_name}}.\n\nTerima kasih.\n\nWassalamu'alaikum warahmatullahi wabarakatuh.",
         self::TEMPORARY_PASSWORD_RESEND => "{{institution_name}}\n\nAssalamu'alaikum warahmatullahi wabarakatuh.\n\nBerikut informasi password sementara untuk akun PPDB Anda yang dikirim ulang sesuai permintaan.\n\n*Informasi Akun*\n\n- Nomor Pendaftaran: {{registration_number}}\n- Username: NIK yang digunakan saat pendaftaran\n- NIK terdaftar: {{masked_nik}}\n- Password sementara terbaru: *{{temporary_password}}*\n\nGunakan password sementara terbaru di atas untuk masuk ke aplikasi PPDB.\n\n*PENTING:*\n\n1. Gunakan password sementara terbaru, bukan password sementara yang sebelumnya Anda terima.\n2. Anda wajib mengganti password saat pertama kali berhasil login.\n3. Jangan membagikan password kepada siapa pun.\n4. Apabila Anda tidak merasa meminta pengiriman ulang, segera hubungi petugas resmi madrasah.\n\nTerima kasih.\n\nWassalamu'alaikum warahmatullahi wabarakatuh.",
         self::DOCUMENT_APPROVED_SCHEDULE => "{{institution_name}}\n\nAssalamu'alaikum warahmatullahi wabarakatuh.\n\nYth. Orang Tua/Wali dari *{{applicant_name}}*,\n\nAlhamdulillah, berkas pendaftaran calon peserta didik baru telah diverifikasi dan *DISAHKAN* oleh Panitia PPDBM {{institution_name}}.\n\nBerikut informasi pendaftaran dan jadwal pemetaan:\n\n- Nomor Urut Pendaftaran: *{{registration_number}}*\n- Nama Calon Siswa: {{applicant_name}}\n- Program Pilihan: {{program_name}}\n- Gelombang / Sesi: {{batch_title}}\n- Hari / Tanggal: *{{interview_date}}*\n- Waktu: *{{interview_time}}*\n\nSilakan masuk kembali ke portal resmi PPDBM untuk mengunduh dan mencetak *Bukti Pendaftaran Resmi* ber-QR Code untuk dibawa saat pelaksanaan wawancara di madrasah.\n\nTerima kasih.\n\nWassalamu'alaikum warahmatullahi wabarakatuh.",
+        self::SCHEDULE_CHANGE => "{{institution_name}}\n\nAssalamu'alaikum warahmatullahi wabarakatuh.\n\nYth. Orang Tua/Wali dari *{{applicant_name}}*,\n\nMohon perhatikan, telah terjadi **perubahan jadwal** wawancara untuk pendaftaran calon peserta didik baru PPDBM {{institution_name}}.\n\nBerikut informasi jadwal terbaru:\n\n- Nomor Urut Pendaftaran: *{{registration_number}}*\n- Nama Calon Siswa: {{applicant_name}}\n- Program Pilihan: {{program_name}}\n- Gelombang / Sesi: {{batch_title}}\n- Hari / Tanggal: *{{interview_date}}*\n- Waktu: *{{interview_time}}*\n\nMohon maaf atas ketidaknyamanan ini. Silakan masuk kembali ke portal resmi PPDBM untuk mengunduh Bukti Pendaftaran terbaru.\n\nTerima kasih.\n\nWassalamu'alaikum warahmatullahi wabarakatuh.",
     ];
 
     public function template(string $key): string
@@ -92,6 +96,7 @@ final class CommunicationMessageTemplateService
             self::OTP_PASSWORD_RESET => ['institution_name', 'otp', 'otp_validity_minutes'],
             self::TEMPORARY_PASSWORD, self::TEMPORARY_PASSWORD_RESEND => ['institution_name', 'registration_number', 'masked_nik', 'temporary_password'],
             self::DOCUMENT_APPROVED_SCHEDULE => ['institution_name', 'applicant_name', 'registration_number', 'program_name', 'batch_title', 'interview_date', 'interview_time'],
+            self::SCHEDULE_CHANGE => ['institution_name', 'applicant_name', 'registration_number', 'program_name', 'batch_title', 'interview_date', 'interview_time'],
             default => throw new \InvalidArgumentException('Unknown communication template.'),
         };
     }

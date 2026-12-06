@@ -188,7 +188,15 @@ test('User → Admin → Superadmin, RBAC, dokumen, responsif', async ({ browser
   });
 
   await test.step('Skenario 4 — responsif dan error monitoring', async () => {
-    for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+    for (const viewport of [
+      { width: 320, height: 800 },
+      { width: 360, height: 800 },
+      { width: 390, height: 844 },
+      { width: 430, height: 900 },
+      { width: 768, height: 1024 },
+      { width: 1024, height: 768 },
+      { width: 1440, height: 900 },
+    ]) {
       const { context, page } = await makePage(viewport);
       try {
         const checkPage = async path => {

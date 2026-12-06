@@ -35,9 +35,7 @@ class DocumentCompletenessService
         }
 
         $configuredRequirements = $this->requirementService->forRegistration($registration);
-        $required = $configuredRequirements
-            ->where('is_required', true)
-            ->values();
+        $required = $this->requirementService->requiredForRegistration($registration);
 
         if ($required->isEmpty()) {
             return [

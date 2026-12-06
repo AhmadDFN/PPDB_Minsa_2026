@@ -7,6 +7,7 @@ namespace Database\Seeders;
 use App\Enums\AccountStatus;
 use App\Enums\AccountType;
 use App\Enums\AdmissionPeriodStatus;
+use App\Enums\DocumentVerificationStatus;
 use App\Enums\Gender;
 use App\Enums\RegistrationStatus;
 use App\Models\AdmissionPeriod;
@@ -15,14 +16,18 @@ use App\Models\Applicant;
 use App\Models\ApplicantAddress;
 use App\Models\ApplicantEducation;
 use App\Models\ApplicantGuardian;
+use App\Models\DocumentRequirement;
 use App\Models\InterviewBatch;
 use App\Models\Program;
 use App\Models\Registration;
 use App\Models\RegistrationConsent;
+use App\Models\RegistrationDocument;
 use App\Models\User;
 use App\Support\NikManager;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class LiveTestSeeder extends Seeder
 {
@@ -330,6 +335,12 @@ class LiveTestSeeder extends Seeder
             ]
         );
 
+        // UAT-02: isi dokumen sintetis agar pendaftar terverifikasi memenuhi
+        // seluruh persyaratan wajib efektif (termasuk NISN & Surat Aktif TK/RA).
+        // reg2 menunggu verifikasi (PENDING), reg3 sudah sah (APPROVED).
+        $this->seedSyntheticDocuments($reg2, DocumentVerificationStatus::PENDING);
+        $this->seedSyntheticDocuments($reg3, DocumentVerificationStatus::APPROVED);
+
         RegistrationConsent::updateOrCreate(
             ['registration_id' => $reg3->id],
             [
@@ -340,5 +351,50 @@ class LiveTestSeeder extends Seeder
                 'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) LiveTest/1.0',
             ]
         );
+    }
+
+    /**
+     * UAT-02: attach a synthetic document file + row for every requirement that
+     * applies to this registration (period + program), so verified applicants
+     * satisfy all effective required documents. Idempotent via updateOrCreate.
+     */
+    private function seedSyntheticDocuments(Registration $registration, DocumentVerificationStatus $status): void
+    {
+        $programId = $registration->admissionPeriodProgram?->program_id;
+        $requirements = DocumentRequirement::query()
+            ->where('admission_period_id', $registration->admission_period_id)
+            ->where(function ($query) use ($programId): void {
+                $query->whereNull('program_id');
+                if ($programId !== null) {
+                    $query->orWhere('program_id', $programId);
+                }
+            })
+            ->get();
+
+        $disk = Storage::disk((string) config('ppdb.documents.disk'));
+        $basePath = (string) config('ppdb.documents.base_path');
+
+        foreach ($requirements as $requirement) {
+            $filePath = sprintf('%s/%d/%s.pdf', $basePath, $registration->id, Str::uuid());
+            $contents = sprintf('Dokumen sintetis UAT — %s untuk registrasi #%d', $requirement->name, $registration->id);
+            $disk->put($filePath, $contents);
+
+            RegistrationDocument::updateOrCreate(
+                [
+                    'registration_id' => $registration->id,
+                    'document_requirement_id' => $requirement->id,
+                ],
+                [
+                    'file_path' => $filePath,
+                    'original_name' => Str::slug($requirement->name).'.pdf',
+                    'mime_type' => 'application/pdf',
+                    'file_size_bytes' => strlen($contents),
+                    'file_hash' => hash('sha256', $contents),
+                    'uploaded_at' => now(),
+                    'verification_status' => $status,
+                    'verified_at' => $status === DocumentVerificationStatus::APPROVED ? now() : null,
+                ]
+            );
+        }
     }
 }

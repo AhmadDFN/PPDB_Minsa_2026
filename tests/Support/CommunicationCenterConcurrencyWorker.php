@@ -11,7 +11,6 @@ use App\Services\Communication\CommunicationCredentialService;
 use App\Services\Communication\Providers\FonnteProvider;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Http\Client\Request;
-use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -107,9 +106,9 @@ try {
     }
 
     if ($operation === 'credential') {
-        Http::fake(function (Request $request) use ($signal, $wait): Response {
+        Http::fake(function (Request $request) use ($signal, $wait) {
             if ($request->url() !== 'https://api.fonnte.com/device') {
-                throw new RuntimeException('unexpected_provider_url');
+                throw new RuntimeException('unexpected_provider_url: '.$request->url());
             }
             $signal('validated');
             $wait('validated');

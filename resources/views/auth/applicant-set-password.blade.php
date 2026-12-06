@@ -22,7 +22,7 @@
                 </div>
             @endif
 
-            <x-ui.card class="reveal p-6 sm:p-8">
+            <x-ui.card class="p-6 sm:p-8">
                 <form method="POST" action="{{ route('activation.password.store') }}" class="space-y-5" novalidate>
                     @csrf
 

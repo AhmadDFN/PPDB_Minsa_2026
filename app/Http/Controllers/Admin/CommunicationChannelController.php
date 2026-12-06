@@ -55,6 +55,8 @@ class CommunicationChannelController
             CommunicationMessageTemplateService::OTP_PASSWORD_RESET,
             CommunicationMessageTemplateService::TEMPORARY_PASSWORD,
             CommunicationMessageTemplateService::TEMPORARY_PASSWORD_RESEND,
+            CommunicationMessageTemplateService::DOCUMENT_APPROVED_SCHEDULE,
+            CommunicationMessageTemplateService::SCHEDULE_CHANGE,
         ];
         $rules = [];
         foreach ($keys as $key) {
@@ -77,6 +79,8 @@ class CommunicationChannelController
             'otp_password_reset_template' => $data[CommunicationMessageTemplateService::OTP_PASSWORD_RESET],
             'temporary_password_template' => $data[CommunicationMessageTemplateService::TEMPORARY_PASSWORD],
             'temporary_password_resend_template' => $data[CommunicationMessageTemplateService::TEMPORARY_PASSWORD_RESEND],
+            'document_approved_schedule_template' => $data[CommunicationMessageTemplateService::DOCUMENT_APPROVED_SCHEDULE],
+            'schedule_change_template' => $data[CommunicationMessageTemplateService::SCHEDULE_CHANGE],
         ])->save();
         $this->audit->record('message_templates_updated', null, $request->user(), ['template_keys' => $keys]);
 

@@ -16,11 +16,21 @@ class DatabaseSeeder extends Seeder
         $this->call([
             ProgramSeeder::class,
             RoleAndPermissionSeeder::class,
+            AdministrativeRegionSeeder::class,
+        ]);
+
+        if ((bool) env('STAGING_UAT_ACCOUNTS', false)) {
+            $this->call(StagingUatAccountSeeder::class);
+
+            return;
+        }
+
+        // Preserve the existing local/demo setup; it is never mixed with clean UAT accounts.
+        $this->call([
             SuperAdminSeeder::class,
             AdmissionPeriodSeeder::class,
             InterviewAccountSeeder::class,
             InterviewMasterSeeder::class,
-            AdministrativeRegionSeeder::class,
         ]);
     }
 }

@@ -47,10 +47,11 @@ class ApplicantRegisterController extends Controller
             }
 
             if (! $result['otp_dispatched']) {
-                return redirect()->route('activation.form')->with(
-                    'warning',
-                    'Permintaan pendaftaran sudah diterima, tetapi kode verifikasi belum berhasil dikirim. Silakan periksa nomor WhatsApp atau kembali ke formulir untuk memperbaiki nomor.'
-                );
+                $message = $request->boolean('whatsapp_consent')
+                    ? 'Permintaan pendaftaran sudah diterima, tetapi kode verifikasi belum berhasil dikirim. Silakan periksa nomor WhatsApp atau hubungi panitia PPDBM.'
+                    : 'Permintaan pendaftaran sudah diterima tanpa persetujuan WhatsApp. Aktivasi akun dibantu di loket PTSP pada hari kerja pukul 07.00 - 15.00 WIB.';
+
+                return redirect()->route('activation.form')->with('warning', $message);
             }
 
             $successMessage = ! empty($result['is_recovery'])

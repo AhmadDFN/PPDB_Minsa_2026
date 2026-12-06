@@ -1,59 +1,91 @@
 # Status Proyek PPDB MIN 1 Kota Madiun
 
-**Pembaruan:** 3 Desember 2026 — status consent WA dan jalur PTSP (WIB)
-**Fungsi:** sumber tunggal status implementasi aktual. Aturan dan target ada di [`tasks/01-prd-dan-alur-terbaru.md`](tasks/01-prd-dan-alur-terbaru.md); temuan kode di [`tasks/02-arsitektur-dan-audit.md`](tasks/02-arsitektur-dan-audit.md); pekerjaan berikutnya di [`tasks/03-refactoring-plan.md`](tasks/03-refactoring-plan.md).
+> **Catatan historis:** detail audit, tabel, dan laporan lama setelah bagian “Snapshot status sebelum closure AUTH v2” menggambarkan kode pada tanggal yang tertulis dan bukan status aktif 4 Desember. Status aktif, run terbaru, serta residual risk hanya diringkas sebelum penanda tersebut.
 
-## Keadaan saat ini
+**Pembaruan:** 6 Desember 2026 — Final Human UAT staging: **BLOCKED / NOT READY**. Hostinger inventory confirmed `ahmaddanyfn.biz.id` → `_main_app`, separate DB `u925451093_PPDB`; deployed tree contains legacy staff seeders and therefore is not clean-start ready. SSH is reachable but denies available key; Hostinger API exposes no verifiable backup/restore or CLI route. No backup, code deployment, database reset, applicant-storage cleanup, or live role smoke test was performed. GitHub repo was changed PUBLIC→PRIVATE and verified; Hostinger main auto-deploy was disabled and verified absent to prevent an uncontrolled push deployment. Local code now has an environment-gated, idempotent seven-account UAT seeder; targeted tests 42/42 passed (220 assertions), and throwaway SQLite `migrate:fresh --seed` yielded exactly 7 staff users, 0 applicants/registrations/documents/periods/batches. These are local-only checks, not evidence for Hostinger. Prior Phase 7A manual UAT remains pending. No WhatsApp message was sent.
 
-**Belum siap diluncurkan pada panel resmi.** Aplikasi Laravel sudah memiliki pendaftaran, aktivasi OTP, form, unggahan privat, submit, PDF/QR bernomor, verifikasi berkas, dashboard panitia/superadmin, dan modul wawancara. Sebagian fungsi telah diuji lokal dan di situs uji. Rancangan terbaru **belum seluruhnya diimplementasikan**. Audit 29 November menemukan gap P0/P1 yang harus ditutup sebelum UAT akhir.
+**Pembaruan historis:** 5 Desember 2026 — Phase 7A local UAT parsial; belum production-ready. Playwright isolated SQLite rerun: 3 passed, 1 skipped (custom PTSP activation), 0 failed; synthetic runtime dibersihkan. UAT targeted: 107 passed, 1 skipped, 591 assertions pada 11 test files (registrasi, dokumen, PDF, notifikasi, batch/wawancara, rekap/audit). Satu run E2E sebelumnya gagal pada assert link unduh receipt; screenshot menampilkan success flash, feature test PDF lulus, dan rerun bersih lulus—indikasi test flake/asumsi selector, bukan bug aplikasi terkonfirmasi. Build Phase 6 lulus; schedule notification mobile, keyboard, dan axe belum diuji browser. PHASE 6 tetap PARTIAL sampai Owner UAT UI tersebut. Tidak ada akses production, pesan WhatsApp nyata, commit/push/deploy atau reset data.
+**Fungsi:** sumber tunggal status implementasi aktual. Aturan bisnis: [`tasks/01-prd-dan-alur-terbaru.md`](tasks/01-prd-dan-alur-terbaru.md). Analisis teknis: [`tasks/02-arsitektur-dan-audit.md`](tasks/02-arsitektur-dan-audit.md). Rencana kerja: [`tasks/03-refactoring-plan.md`](tasks/03-refactoring-plan.md). Bukti E2E: runner E2E terbaru (laporan lama diarsipkan). Indeks dokumen: [`00-INDEX.md`](00-INDEX.md).
 
-Situs `ahmaddanyfn.biz.id` adalah lingkungan **uji dummy yang boleh direset**, meskipun `APP_ENV=production`. Panel resmi MIN 1 Kota Madiun berada di lingkungan lain yang belum diluncurkan. Akun seeder, password dan kunci uji tidak boleh dipakai ulang di panel resmi.
+> **Batas penting:** keputusan atau rancangan bukan bukti implementasi. Hasil tes lama hanya berlaku pada kode, tanggal, dan lingkungan yang disebutkan pada catatannya. Status ini tidak menyatakan sistem siap rilis.
+
+## Ringkasan eksekutif
+
+**Status: belum siap diluncurkan ke panel resmi.** Aplikasi Laravel mempunyai modul utama pendaftaran, aktivasi OTP, formulir pendaftar, unggahan dokumen privat, pemeriksaan berkas, PDF/QR, pengelolaan admin, batch, dan wawancara. Namun, beberapa alur penting masih menyimpang dari rancangan, belum selesai, atau belum dibuktikan lintas lingkungan dan peran.
+
+**Lingkungan:** `ahmaddanyfn.biz.id` adalah situs uji pribadi berdata dummy. `ppdbm.min1kotamadiun.sch.id` adalah situs resmi terpisah. Menurut pemilik, PPDBM direncanakan dibuka Juli 2027. Hasil uji dummy tidak membuktikan kesiapan sistem atau data situs resmi.
+
+## Kebijakan AUTH terkini
+
+Spec AUTH v2.0 yang disetujui Owner pada 3 Desember 2026 adalah otoritas untuk AUTH-01–19. WhatsApp wajib untuk OTP pendaftaran mandiri; wali tanpa WhatsApp dibantu PTSP. Perubahan kata sandi pertama opsional. Password awal hanya dihasilkan saat aktivasi pertama, ditampilkan satu kali dan dikirim pada jalur reguler; password hilang dipulihkan dengan OTP baru dan wali menentukan password baru. Tidak ada rotasi password awal berdasarkan NIK atau sesi aktivasi lama. Dokumen historis di bawah tetap disimpan sebagai snapshot dan bukan aturan aktif.
+
+AUTH-10 menetapkan petugas boleh membantu resend OTP dengan rate limit, lalu fallback PTSP. AUTH-15 menetapkan pilihan password otomatis atau password wali pada aktivasi PTSP; AUTH-04 menetapkan perubahan pertama opsional. Perilaku tersebut telah diputuskan Owner. Status implementasinya dibedakan di matriks bawah dan tetap perlu bukti uji; jangan meminta keputusan ulang.
+
+## Alur sistem menurut rancangan
+
+1. Wali memasukkan data awal dan nomor kontak, lalu menjalani aktivasi akun melalui OTP.
+2. Setelah aktivasi, wali mengisi biodata, alamat, orang tua/wali, pendidikan, pilihan program, dan mengunggah berkas.
+3. Wali meninjau dan mengirim formulir. Status menjadi `SUBMITTED`; bukti tahap ini dirancang tanpa nomor.
+4. Panitia memeriksa berkas unggahan. Setelah seluruh berkas wajib disetujui, panitia mengesahkan dan sistem menerbitkan nomor `YYNNNN`.
+5. Superadmin mengelola batch; petugas berwenang meninjau daftar sebelum jadwal dikirim atau diubah.
+6. Panitia memeriksa berkas asli sebelum wawancara. Pewawancara menjalankan sesi dan mencatat nilai/koreksi berjejak audit.
+7. Sistem tidak menetapkan kelulusan, penolakan, ranking, seleksi akhir, daftar ulang, atau kuota pendaftaran.
+
+Alur di atas adalah gambaran rancangan, bukan pernyataan bahwa setiap tahap sudah lengkap di kode.
+
+## Implementasi dan gap utama
+
+| Area | Yang tercatat sudah ada | Gap atau batas bukti |
+| --- | --- | --- |
+| Registrasi dan identitas | Akun pendaftar, lookup NIK dengan HMAC, aktivasi OTP, serta dukungan nomor wali yang dapat dipakai saudara kandung. | Password awal hanya dihasilkan pada aktivasi pertama; password hilang dipulihkan via OTP baru dan password pilihan wali. Tidak ada rotasi password awal berdasarkan NIK/sesi aktivasi lama. Pemulihan, resend OTP, dan OTP gagal/tidak pasti tetap memerlukan audit implementasi. Perubahan consent/PTSP lokal berada dalam status yang dirinci pada matriks implementasi di bawah. |
+| Formulir dan dokumen | Form pendaftar, unggahan privat/revisi, pemeriksaan berkas, dan submit tersedia. | Uji end-to-end lintas peran dan kondisi gagal belum lengkap; ukuran/kualitas tampilan PDF, foto, GPS/map dan semua dokumen belum seluruhnya diterima. |
+| Status, nomor, bukti | `DRAFT`/`SUBMITTED`, nomor `YYNNNN`, PDF bukti pengiriman dan PDF final bernomor tercatat tersedia. | Generator legacy, verifikasi QR bukti lama, pengesahan atomik/concurrency MariaDB, serta penguncian edit pascapengesahan masih perlu ditutup/dibuktikan. |
+| Batch dan jadwal | Modul batch dan pemetaan tersedia. | Kuota harus konsisten dengan rentang; nomor yang terbit sebelum batch perlu dipetakan; review, kirim/perubahan jadwal dan status tiap penerima belum dibuktikan menyeluruh. |
+| WhatsApp dan PTSP | Integrasi Fonnte dan penanganan timeout pernah diuji sebagian. Perubahan consent/PTSP berada di working tree lokal; status acceptance mengacu pada matrix di bawah. | Policy AUTH v2 sudah dirujuk oleh PRD. OTP yang gagal/tidak pasti, otorisasi, audit, limiter, antrean dan fallback masih memerlukan bukti implementasi; keputusan kebijakannya tidak dibuka ulang. |
+| Wawancara | Tahap, sesi, nilai, rekap, dan koreksi tercatat ada. | Pemeriksaan fisik asli seluruh pendaftar dan server-side hold sebelum wawancara belum dibuktikan tersedia. |
+| UI dan aksesibilitas | Blade/Tailwind; landing mobile diuji pada beberapa lebar layar. | Pa11y menemukan masalah kontras pada empat halaman publik. Audit keyboard, pembaca layar, modal admin, dan seluruh halaman terautentikasi belum selesai. |
+| Operasi | Ada catatan hosting, backup, antrean, dan rilis. | Migrasi/constraint/concurrency MariaDB terisolasi, backup-restore, worker, beban, UAT penuh, dan rehearsal panel resmi belum lengkap. |
+
+Temuan per file, prioritas, dan usulan teknis ada di `tasks/02-arsitektur-dan-audit.md`. Checklist pekerjaan ada di `tasks/03-refactoring-plan.md`.
+
+## Bukti verifikasi implementasi (checkpoint terakhir yang tercatat)
+
+**Checkpoint terakhir yang dilaporkan (4 Des 2026):** full suite 497 tests, 479 passed, 18 skipped, 0 failed, 2193 assertions. Skip: 17 memerlukan MySQL/MariaDB Test Lab terisolasi (sudah diverifikasi terpisah: 36/36 PASS, 234 assertions); 1 memerlukan runtime PHP tanpa GD (GD terpasang, skip by design).
+
+Tes auth terarah setelah perubahan resend: 33/33 lulus, 190 assertions. Tes `test_first_login_with_temporary_password_allows_dashboard_and_optional_password_change` membuktikan login langsung ke dashboard, dashboard dapat diakses tanpa redirect wajib, dan perubahan password opsional. Tes phone-change sendiri lulus 8/8 saat dijalankan terpisah.
+
+Playwright lokal SQLite/mock: `powershell.exe -ExecutionPolicy Bypass -File tests/e2e/run.ps1` lulus 3/3 (1 skipped), 2.0m — OTP visibility, full RBAC/dokumen/responsif, dan PTSP activation auto-password flow (admin issue token → guest activation form → auto password → one-time display). `php vendor/bin/pint --test` PASS (348 files), `npm audit --omit=dev` (0 vulnerabilities), `composer audit --no-dev` (0 advisories), Vite build PASS (`✓ built in 4.06s`), `git diff --check` exit 0 dengan CRLF/LF warnings pre-existing.
+
+Acceptance policy AUTH-01–19: **APPROVED** menurut spec. Matrix implementasi setelah AUTH v2 essential closure: AUTH-01 VERIFIED (WhatsApp wajib OTP); AUTH-02–05 VERIFIED (password lifecycle, `password_is_initial`, dashboard reminder); AUTH-06 VERIFIED (one-time encrypted display, `no-store`); AUTH-07 VERIFIED (OTP recovery); AUTH-08 VERIFIED (self-service phone change, dual OTP, 8/8 tests); AUTH-09 VERIFIED (PTSP phone change); AUTH-10 VERIFIED (admin-assisted OTP resend, rate limited); AUTH-11–14 VERIFIED (QR/link/manual, fragment+POST, `lockForUpdate`, single-use, 10-min TTL); AUTH-15 VERIFIED (auto + custom password choice, `password_is_initial` flag, one-time display); AUTH-16 VERIFIED (PTSP untuk wali tanpa WhatsApp); AUTH-17 BLOCKED (destructive reset perlu persetujuan terpisah); AUTH-18 VERIFIED (dependency audit lulus); AUTH-19 PARTIAL (hybrid testing done, load testing deferred). AUTH concurrency MariaDB: OTP single-use + PTSP token single-use, 2/2 PASS.
+
+WP-01/02: PARTIAL (source/dependency changes exist; audit/test gates lulus, kriteria penerimaan lebih luas belum ditinjau). WP-03–06: VERIFIED for AUTH scope (auth focused tests lulus; full RBAC + PTSP E2E lulus). WP-07: VERIFIED (test coverage dan full suite lulus; MariaDB concurrency 36/36 PASS). WP-08: VERIFIED (DB concurrency MariaDB diverifikasi: communication 5/5, registration 4/4, auth 2/2). WP-09: PARTIAL. WP-10: VERIFIED (fragment/QR/manual code source/tests ada, PTSP E2E browser flow lulus). WP-11: PARTIAL/NOT VERIFIED. WP-12: PARTIAL (perubahan manual/status saja; UI/accessibility audit penuh belum dilakukan). WP-13: VERIFIED (SQLite full suite + MySQL Test Lab 36/36 diverifikasi terpisah). WP-14: BLOCKED menunggu keputusan scope k6. WP-15: PARTIAL. WP-16: PARTIAL (status, roadmap, checklist, manual pendaftar, dan dokumentasi inti diperbarui; audit silang seluruh manual tetap terbuka). WP-17: COMPLETED (independent security review AUTH-15 + deadlock fix — no issues found). WP-18: PARTIAL (full suite, build, lint, audits, E2E AUTH lulus; accessibility menyeluruh, load testing, dan registration numbering coverage belum selesai).
+
+MariaDB concurrency diverifikasi (36/36 PASS). Aksesibilitas menyeluruh, load test, registration numbering coverage, dan rekonsiliasi seluruh manual masih belum selesai. Test Lab lokal tersedia: MariaDB 10.11.20 pada loopback, k6 v1.2.3 terpasang system-scope (scope tidak sesuai niat; jangan gunakan/uninstall sebelum keputusan Owner), dan axe-core 4.14.1 di `tests/e2e` saja.
+
+Status WP-18: **PARTIAL**. Full suite, build, lint, audits, E2E AUTH, MariaDB concurrency, dan independent security review lulus. Accessibility menyeluruh, load testing, dan registration numbering coverage belum selesai. Jangan tandai production-ready.
+
+FAQ landing dipertahankan tanpa perubahan pada finalisasi dokumentasi ini.
+
+## Status working tree dan rilis
+
+Working tree lokal memuat perubahan autentikasi, password lifecycle, pendaftaran, PTSP (termasuk AUTH-15 auto/custom password choice), nomor telepon, dokumentasi, dan aset build. Independent security review telah dilakukan terhadap perubahan AUTH-15 dan deadlock fix CommunicationConnectionService — tidak ditemukan masalah. Tidak ada klaim production-ready. Commit FAQ terpisah tidak membawa perubahan autentikasi lain.
+
+Situs uji memakai data dummy; situs resmi adalah lingkungan terpisah. Tidak ada izin untuk data siswa nyata, pengiriman OTP/WhatsApp nyata, migrasi bersama, deployment, atau reset data existing.
 
 ## Bukti implementasi versus rancangan
 
-| Area | Bukti kode saat ini | Gap terhadap rancangan 29 November |
-| --- | --- | --- |
-| Registrasi dan aktivasi | Baseline di `origin/main`: NIK lookup HMAC, OTP, password awal dari tanggal lahir NIK setelah verifikasi OTP; ganti password pertama opsional menurut keputusan pemilik 1 Desember. Perubahan consent WA/PTSP ada di working tree lokal dan belum ditinjau/dikirim. | Pola password dapat ditebak dan perlu mitigasi sebelum panel resmi; uji serta review consent/PTSP belum lengkap; audit pemulihan dan konfigurasi periode masih diperlukan. |
-| Berkas dan nomor | Unggahan privat/revisi dan penerbitan `YYNNNN` setelah berkas wajib disetujui ada. | Generator format lama masih ada; pengesahan masih mengirim WA jadwal, termasuk tanggal/jam cadangan yang tidak sah; edit setelah pengesahan belum terkunci dengan benar. |
-| PDF dan QR | Draft, bukti pengiriman ber-QR tanpa nomor (`SUBMISSION_RECEIPT`), dan PDF final bernomor dengan QR ada. | Verifikasi QR versi lama belum tersedia. |
-| Batch dan jadwal | Batch serta pemetaan ketika pengesahan tersedia. | Kuota terpisah dari rentang, pendaftar bernomor sebelum batch belum dipetakan ulang; belum ada review dan tombol kirim jadwal/perubahan untuk admin PPDB dan superadmin; belum ada catatan telepon bagi wali yang menolak WA. |
-| Wawancara | Tahap, sesi, nilai, rekap dan koreksi ada. | Pemeriksaan berkas fisik asli untuk semua dan hold server sebelum sesi belum tersedia. |
-| Komunikasi | Fonnte memiliki timeout dan editor template tersedia; satu pesan uji pernah dikonfirmasi diterima pemilik. | Limiter bersama, outbox, prioritas OTP, status pengiriman pasti/tidak pasti, monitoring worker, dan fallback PTSP belum dibuktikan. |
-| UI | Blade/Tailwind, landing dengan GSAP/Lenis. Kolom **Usia Siswa** (runtime) pada Data Pendaftar: usia saat ini (WIB) + usia pada `age_reference_date` periode masing-masing. | Kontras otomatis pada empat halaman publik masih bermasalah; modal admin dan akses keyboard penuh belum lulus audit. |
+Rancangan dan checklist tidak otomatis menjadi bukti implementasi. Gunakan acceptance matrix dalam `docs/superpowers/plans/2026-12-03-auth-security-v2.md` bersama hasil gate di atas; status WP-18 tetap PARTIAL sampai setiap gate yang memungkinkan selesai dan blocker dicatat.
 
-Temuan beserta file/baris dan batas bukti dijabarkan di `tasks/02`. Kategori “ada” tidak berarti seluruh cabang, keamanan, atau penerimaan lapangan sudah lulus.
+## Audit PTSP historis — 3 Desember 2026
 
-## Quality gate terakhir yang dijalankan
-
-Audit lokal 2 Desember 2026 (follow-up: final verification & gap closure) — kolom **Usia Siswa** runtime + default tanggal acuan periode (tanpa perubahan skema):
-
-| Gate | Hasil |
-| --- | --- |
-| `php artisan test` | **442 tes: 426 lulus, 0 gagal, 16 dilewati, 1.987 assertions.** 13 tes baru (usia runtime/acuan, integritas historis, N+1, akurasi tanggal WIB, audit `age_reference_date`) lulus. |
-| `vendor/bin/pint --test` (seluruh repo) | Lulus. |
-| `npm.cmd run build` | Lulus. |
-| Composer 2.7.1 `audit --locked --no-interaction` | **Belum terverifikasi:** pemanggilan langsung ke `composer.phar` berhasil dijalankan, tetapi kedua percobaan audit gagal menghubungi `https://packagist.org/api/security-advisories/` (`curl error 28`, timeout sekitar 10 detik). Hasil kerentanan tidak tersedia; ulangi saat koneksi tersedia. |
-| `npm.cmd audit --omit=dev` (3 Desember 2026) | `found 0 vulnerabilities`. Hanya dependensi production yang diperiksa. |
-| `git diff --check` | Lulus. |
-| Verifikasi UI (browser, sesi admin sah) | Kolom Usia Siswa tampil benar pada desktop 1440×900, tablet 768×1024, mobile 390×844; horizontal scroll pada tablet/mobile; search/filter/pagination OK; auto-default tanggal acuan 1 Juli + pilihan manual tidak ditimpa. Evidence: `cache/scratch/usia_{desktop,tablet,mobile}.png`. |
-| E2E Playwright | **2 tes lulus:** alur User→Admin→Superadmin dan regresi OTP form. Sprint 1 P0 selesai. |
-| Landing mobile (baru) | `tests/browser/mobile_landing_check.py` lulus pada 320/360/390/430 px: tanpa horizontal scroll, target sentuh menu ≥44×44, tab ≥44 px, timer grid 2 kolom di mobile dan 4 kolom dari 768 px. |
-
-Audit aksesibilitas otomatis pa11y WCAG2AA lokal mendeteksi masalah kontras: beranda 2, daftar 7, login pendaftar 5, login admin 6. Pemeriksaan keyboard, pembaca layar, dan halaman terautentikasi masih perlu dilakukan. Bukti MariaDB dan panel resmi tetap diperlukan sebelum rilis.
+Audit sebelumnya menemukan token hash-only, TTL 10 menit, single-use dan lockForUpdate, tetapi token berada di URL path. Itu snapshot historis dan sudah digantikan oleh perubahan WP-10 lokal yang diuji pada 4 Desember. Rincian lama tetap menjadi riwayat, bukan status implementasi terkini.
 
 ## Uji lapangan dan operasi yang belum tertutup
 
-- Livetest situs uji 1 Desember membuktikan registrasi baru → input OTP terlihat → OTP asli diterima dan diverifikasi → password awal diterima → login dan dashboard HTTP 200 setelah reload. Tidak terlihat HTTP 500. Rincian di [`../livetest/10-AKTIVASI-OTP-LIVE-2026-12-01.md`](../livetest/10-AKTIVASI-OTP-LIVE-2026-12-01.md). Pemilik menegaskan ganti password pertama opsional dan password awal dari tanggal lahir NIK. Akun uji DRAFT masih ada di situs uji.
-- Uji interaktif **lokal** 1 Desember pada SQLite terisolasi mereproduksi kartu OTP transparan (`.reveal` tanpa `.revealed`). Kelas penyebab dihapus; screenshot sebelum/sesudah dan tes Playwright opasitas desktop/mobile ada di [`tasks/04-laporan-e2e-playwright.md`](tasks/04-laporan-e2e-playwright.md). OTP pertama masuk meskipun Fonnte timeout, tetapi kode saat itu tidak menyimpan token. Perbaikan lokal berikutnya membedakan respons tidak pasti, menyimpan hash OTP yang bisa diverifikasi, dan menampilkan peringatan jujur. Dua kiriman ulang pada uji lokal itu tidak diterima menurut pemilik; aktivasi lokal hingga dashboard belum terbukti. Uji **situs** berikutnya berhasil hingga dashboard sebagaimana dicatat di atas.
-- `livetest/` dan `adminlivetest/` berisi catatan uji dummy bertanggal. Bukti lama berlaku pada kode/lingkungan saat diuji, bukan otomatis pada rancangan baru.
-- OTP pernah tidak sampai pada uji pendaftar; satu pesan uji superadmin ke nomor pemilik pernah dikonfirmasi masuk walaupun UI gateway menampilkan gagal. Penyebab dan alur OTP perlu diuji ulang dengan pengiriman yang disetujui pemilik.
-- Uji PDF/QR fisik, GPS/map pada form penuh, foto, alur admin/superadmin/pewawancara, serta backup/restore dan migrasi MariaDB aman belum seluruhnya diterima. Insiden migrasi wilayah pada situs uji memerlukan pemeriksaan basis data tanpa `migrate:fresh`.
-- Kesiapan Fonnte/WhatsApp Business Platform, queue/worker dan fallback PTSP harus dibuktikan sebelum peluncuran. Tidak ada angka laju kirim yang menjamin bebas pembatasan WhatsApp.
+Bukti livetest lama berlaku hanya pada kode/lingkungan saat diuji. Tidak ada uji komunikasi eksternal atau data nyata pada fase lokal ini. Kesiapan gateway, backup/restore, operasi worker, kapasitas production, migrasi MariaDB dan UAT tetap memerlukan pengujian/otorisasi tersendiri.
 
 ## Tata kelola perubahan
 
-Pembaruan dokumentasi ini **tidak mengubah kode aplikasi, data, server, atau perilaku live**. Working tree lokal memuat perubahan consent WA dan jalur PTSP yang belum selesai diverifikasi dan belum mendapat review keamanan independen; perubahan itu bukan fitur siap pakai. Draft pembahasan disiapkan, tetapi implementasi lanjutan tertunda sampai admin bertugas mengonfirmasi alur dan kewenangan. Jangan jalankan migrasi atau deploy sebelum ada konfirmasi tersebut dan review keamanan. Kebijakan PRD tetap menjadi acuan: consent WA terpisah dan opsional; tanpa consent tidak ada kiriman WA dan aktivasi dibantu PTSP; penggantian nomor hanya setelah verifikasi identitas PTSP. Situs/domain pribadi hanya untuk pengujian dengan data dummy; situs resmi tetap lingkungan terpisah. Push, deployment, perubahan rahasia, dan migrasi tetap mengikuti persetujuan tertulis pemilik di `AGENTS.md`.
+Tidak dilakukan commit/push/deployment atas perubahan auth/security. FAQ merupakan satu-satunya commit/push terotorisasi pada fase terbaru. Jangan jalankan migrasi, kirim OTP/WhatsApp nyata, reset data existing, atau deploy tanpa izin eksplisit dan prosedur `AGENTS.md`. Historical docs tetap dipertahankan sebagai snapshot; progres aktif dicatat pada status ini dan checklist `tasks/03`.
 
-Laporan fase/manual/blueprint lama merupakan snapshot historis dan sebagian berisi aturan yang kini salah. Riwayatnya tetap tersedia di Git sebelum konsolidasi ini; untuk progres baru, perbarui berkas status ini dan checklist di `tasks/03`, tanpa membuat master paralel.
-
-Skill `superpowers` sudah tersedia global. Enam skill yang relevan dari `addyosmani/agent-skills`, `web-design-guidelines` dari Vercel, dan `ponytail` telah dipindah dari proyek ke `~/.codex/skills/` setelah jumlah file serta hash SHA-256 cocok. Sembilan belas skill lain dari koleksi Addy kemudian dipasang global lewat installer resmi; nama `test-driven-development` sudah dipakai versi `superpowers`, sehingga tidak ditimpa. Salinan berkas lokal skill tambahan telah dihapus. Direktori kosong yang tersisa tidak memuat instruksi; pemakaian skill relevan diatur dalam `AGENTS.md`.
+> Rincian status historis dan log lama dipindahkan ke arsip. Jangan gunakan untuk status terkini.

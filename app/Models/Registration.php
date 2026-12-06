@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\RegistrationStatus;
+use App\Services\Document\DocumentRequirementService;
 use Database\Factories\RegistrationFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -114,6 +115,22 @@ class Registration extends Model
     public function isVerified(): bool
     {
         return $this->verified_at !== null;
+    }
+
+    /**
+     * Check if all effective required documents for this registration's
+     * period/program are APPROVED. Delegates to DocumentRequirementService so the
+     * NISN exclusion and program scoping match every other gate.
+     *
+     * Used by the interview flow to hold interviews when documents are pending,
+     * in revision, or rejected — not just REVISION_REQUIRED, since a revised
+     * document returns to PENDING and must be re-approved before interview.
+     */
+    public function hasAllRequiredDocumentsApproved(): bool
+    {
+        return app(DocumentRequirementService::class)
+            ->unapprovedRequiredForRegistration($this)
+            ->isEmpty();
     }
 
     public function isDraft(): bool

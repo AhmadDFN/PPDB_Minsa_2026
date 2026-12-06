@@ -103,6 +103,7 @@ class RegistrationSimplificationAndGeneratedPasswordTest extends TestCase
             'full_name' => 'Ananda Pratama',
             'phone' => $phone,
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ]);
 
         $response->assertRedirect(route('activation.form'));
@@ -127,6 +128,22 @@ class RegistrationSimplificationAndGeneratedPasswordTest extends TestCase
         $this->assertNotNull($otp);
         $this->assertMatchesRegularExpression('/^[0-9]{6}$/', $otp);
         $this->assertNull(ArrayOtpDelivery::latestPasswordFor($phone));
+    }
+
+    public function test_registration_without_whatsapp_consent_fails_validation(): void
+    {
+        $nik = '3573010101200021';
+        $phone = '081234567821';
+
+        $response = $this->post(route('register.store'), [
+            'nik' => $nik,
+            'full_name' => 'Tanpa Persetujuan WA',
+            'phone' => $phone,
+            'consent' => '1',
+        ]);
+
+        // AUTH-01: WhatsApp consent is mandatory for self-registration
+        $response->assertSessionHasErrors('whatsapp_consent');
     }
 
     public function test_5_digit_registration_number_increments_globally_across_programs(): void
@@ -166,6 +183,7 @@ class RegistrationSimplificationAndGeneratedPasswordTest extends TestCase
             'full_name' => 'Budi Santoso',
             'phone' => $phone,
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ]);
 
         $user = User::where('nik_lookup_hash', NikManager::hash($nik))->firstOrFail();
@@ -175,12 +193,12 @@ class RegistrationSimplificationAndGeneratedPasswordTest extends TestCase
         $verifyResponse = $this->withSession(['activation_user_id' => $user->id])
             ->post(route('activation.verify'), ['otp' => $plainOtp]);
 
-        $verifyResponse->assertRedirect(route('login'));
-        $verifyResponse->assertSessionHas('success');
+        $verifyResponse->assertRedirect(route('activation.password_display'));
 
         $user->refresh();
         $this->assertSame(AccountStatus::ACTIVE, $user->account_status);
-        $this->assertTrue($user->must_change_password);
+        $this->assertFalse($user->must_change_password);
+        $this->assertTrue($user->password_is_initial);
 
         $tempPassword = ArrayOtpDelivery::latestPasswordFor($phone);
         $this->assertNotNull($tempPassword);
@@ -191,7 +209,7 @@ class RegistrationSimplificationAndGeneratedPasswordTest extends TestCase
         $this->assertNotSame($plainOtp, $tempPassword);
     }
 
-    public function test_first_login_with_temporary_password_forces_redirect_to_change_password(): void
+    public function test_first_login_with_temporary_password_allows_dashboard_and_optional_password_change(): void
     {
         $nik = '3573010101200003';
         $phone = '081234567892';
@@ -201,6 +219,7 @@ class RegistrationSimplificationAndGeneratedPasswordTest extends TestCase
             'full_name' => 'Citra Lestari',
             'phone' => $phone,
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ]);
 
         $user = User::where('nik_lookup_hash', NikManager::hash($nik))->firstOrFail();
@@ -242,7 +261,7 @@ class RegistrationSimplificationAndGeneratedPasswordTest extends TestCase
         $this->actingAs($user)->get(route('applicant.dashboard'))->assertOk();
     }
 
-    public function test_resend_temporary_password_rotates_password_and_delivers_new_one(): void
+    public function test_legacy_resend_after_activation_does_not_rotate_or_redispatch_initial_password(): void
     {
         $nik = '3573010101200004';
         $phone = '081234567893';
@@ -252,6 +271,7 @@ class RegistrationSimplificationAndGeneratedPasswordTest extends TestCase
             'full_name' => 'Dewi Sartika',
             'phone' => $phone,
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ]);
 
         $user = User::where('nik_lookup_hash', NikManager::hash($nik))->firstOrFail();
@@ -260,24 +280,16 @@ class RegistrationSimplificationAndGeneratedPasswordTest extends TestCase
             ->post(route('activation.verify'), ['otp' => $plainOtp]);
 
         $firstPassword = ArrayOtpDelivery::latestPasswordFor($phone);
+        $originalHash = $user->fresh()->password;
 
-        // Resend temporary password (redirects back to login page)
         $resendResponse = $this->withSession(['activated_user_id' => $user->id])
-            ->from(route('login'))
             ->post(route('activation.resend_password'));
 
-        $resendResponse->assertRedirect(route('login'));
-        $resendResponse->assertSessionHas('success');
-
-        $secondPassword = ArrayOtpDelivery::latestPasswordFor($phone);
-        $this->assertNotNull($secondPassword);
-
-        // Password from NIK is deterministic — same NIK produces same password.
-        // The resend still rotates the hash (old invalid, new valid) and re-dispatches.
-        $this->assertSame($firstPassword, $secondPassword, 'Password from NIK is deterministic.');
-
-        $user->refresh();
-        $this->assertTrue(Hash::check($secondPassword, $user->password));
+        $resendResponse->assertRedirect(route('password.request'));
+        $resendResponse->assertSessionHas('info');
+        $this->assertCount(1, ArrayOtpDelivery::allPasswords());
+        $this->assertSame($originalHash, $user->fresh()->password);
+        $this->assertTrue(Hash::check($firstPassword, $user->fresh()->password));
     }
 
     public function test_superadmin_can_update_dynamic_branding_and_admin_cannot(): void
@@ -338,6 +350,7 @@ class RegistrationSimplificationAndGeneratedPasswordTest extends TestCase
             'full_name' => 'Kakak Pertama',
             'phone' => $sharedPhone,
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ]);
         $response1->assertRedirect(route('activation.form'));
 
@@ -350,6 +363,7 @@ class RegistrationSimplificationAndGeneratedPasswordTest extends TestCase
             'full_name' => 'Adik Kedua',
             'phone' => $sharedPhone,
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ]);
         $response2->assertRedirect(route('activation.form'));
 

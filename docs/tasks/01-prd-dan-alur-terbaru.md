@@ -3,7 +3,10 @@
 **Tanggal rancangan:** 29 November 2026 (WIB)
 
 **Status:** Acuan rancangan terbaru yang ditetapkan pemilik untuk konsolidasi dokumentasi; persetujuan perubahan kode dan kesiapan peluncuran tetap terpisah.
-**Sumber status aktual:** `docs/PROJECT_STATUS.md`. Keputusan pemilik dalam sesi brainstorming ini berlaku jika catatan lama bertentangan.
+
+> **Keputusan pemilik 3 Desember 2026 — Authentication & Security v2.0:** spec [`../superpowers/specs/2026-12-03-auth-security-v2-design.md`](../superpowers/specs/2026-12-03-auth-security-v2-design.md) disetujui untuk AUTH-01–AUTH-19 dan mengesampingkan ketentuan auth yang berlawanan pada rancangan lama. WhatsApp wajib sebagai kanal OTP pendaftaran mandiri; wali tanpa WhatsApp dibantu via PTSP (AUTH-01, AUTH-16). Password awal hanya dibuat setelah OTP sah, mengikuti format AUTH-03, dan perubahan pertama bersifat opsional (AUTH-02–05). Seluruh persetujuan tetap terpisah dari bukti implementasi; status teknis mengacu ke `PROJECT_STATUS.md` dan checklist `tasks/03-refactoring-plan.md`.
+**Catatan perubahan:** aturan consent WA opsional untuk OTP pendaftaran mandiri pada rancangan lama telah digantikan AUTH-01 (WhatsApp wajib; tanpa WhatsApp gunakan PTSP). AUTH-10 menetapkan resend petugas ber-rate-limit lalu fallback PTSP; AUTH-15 menetapkan pilihan password otomatis atau pribadi pada aktivasi PTSP. Keputusan settled; implementasi tetap dibuktikan terpisah di `PROJECT_STATUS.md`.
+**Sumber status aktual:** `docs/PROJECT_STATUS.md`. Keputusan AUTH v2 yang disetujui pemilik mengatasi aturan auth lama yang berlawanan; aturan lain tetap mengikuti tabel PRD.
 
 ## 1. Tujuan dan batas lingkup
 
@@ -18,8 +21,8 @@ Sistem mencakup pendaftaran kelas 1, verifikasi **berkas unggahan** untuk penges
 | Area | Aturan |
 | --- | --- |
 | Identitas | Satu NIK untuk satu akun global; nomor WA orang tua boleh dipakai saudara kandung. NIK terenkripsi dan dicari melalui HMAC. |
-| Registrasi | Form awal: NIK, nama lengkap, nomor telepon wali yang wajib diisi sebagai kontak panitia, persetujuan orang tua/wali; persetujuan komunikasi WA dicatat terpisah dengan nama sekolah dan tujuan pesan. Jika WA ditolak, tidak ada pesan WA ke nomor itu dan aktivasi dibantu di PTSP. Pemulihan memakai nomor lama dapat mandiri; **penggantian nomor hanya setelah verifikasi identitas oleh panitia di PTSP**, dicatat dan diaudit. |
-| Aktivasi | Sistem membuat password awal dari tanggal lahir yang terkandung dalam NIK (fallback acak bila tanggal tidak valid); OTP dan password dikirim sebagai dua pesan terpisah, password setelah OTP berhasil diverifikasi. Ganti password pada login pertama **opsional**. Keputusan pemilik 1 Desember 2026. Keamanan pola password yang dapat ditebak perlu ditinjau sebelum panel resmi diluncurkan; jalur lama dan kegagalan kirim/pemulihan masih harus diaudit. |
+| Registrasi & consent | Form awal: NIK, nama lengkap, nomor telepon wali, dan persetujuan data. OTP pendaftaran mandiri menggunakan WhatsApp wajib menurut AUTH-01; wali tanpa WhatsApp diarahkan ke PTSP (AUTH-16). Consent untuk tujuan pesan lain mengikuti ketentuan AUTH dan tidak boleh diasumsikan dari consent data. Pemulihan memakai nomor terdaftar; **penggantian nomor hanya setelah verifikasi identitas PTSP** (AUTH-08–09). |
+| Aktivasi & password | Password awal baru dibuat setelah OTP sah (AUTH-02), memakai format/aturan AUTH-03 dan ditampilkan satu kali serta dikirim melalui kanal yang ditetapkan AUTH-06. Perubahan password pertama opsional (AUTH-04), dengan pengingat selama password awal digunakan (AUTH-05). Reset password memakai OTP pada nomor terdaftar (AUTH-07). Status teknis dan risiko ada di `PROJECT_STATUS.md`; keputusan bukan bukti implementasi. |
 | Status | Registrasi hanya `DRAFT` dan `SUBMITTED`; submit atomik dan idempoten. Pengesahan adalah metadata/tahap terpisah, bukan status registrasi ketiga. |
 | Dokumen | Maksimum 5 MB per berkas; simpan privat; penggantian menyimpan riwayat. Nomor tidak keluar sebelum semua dokumen wajib `APPROVED` dan panitia mengesahkan. |
 | Bukti pengiriman | Setelah `SUBMITTED`, wali dapat mengunduh PDF bukti pengiriman ber-QR tanpa nomor. Setelah pengesahan, sistem menerbitkan versi bukti pendaftaran bernomor `YYNNNN`; versi dan perubahan dapat ditelusuri. QR lama tetap terverifikasi sebagai bukti pengiriman versi lama, dengan petunjuk mengunduh versi terbaru di portal. Keduanya bukan bukti kelulusan. |
@@ -72,6 +75,8 @@ Sistem mencakup pendaftaran kelas 1, verifikasi **berkas unggahan** untuk penges
 **Tidak dipilih — kirim langsung/Fonnte `delay` saja.** Tidak memberi kontrol global saat banyak permintaan OTP individual dan tidak cukup untuk idempotensi, status per penerima, serta pemulihan kegagalan.
 
 ## 5. Batas bukti dan pertanyaan saat audit
+
+> **Snapshot historis:** butir audit lama di bawah merekam temuan dan status pada 29 November 2026. Klaim yang mewajibkan penggantian kata sandi pertama atau menyebut consent WA opsional telah superseded oleh AUTH v2. Status implementasi terbaru ada di `docs/PROJECT_STATUS.md`.
 
 - `docs/PROJECT_STATUS.md` melaporkan UAT pendaftar/admin/superadmin parsial dan sejumlah gate yang belum tertutup. Ini bukan bukti panel resmi siap.
 - Gate lokal 29 November 2026: `php artisan test --compact` menghasilkan 399 tes, 381 lulus, 2 gagal (`LandingPeriodCardTest`), 16 skipped, 1.822 assertions. Pint, build, Composer audit, npm audit, dan diff check lulus. Ini baseline audit, bukan penerimaan peluncuran.

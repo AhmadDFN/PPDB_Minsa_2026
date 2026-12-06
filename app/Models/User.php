@@ -37,6 +37,7 @@ class User extends Authenticatable
         'phone_verified_at',
         'password',
         'must_change_password',
+        'password_is_initial',
         'password_changed_at',
     ];
 
@@ -67,6 +68,7 @@ class User extends Authenticatable
             'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'must_change_password' => 'boolean',
+            'password_is_initial' => 'boolean',
             'password_changed_at' => 'datetime',
         ];
     }
@@ -85,6 +87,19 @@ class User extends Authenticatable
     public function otpTokens(): HasMany
     {
         return $this->hasMany(UserOtpToken::class);
+    }
+
+    public function communicationConsents(): HasMany
+    {
+        return $this->hasMany(CommunicationConsent::class);
+    }
+
+    public function hasCommunicationConsent(string $purpose): bool
+    {
+        return (bool) $this->communicationConsents()
+            ->where('purpose', $purpose)
+            ->latest('id')
+            ->value('is_granted');
     }
 
     /**

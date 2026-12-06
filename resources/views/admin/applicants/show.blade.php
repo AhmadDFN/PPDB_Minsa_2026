@@ -167,9 +167,34 @@
                                 <dd class="mt-0.5 text-gray-900">Ke-{{ $applicant?->child_order ?? '-' }} dari {{ $applicant?->siblings_count ?? '-' }} bersaudara</dd>
                             </div>
                             <div>
-                                <dt class="text-gray-500 font-medium">Nomor WhatsApp Akun</dt>
+                                <dt class="text-gray-500 font-medium">Nomor Telepon Akun</dt>
                                 <dd class="mt-0.5 font-mono text-gray-900">{{ $applicant?->user?->phone ?? '-' }}</dd>
                             </div>
+                            @can('verify_applicant_identity')
+                                <div class="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-4">
+                                    <h3 class="text-sm font-semibold text-amber-900">Perubahan Nomor melalui PTSP</h3>
+                                    <p class="mt-1 text-xs text-amber-800">Gunakan hanya setelah identitas orang tua/wali diperiksa. Sistem tidak menyimpan salinan atau nomor dokumen identitas.</p>
+                                    <form method="POST" action="{{ route('admin.applicants.change-phone', $applicant) }}" class="mt-3 grid gap-3 sm:grid-cols-2">
+                                        @csrf
+                                        <div>
+                                            <label for="phone" class="block text-xs font-medium text-gray-700">Nomor baru</label>
+                                            <input id="phone" name="phone" type="tel" required class="mt-1 w-full rounded-lg border-gray-300 text-sm" value="{{ old('phone') }}">
+                                            <x-forms.error name="phone" />
+                                        </div>
+                                        <div>
+                                            <label for="reason" class="block text-xs font-medium text-gray-700">Alasan perubahan</label>
+                                            <textarea id="reason" name="reason" required class="mt-1 w-full rounded-lg border-gray-300 text-sm">{{ old('reason') }}</textarea>
+                                            <x-forms.error name="reason" />
+                                        </div>
+                                        <label class="sm:col-span-2 flex items-start gap-2 text-xs text-gray-700">
+                                            <input type="checkbox" name="identity_verified" value="1" required class="mt-0.5 rounded border-gray-300">
+                                            Saya telah memeriksa identitas orang tua/wali di PTSP.
+                                        </label>
+                                        <x-forms.error name="identity_verified" />
+                                        <button type="submit" class="sm:col-span-2 inline-flex min-h-11 items-center justify-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700">Simpan Nomor Baru</button>
+                                    </form>
+                                </div>
+                            @endcan
                             <div>
                                 <dt class="text-gray-500 font-medium">No. Handphone Calon Siswa</dt>
                                 <dd class="mt-0.5 font-mono text-gray-900">{{ $applicant?->student_phone ?? '-' }}</dd>

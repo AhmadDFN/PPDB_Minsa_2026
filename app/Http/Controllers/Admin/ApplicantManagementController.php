@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Authentication\ChangeApplicantPhoneAction;
 use App\Enums\RegistrationStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ChangeApplicantPhoneRequest;
 use App\Models\AdmissionPeriod;
-use App\Models\DocumentRequirement;
+use App\Models\Applicant;
 use App\Models\Program;
 use App\Models\Registration;
 use App\Models\RegistrationDocument;
+use App\Services\Document\DocumentRequirementService;
 use App\Support\NikManager;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -21,6 +25,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ApplicantManagementController extends Controller
 {
+    public function __construct(
+        private readonly DocumentRequirementService $requirementService,
+    ) {}
+
     /**
      * Display a paginated, searchable, and filterable list of applicants.
      */
@@ -161,21 +169,11 @@ class ApplicantManagementController extends Controller
             $ageInfo = $applicant->calculateAgeAt($refDate);
         }
 
-        // Requirements list for this period and program to evaluate uploaded vs missing documents
-        $allRequirements = collect();
-        if ($period) {
-            $reqQuery = DocumentRequirement::query()
-                ->where('admission_period_id', $period->id);
-
-            if ($registration->admissionPeriodProgram?->program_id) {
-                $reqQuery->where(function (Builder $b) use ($registration) {
-                    $b->where('program_id', $registration->admissionPeriodProgram->program_id)
-                        ->orWhereNull('program_id');
-                });
-            }
-
-            $allRequirements = $reqQuery->orderBy('is_required', 'desc')->get();
-        }
+        // Requirements list for this period and program — effective rules from the
+        // domain service so admin view matches applicant view, submit and gates.
+        $allRequirements = $registration
+            ? $this->requirementService->forRegistration($registration)
+            : collect();
 
         return view('admin.applicants.show', [
             'registration' => $registration,
@@ -184,6 +182,29 @@ class ApplicantManagementController extends Controller
             'ageInfo' => $ageInfo,
             'allRequirements' => $allRequirements,
         ]);
+    }
+
+    public function changePhone(
+        ChangeApplicantPhoneRequest $request,
+        Applicant $applicant,
+        ChangeApplicantPhoneAction $action
+    ): RedirectResponse {
+        $registration = $applicant->registrations()->latest('id')->firstOrFail();
+
+        try {
+            $action->execute(
+                $applicant,
+                $request->user(),
+                (string) $request->validated('phone'),
+                (string) $request->validated('reason'),
+                $request->boolean('identity_verified'),
+            );
+        } catch (\InvalidArgumentException $exception) {
+            return back()->withErrors(['phone' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('admin.applicants.show', $registration)
+            ->with('success', 'Nomor telepon pendaftar berhasil diperbarui setelah verifikasi identitas PTSP.');
     }
 
     /**

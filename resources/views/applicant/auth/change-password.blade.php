@@ -38,7 +38,7 @@
             @endif
 
             {{-- Form Card --}}
-            <x-ui.card class="reveal p-6 sm:p-8">
+            <x-ui.card class="p-6 sm:p-8">
                 <form method="POST" action="{{ route('applicant.password.change.update') }}" class="space-y-5" novalidate>
                     @csrf
 

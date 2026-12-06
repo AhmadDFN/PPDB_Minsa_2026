@@ -116,6 +116,21 @@ class AdminOverrideInterviewScoreAction
 
             $fresh = $lockedSession->fresh(['scores']);
 
+            // Build structured score changes for audit readability
+            $scoreChanges = [];
+            foreach ($activeCriteria as $criterion) {
+                $oldScore = $before['scores'][$criterion->id] ?? null;
+                $newScore = $fresh->scores->where('interview_criterion_id', $criterion->id)->first()?->score;
+                if ($oldScore !== $newScore) {
+                    $scoreChanges[] = [
+                        'criterion_id' => $criterion->id,
+                        'criterion_title' => $criterion->title,
+                        'old_score' => $oldScore,
+                        'new_score' => $newScore,
+                    ];
+                }
+            }
+
             $after = [
                 'registration_id' => $fresh->registration_id,
                 'interview_stage_id' => $fresh->interview_stage_id,
@@ -125,6 +140,7 @@ class AdminOverrideInterviewScoreAction
                 'last_edited_by' => $fresh->last_edited_by,
                 'last_edit_reason' => $fresh->last_edit_reason,
                 'scores' => $fresh->scores->pluck('score', 'interview_criterion_id')->toArray(),
+                'score_changes' => $scoreChanges,
             ];
 
             $this->auditService->record(

@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\ApplicantLoginController;
 use App\Http\Controllers\Auth\ApplicantPasswordResetController;
 use App\Http\Controllers\Auth\ApplicantRegisterController;
 use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\Auth\PtspActivationController;
 use Illuminate\Support\Facades\Route;
 
 // === Public & Guest Applicant Routes ===
@@ -22,8 +23,14 @@ Route::middleware('guest')->group(function () {
     Route::post('/aktivasi/verifikasi', [ApplicantActivationController::class, 'verifyOtp'])->name('activation.verify');
     Route::post('/aktivasi/kirim-ulang', [ApplicantActivationController::class, 'resendOtp'])->name('activation.resend');
     Route::post('/aktivasi/kirim-ulang-password', [ApplicantActivationController::class, 'resendTemporaryPassword'])->name('activation.resend_password');
+    Route::get('/aktivasi/password-ditampilkan', [ApplicantActivationController::class, 'showPasswordDisplay'])->name('activation.password_display');
+    Route::post('/aktivasi/password-ditampilkan', [ApplicantActivationController::class, 'acknowledgePassword'])->name('activation.password_acknowledge');
     Route::get('/aktivasi/buat-password', [ApplicantActivationController::class, 'showPasswordForm'])->name('activation.password.form');
     Route::post('/aktivasi/buat-password', [ApplicantActivationController::class, 'savePassword'])->name('activation.password.store');
+    Route::get('/aktivasi-ptsp', [PtspActivationController::class, 'show'])
+        ->name('ptsp.activation.form');
+    Route::post('/aktivasi-ptsp', [PtspActivationController::class, 'store'])
+        ->name('ptsp.activation.redeem');
 
     // Masuk / Login Calon Siswa (NIK + Password)
     Route::get('/login', [ApplicantLoginController::class, 'create'])->name('login');

@@ -30,3 +30,7 @@ Thumbs.db
 /.worktrees
 /.worktrees${wt}
 /test-results
+
+# PPDBM Test Lab artifacts (local only, not for Git)
+%LOCALAPPDATA%/PPDBM-TestLab/
+test-lab-reports/

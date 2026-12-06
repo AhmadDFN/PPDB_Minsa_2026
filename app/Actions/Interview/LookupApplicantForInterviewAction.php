@@ -111,6 +111,14 @@ class LookupApplicantForInterviewAction
             ]);
         }
 
+        // 4b. Document mismatch hold: all required documents must be APPROVED.
+        // A revised document returns to PENDING and must be re-approved before interview.
+        if (! $registration->hasAllRequiredDocumentsApproved()) {
+            throw ValidationException::withMessages([
+                'identifier' => 'Terdapat dokumen wajib yang belum berstatus APPROVED (pending/revisi/ditolak). Wawancara ditunda hingga dokumen diperbaiki dan diverifikasi ulang oleh panitia.',
+            ]);
+        }
+
         $studentName = $registration->applicant?->full_name ?? 'Calon siswa';
 
         // 5. Check if this stage has already been completed and locked

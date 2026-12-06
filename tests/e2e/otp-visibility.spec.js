@@ -5,6 +5,7 @@ test('form OTP terlihat setelah pendaftaran awal pada desktop dan mobile', async
   await page.locator('[name="nik"]').fill('3573010101199090');
   await page.locator('[name="full_name"]').fill('Pendaftar Uji Tampilan OTP');
   await page.locator('[name="phone"]').fill('081234567890');
+  await page.locator('[name="whatsapp_consent"]').check();
   await page.locator('[name="consent"]').check();
   await page.getByRole('button', { name: 'Daftar & Kirim Kode OTP' }).click();
 

@@ -27,6 +27,7 @@ class ApplicantRegisterRequest extends FormRequest
             'full_name' => ['required', 'string', 'min:2', 'max:255'],
             'phone' => ['required', 'string', 'regex:/^(\+62|62|0)8[0-9]{8,12}$/'],
             'consent' => ['required', 'accepted'],
+            'whatsapp_consent' => ['required', 'accepted'],
         ];
     }
 
@@ -47,6 +48,8 @@ class ApplicantRegisterRequest extends FormRequest
             'phone.regex' => 'Format nomor WhatsApp / telepon tidak valid (contoh: 081234567890).',
             'consent.required' => 'Anda wajib menyetujui pernyataan kebenaran data dan ketentuan pendaftaran.',
             'consent.accepted' => 'Anda wajib menyetujui pernyataan kebenaran data dan ketentuan pendaftaran.',
+            'whatsapp_consent.required' => 'Anda wajib menyetujui pengiriman komunikasi pendaftaran melalui WhatsApp.',
+            'whatsapp_consent.accepted' => 'Anda wajib menyetujui pengiriman komunikasi pendaftaran melalui WhatsApp.',
         ];
     }
 }

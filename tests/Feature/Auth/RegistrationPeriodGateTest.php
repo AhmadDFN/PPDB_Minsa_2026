@@ -40,6 +40,7 @@ class RegistrationPeriodGateTest extends TestCase
             'birth_date' => '2019-03-20',
             'phone' => '081234567890',
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ]);
 
         $response->assertSessionHasErrors(['nik']);
@@ -65,6 +66,7 @@ class RegistrationPeriodGateTest extends TestCase
             'birth_date' => '2019-03-20',
             'phone' => '081234567890',
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ]);
 
         $response->assertSessionHasErrors(['nik']);
@@ -103,6 +105,7 @@ class RegistrationPeriodGateTest extends TestCase
             'birth_date' => '2019-03-20',
             'phone' => '081234567890',
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ];
     }
 }

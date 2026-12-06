@@ -125,12 +125,95 @@ class NikManager
     }
 
     /**
+     * Generate an initial password using AUTH-03 format.
+     *
+     * Format: xxxxpwd[ddmmyyyy]xxxx (19 chars total)
+     * - 4 random letters (A-Z, a-z) using random_int()
+     * - Literal "pwd"
+     * - Birth date: ddmmYYYY
+     * - 4 random letters (A-Z, a-z)
+     *
+     * Birth date priority:
+     * 1. Canonical birth_date from registration data (if provided)
+     * 2. Birth date encoded in NIK
+     * 3. Throws RuntimeException if neither is valid (no silent fallback)
+     *
+     * @param  string  $nik  Normalized 16-digit NIK
+     * @param  ?string  $birthDate  Canonical birth date (Y-m-d format from applicant record)
+     *
+     * @throws RuntimeException If no valid birth date can be determined
+     */
+    public static function generateInitialPassword(string $nik, ?string $birthDate = null): string
+    {
+        $birthDatePart = self::resolveBirthDatePart($nik, $birthDate);
+
+        $charset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+        $charsetLen = strlen($charset);
+
+        $prefix = '';
+        for ($i = 0; $i < 4; $i++) {
+            $prefix .= $charset[random_int(0, $charsetLen - 1)];
+        }
+
+        $suffix = '';
+        for ($i = 0; $i < 4; $i++) {
+            $suffix .= $charset[random_int(0, $charsetLen - 1)];
+        }
+
+        return $prefix.'pwd'.$birthDatePart.$suffix;
+    }
+
+    /**
+     * Resolve birth date to ddmmYYYY string for password generation.
+     *
+     * Priority: canonical birth_date > NIK-parsed date.
+     * Throws if neither source yields a valid date.
+     *
+     * @throws RuntimeException If no valid birth date found
+     */
+    private static function resolveBirthDatePart(string $nik, ?string $birthDate): string
+    {
+        // Priority 1: Canonical birth_date from registration data
+        if ($birthDate !== null) {
+            try {
+                $date = new \DateTime($birthDate);
+                $day = $date->format('d');
+                $month = $date->format('m');
+                $year = $date->format('Y');
+
+                return $day.$month.$year;
+            } catch (\Throwable) {
+                // Invalid date string — fall through to NIK parsing
+            }
+        }
+
+        // Priority 2: Birth date encoded in NIK
+        $birth = self::extractBirthDateFromNik($nik);
+
+        if ($birth !== null) {
+            $day = str_pad((string) $birth['day'], 2, '0', STR_PAD_LEFT);
+            $month = str_pad((string) $birth['month'], 2, '0', STR_PAD_LEFT);
+            $year = (string) $birth['year'];
+
+            return $day.$month.$year;
+        }
+
+        // No valid birth date from any source — do NOT silently use a default
+        throw new RuntimeException(
+            'Tidak dapat menentukan tanggal lahir yang valid untuk pembuatan kata sandi. '
+            .'Data tanggal lahir calon siswa tidak tersedia dan NIK tidak mengkodekan tanggal yang valid.'
+        );
+    }
+
+    /**
      * Generate a deterministic password from a NIK's embedded birth date.
      *
      * Format: "password{dd}{monthNameIndonesian}{yyyy}"
      * Example: password20Maret2019
      *
      * Falls back to a random secure password if NIK does not encode a valid date.
+     *
+     * @deprecated Use generateInitialPassword() instead (AUTH-03 format).
      */
     public static function generatePasswordFromNik(string $nik): string
     {

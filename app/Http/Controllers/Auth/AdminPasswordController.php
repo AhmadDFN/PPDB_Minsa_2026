@@ -40,7 +40,7 @@ class AdminPasswordController
             }
             $before = ['account_status' => $user->account_status?->value, 'must_change_password' => $user->must_change_password];
             DB::transaction(function () use ($user, $password, $before): void {
-                $user->forceFill(['password' => $password, 'remember_token' => Str::random(60), 'must_change_password' => false, 'password_changed_at' => now(), 'account_status' => $user->account_status === AccountStatus::PENDING_ACTIVATION ? AccountStatus::ACTIVE : $user->account_status])->save();
+                $user->forceFill(['password' => $password, 'remember_token' => Str::random(60), 'must_change_password' => false, 'password_is_initial' => false, 'password_changed_at' => now(), 'account_status' => $user->account_status === AccountStatus::PENDING_ACTIVATION ? AccountStatus::ACTIVE : $user->account_status])->save();
                 DB::table('sessions')->where('user_id', $user->id)->delete();
                 $this->audit->record('admin_user', $user->id, 'password_reset_completed', $user, $before, ['account_status' => $user->fresh()->account_status?->value, 'must_change_password' => false]);
             });

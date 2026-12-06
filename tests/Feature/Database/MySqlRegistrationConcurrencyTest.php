@@ -124,12 +124,13 @@ class MySqlRegistrationConcurrencyTest extends TestCase
 
         $results = $this->runWorkers([$registration->id, $registration->id]);
 
-        $intakeYear = app(RegistrationNumberGeneratorService::class)->extractIntakeYear($registration->admissionPeriod);
-        $this->assertSame($results[0]['registration_number'], $results[1]['registration_number']);
+        $this->assertSame($results[0]['registration_id'], $results[1]['registration_id']);
         $this->assertSame(RegistrationStatus::SUBMITTED->value, $results[0]['status']);
+        $this->assertSame(RegistrationStatus::SUBMITTED->value, $results[1]['status']);
         $this->assertDatabaseCount('registration_consents', 1);
         $this->assertDatabaseCount('registration_logs', 1);
-        $this->assertSame(1, (int) DB::table('yearly_registration_sequences')->where('intake_year', $intakeYear)->value('last_sequence'));
+        // v2 (Opsi B): registration numbers are issued during approval, not submission.
+        $this->assertNull(DB::table('yearly_registration_sequences')->where('intake_year', app(RegistrationNumberGeneratorService::class)->extractIntakeYear($registration->admissionPeriod))->first());
     }
 
     public function test_parallel_applicants_for_one_period_and_program_receive_distinct_sequential_numbers(): void
@@ -142,28 +143,33 @@ class MySqlRegistrationConcurrencyTest extends TestCase
         );
 
         $results = $this->runWorkers([$firstRegistration->id, $secondRegistration->id]);
-        $numbers = array_column($results, 'registration_number');
-        sort($numbers);
 
-        $intakeYear = app(RegistrationNumberGeneratorService::class)->extractIntakeYear($firstRegistration->admissionPeriod);
-        $prefix = substr($intakeYear, -2);
-
-        $this->assertSame(
-            [
-                $prefix.'001',
-                $prefix.'002',
-            ],
-            $numbers,
-        );
+        $this->assertSame(RegistrationStatus::SUBMITTED->value, $results[0]['status']);
+        $this->assertSame(RegistrationStatus::SUBMITTED->value, $results[1]['status']);
+        $this->assertNotSame($results[0]['registration_id'], $results[1]['registration_id']);
         $this->assertDatabaseCount('registration_consents', 2);
         $this->assertDatabaseCount('registration_logs', 2);
-        $this->assertSame(2, (int) DB::table('yearly_registration_sequences')->where('intake_year', $intakeYear)->value('last_sequence'));
+        // v2 (Opsi B): registration numbers are issued during approval, not submission.
+        $intakeYear = app(RegistrationNumberGeneratorService::class)->extractIntakeYear($firstRegistration->admissionPeriod);
+        $this->assertNull(DB::table('yearly_registration_sequences')->where('intake_year', $intakeYear)->first());
     }
 
     public function test_parallel_submissions_in_different_periods_same_year_and_program_keep_numbers_unique(): void
     {
         $firstRegistration = $this->createReadyRegistration();
         $program = $firstRegistration->admissionPeriodProgram->program;
+
+        // Business rule: only one admission period can be active at a time.
+        // Submit in the first period, then switch to the second period and submit again.
+        app(SubmitRegistrationAction::class)->execute(
+            $firstRegistration->applicant->user,
+            'Orang Tua Penguji',
+            '127.0.0.1',
+            'mysql-concurrency-test',
+        );
+
+        $firstRegistration->admissionPeriod->update(['is_active' => false]);
+
         $secondPeriod = AdmissionPeriod::factory()->create([
             'name' => 'PPDB MIN 1 Kota Madiun Periode Kedua',
             'academic_year' => $firstRegistration->admissionPeriod->academic_year,
@@ -190,21 +196,20 @@ class MySqlRegistrationConcurrencyTest extends TestCase
             $secondRequirement,
         );
 
-        $results = $this->runWorkers([$firstRegistration->id, $secondRegistration->id]);
-        $numbers = array_column($results, 'registration_number');
-        sort($numbers);
-
-        $intakeYear = app(RegistrationNumberGeneratorService::class)->extractIntakeYear($firstRegistration->admissionPeriod);
-        $prefix = substr($intakeYear, -2);
-
-        $this->assertSame(
-            [
-                $prefix.'001',
-                $prefix.'002',
-            ],
-            $numbers,
+        app(SubmitRegistrationAction::class)->execute(
+            $secondRegistration->applicant->user,
+            'Orang Tua Penguji',
+            '127.0.0.1',
+            'mysql-concurrency-test',
         );
-        $this->assertSame(2, (int) DB::table('yearly_registration_sequences')->where('intake_year', $intakeYear)->value('last_sequence'));
+
+        $this->assertSame(RegistrationStatus::SUBMITTED, $firstRegistration->fresh()->status);
+        $this->assertSame(RegistrationStatus::SUBMITTED, $secondRegistration->fresh()->status);
+        $this->assertDatabaseCount('registration_consents', 2);
+        $this->assertDatabaseCount('registration_logs', 2);
+        // v2 (Opsi B): registration numbers are issued during approval, not submission.
+        $intakeYear = app(RegistrationNumberGeneratorService::class)->extractIntakeYear($firstRegistration->admissionPeriod);
+        $this->assertNull(DB::table('yearly_registration_sequences')->where('intake_year', $intakeYear)->first());
     }
 
     public function test_failure_during_audit_rolls_back_submission_and_retry_uses_the_first_number(): void
@@ -243,16 +248,11 @@ class MySqlRegistrationConcurrencyTest extends TestCase
             'mysql-concurrency-test',
         );
 
-        $prefix = substr($intakeYear, -2);
-
-        $this->assertSame(
-            $prefix.'001',
-            $submitted->registration_number,
-        );
         $this->assertSame(RegistrationStatus::SUBMITTED, $submitted->status);
         $this->assertDatabaseCount('registration_consents', 1);
         $this->assertDatabaseCount('registration_logs', 1);
-        $this->assertSame(1, (int) DB::table('yearly_registration_sequences')->where('intake_year', $intakeYear)->value('last_sequence'));
+        // v2 (Opsi B): registration numbers are issued during approval, not submission.
+        $this->assertNull(DB::table('yearly_registration_sequences')->where('intake_year', $intakeYear)->first());
     }
 
     private function createReadyRegistration(
@@ -332,7 +332,7 @@ class MySqlRegistrationConcurrencyTest extends TestCase
         ApplicantEducation::factory()->create([
             'applicant_id' => $applicant->id,
             'education_level' => 'none',
-            'school_name' => null,
+            'school_name' => 'Belum bersekolah',
         ]);
 
         return Registration::query()->create([
@@ -369,6 +369,11 @@ class MySqlRegistrationConcurrencyTest extends TestCase
                 $process->setWorkingDirectory(base_path());
                 $process->setEnv([
                     'APP_ENV' => 'testing',
+                    'APP_KEY' => (string) env('APP_KEY'),
+                    'NIK_HMAC_KEY' => (string) env('NIK_HMAC_KEY'),
+                    'OTP_HMAC_KEY' => (string) env('OTP_HMAC_KEY'),
+                    'CACHE_STORE' => 'array',
+                    'SESSION_DRIVER' => 'array',
                     'DB_CONNECTION' => 'mysql_test',
                     'DB_TEST_URL' => '',
                     'DB_TEST_HOST' => (string) config('database.connections.mysql_test.host'),

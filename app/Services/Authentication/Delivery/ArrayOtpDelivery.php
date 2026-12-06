@@ -134,5 +134,6 @@ class ArrayOtpDelivery implements OtpDeliveryInterface
     {
         self::$dispatched = [];
         self::$dispatchedPasswords = [];
+        self::$failNext = false;
     }
 }

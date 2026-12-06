@@ -113,6 +113,7 @@ class OtpQueuePolicyTest extends TestCase
             'birth_date' => '2019-03-20',
             'phone' => '081234567894',
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ]);
 
         $response->assertRedirect(route('activation.form'));
@@ -120,6 +121,29 @@ class OtpQueuePolicyTest extends TestCase
 
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('user_otp_tokens', 0);
+    }
+
+    /**
+     * Regression: ArrayOtpDelivery::clear() must reset the $failNext static flag.
+     * If clear() does not reset $failNext, a previous test that armed failNext()
+     * without consuming it pollutes every subsequent test — send() returns false,
+     * causing "Kode OTP belum dapat dikirim" failures in unrelated tests.
+     */
+    public function test_clear_resets_fail_next_so_subsequent_send_succeeds(): void
+    {
+        $user = User::factory()->create([
+            'account_status' => 'pending_activation',
+            'phone' => '081234567896',
+        ]);
+
+        ArrayOtpDelivery::failNext();
+        ArrayOtpDelivery::clear();
+
+        $service = new OtpService(new OtpDeliveryService(new ArrayOtpDelivery));
+        $result = $service->generateAndSend($user, OtpPurpose::ACTIVATION);
+
+        $this->assertNotNull($result['token']);
+        $this->assertNotNull(ArrayOtpDelivery::latestOtpFor('081234567896'));
     }
 
     /**

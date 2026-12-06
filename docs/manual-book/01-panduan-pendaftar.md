@@ -25,10 +25,11 @@ Buka beranda dan baca bagian **Unggulan & Reguler**. Periksa kegiatan khas masin
 
 ## 2. Daftarkan akun dan verifikasi nomor wali
 
-1. Buka **Daftar**. Masukkan NIK anak sebanyak 16 digit dan nama lengkap persis seperti di akta. Masukkan nomor WhatsApp wali yang aktif.
-2. Baca pernyataan, centang persetujuan dan tekan **Daftar & Kirim Kode OTP**.
+1. Buka **Daftar**. Masukkan NIK anak sebanyak 16 digit, nama lengkap persis seperti di akta, dan nomor telepon wali. Untuk pendaftaran mandiri, nomor WhatsApp dan persetujuan kanal WhatsApp diperlukan agar OTP dapat dikirim; bila wali tidak menggunakan WhatsApp, minta bantuan aktivasi melalui PTSP.
+2. Baca pernyataan, setujui penggunaan data, setujui komunikasi WhatsApp, lalu tekan **Daftar & Kirim Kode OTP**.
 3. Masukkan enam digit OTP pada halaman aktivasi. Kode berlaku lima menit dengan batas lima percobaan salah. Gunakan kode terbaru jika meminta pengiriman ulang.
-4. Setelah verifikasi berhasil, sistem mengirim kata sandi sementara melalui pesan terpisah. Masuk dengan NIK anak dan kata sandi tersebut, lalu ikuti permintaan mengganti kata sandi pada login pertama. Simpan kata sandi baru secara pribadi.
+4. Setelah verifikasi berhasil, kata sandi awal dibuat dan ditampilkan satu kali, serta dikirim melalui WhatsApp. Catat secara pribadi. Masuk dengan NIK anak dan kata sandi itu; penggantian pertama tidak wajib. Dashboard mengingatkan wali selama kata sandi awal masih digunakan.
+5. Jika kata sandi hilang, gunakan **Lupa Kata Sandi** untuk verifikasi OTP dan membuat kata sandi baru sendiri. Jangan gunakan tautan lama kirim ulang kata sandi. Jika tidak memiliki akses WhatsApp/nomor terdaftar, hubungi PTSP untuk verifikasi identitas.
 
 ![Formulir pendaftaran akun anak](./assets/01-user/03-daftar.png)
 

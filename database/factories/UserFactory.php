@@ -23,7 +23,14 @@ class UserFactory extends Factory
 
     public function definition(): array
     {
-        $nik = '3573'.str_pad((string) fake()->unique()->numberBetween(100000000000, 999999999999), 12, '0', STR_PAD_LEFT);
+        // Generate NIK with valid birth date encoding
+        // NIK structure: city(4) + district(2) + DD(2) + MM(2) + YY(2) + serial(4) = 16 digits
+        $district = str_pad((string) fake()->numberBetween(1, 99), 2, '0', STR_PAD_LEFT);
+        $day = str_pad((string) fake()->numberBetween(1, 28), 2, '0', STR_PAD_LEFT);
+        $month = str_pad((string) fake()->numberBetween(1, 12), 2, '0', STR_PAD_LEFT);
+        $year2 = fake()->randomElement(['19', '20']);
+        $seq = str_pad((string) fake()->unique()->numberBetween(1, 9999), 4, '0', STR_PAD_LEFT);
+        $nik = '3573'.$district.$day.$month.$year2.$seq;
 
         return [
             'name' => fake()->name(),
@@ -36,6 +43,7 @@ class UserFactory extends Factory
             'email_verified_at' => null,
             'phone_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password123'),
+            'password_is_initial' => false,
             'remember_token' => Str::random(10),
         ];
     }

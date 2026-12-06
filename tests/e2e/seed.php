@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\AccountStatus;
 use App\Enums\AccountType;
 use App\Enums\RegistrationStatus;
+use App\Models\Applicant;
 use App\Models\DocumentRequirement;
 use App\Models\Registration;
 use App\Models\RegistrationDocument;
@@ -89,6 +90,18 @@ foreach (['admin_ppdb', 'superadmin'] as $role) {
     $staff[$role] = $email;
 }
 
+// Pending applicant for PTSP activation E2E
+$pendingUser = User::factory()->pendingActivation()->create([
+    'name' => 'E2E Pending Wali',
+    'phone' => '081234560003',
+    'password' => $password,
+    'must_change_password' => false,
+]);
+$pendingApplicant = Applicant::factory()->create([
+    'user_id' => $pendingUser->id,
+    'birth_date' => '2019-03-15',
+]);
+
 file_put_contents($fixturePath, json_encode([
     'applicant_nik' => $applicant->getDecryptedNik(),
     'applicant_name' => $applicant->name,
@@ -98,6 +111,8 @@ file_put_contents($fixturePath, json_encode([
     'admin_email' => $staff['admin_ppdb'],
     'superadmin_email' => $staff['superadmin'],
     'password' => $password,
+    'pending_applicant_id' => $pendingApplicant->id,
+    'pending_applicant_nik' => $pendingUser->getDecryptedNik(),
 ], JSON_THROW_ON_ERROR), LOCK_EX);
 
 echo "Fixture E2E pada SQLite testing siap.\n";

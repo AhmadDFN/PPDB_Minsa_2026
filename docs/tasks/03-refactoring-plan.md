@@ -17,9 +17,10 @@
 - Status registrasi hanya `DRAFT`/`SUBMITTED`; tidak ada seleksi, ranking, atau kuota pendaftaran.
 - NIK terenkripsi dan lookup HMAC, OTP 6 digit berlaku 5 menit maksimal 5 salah; tidak ada rahasia plaintext pada log/job.
 - Batch hanya dikelola superadmin; admin PPDB dan superadmin boleh mengirim jadwal setelah review. Rentang nomor menentukan kuota batch.
-- Pendaftar tanpa izin WA dihubungi telepon dan hasilnya dicatat; penggantian nomor hanya setelah verifikasi PTSP.
+- Untuk OTP pendaftaran mandiri, AUTH-01 menetapkan WhatsApp wajib dan AUTH-16 PTSP untuk wali tanpa WhatsApp. Komunikasi tujuan lain serta penggantian nomor mengikuti AUTH v2.
 - Migrasi additive; tidak ada `migrate:fresh` pada staging/produksi, push/deploy/ubah rahasia memerlukan izin tertulis terpisah.
-- **Gerbang saat ini:** perubahan consent WA/PTSP masih lokal, belum diverifikasi penuh, dan perlu dibahas serta ditinjau keamanan sebelum dipakai. Tidak ada migrasi atau deployment. Pengguna akan menindaklanjuti tinjauan besok; checklist fase berikutnya menunggu arahan setelah itu.
+- **Gerbang saat ini:** AUTH v2 disetujui sebagai kebijakan produk; status implementasi berada di `docs/PROJECT_STATUS.md`. Perubahan lokal tetap harus diuji dan ditinjau; MariaDB/load/accessibility menunggu proposal dan persetujuan instalasi. Tidak ada migrasi, commit, push, atau deployment tanpa izin terpisah.
+- **Superseded untuk kebijakan AUTH:** checklist historis yang mewajibkan pergantian kata sandi login pertama dan cabang consent WhatsApp opsional tidak berlaku; lihat AUTH v2 dan keputusan Owner. Pertahankan langkah-langkah itu hanya sebagai catatan historis.
 
 ## Review Focus
 
@@ -33,8 +34,10 @@
 
 ## Fase A — Audit ulang menyeluruh (sebelum perbaikan)
 
+> **Kebijakan AUTH lama:** langkah yang masih menyebut password berbasis tanggal lahir NIK sebagai aturan aktif, ganti password wajib, consent WA opsional, atau meminta Owner memilih ulang AUTH-04/10/15 adalah SUPERSEDED oleh spec AUTH v2. Checklist implementasi hanya berlaku jika tidak bertentangan; status implementasi hanya di `PROJECT_STATUS.md`.
+
 - [ ] Tetapkan baseline git, branch, migration status, versi dependensi, config tanpa membocorkan rahasia; inventaris modul/route/model/migration/tes dan bandingkan dengan PRD ini.
-- [ ] Audit setiap alur pendaftar: registrasi, NIK/sibling, OTP aktivasi dan pemulihan, password awal dari tanggal lahir NIK dan ganti opsional, bagian formulir yang benar-benar ada, upload/revisi, submit, PDF/QR tanpa nomor dan versi bernomor, reopen, status jadwal.
+- [ ] Audit setiap alur pendaftar: registrasi, NIK/sibling, OTP aktivasi dan pemulihan, password awal satu kali saat aktivasi pertama dan ganti opsional menurut AUTH v2, bagian formulir yang benar-benar ada, upload/revisi, submit, PDF/QR tanpa nomor dan versi bernomor, reopen, status jadwal.
 - [ ] Audit setiap alur panitia/superadmin: verifikasi/pengesahan, sequence, pencarian/ekspor, periode/program/berkas, akun/permission, komunikasi/template/contoh, audit viewer, batch/pemetaan/jadwal, dan indikator operasional.
 - [ ] Audit wawancara: gate role dan tahap, pemeriksaan fisik semua pendaftar sebelum sesi, hold, session locking, nilai, koreksi, rekap/ekspor, tanpa hasil seleksi.
 - [ ] Audit kualitas kode: controller tipis, reuse Action/Service, validasi Form Request, transaksi/locking, error handling, query N+1/performa 7.000 pendaftar, duplikasi generator/kontrak, dead code, penamaan, aksesibilitas dan konsistensi UI. Catat temuan dengan file/baris dan prioritas.
@@ -46,16 +49,19 @@
 
 ## Fase B — Perbaikan P0 identitas, nomor, dan integritas data
 
-- [ ] Selaraskan registrasi awal dengan consent WA terpisah; pertahankan cabang aktivasi utama yang sudah mengirim sandi sementara setelah OTP dan mewajibkan ganti. Audit jalur lama dan hapus hanya jika tak dipakai.
+> Catatan policy closure: butir AUTH lama di checklist ini ditandai `superseded` bila berlawanan dengan AUTH v2. Status implementasi tetap hanya di `docs/PROJECT_STATUS.md`; jangan menafsirkan checkbox legacy sebagai kondisi kode terkini.
+
+
+- [x] Kebijakan AUTH v2 untuk registrasi/aktivasi/password menggantikan butir lama; perubahan pertama opsional, password awal sekali tampil/kirim, password hilang via recovery OTP. Pertahankan consent data dan consent komunikasi terpisah; audit seluruh caller sebelum mengubah cabang consent.
 - [ ] Tutup penggantian nomor mandiri lewat NIK+nama; pemulihan hanya ke nomor lama. Buat alur perubahan nomor di PTSP dengan verifikasi identitas, izin panitia, audit, dan invalidasi OTP lama.
 - [ ] Hapus fallback pembuatan periode otomatis; tampilkan periode belum dibuka jika tidak ada periode aktif.
 - [ ] Cegah resend sandi sementara mengganti hash sebelum pengiriman dipastikan, dan uji cabang gagal/timeout secara terpisah.
-- [ ] Pastikan nomor telepon tetap wajib sebagai kontak meski WA ditolak; tidak ada kiriman WA ke nomor tanpa persetujuan; jalur PTSP aman dan teruji.
+- [ ] [SUPERSEDED untuk OTP pendaftaran mandiri] AUTH-01 menetapkan WhatsApp wajib; wali tanpa WhatsApp menggunakan PTSP (AUTH-16). Consent untuk tujuan lain tetap mengikuti spec. Status alur PTSP wajib dibuktikan di `PROJECT_STATUS.md`.
 - [ ] Perbaiki OTP pendaftar dan lupa sandi end-to-end; uji pesan sampai perangkat uji dengan persetujuan eksplisit per putaran pengiriman. Jangan catat OTP/sandi.
-- [x] Reproduksi dan perbaiki kartu OTP yang transparan; tes Playwright memeriksa opasitas desktop/mobile (lihat `04-laporan-e2e-playwright.md`).
+- [x] Reproduksi dan perbaiki kartu OTP yang transparan; tes Playwright memeriksa opasitas desktop/mobile (lihat arsip laporan E2E; hasil terkini hanya dari run terbaru).
 - [x] Bedakan timeout Fonnte yang tidak pasti dari penolakan pasti; pertahankan hash OTP lima menit agar kode yang tiba tetap dapat diverifikasi, dan tampilkan peringatan status tidak pasti. Tes terarah lulus.
 - [x] Uji registrasi baru, OTP asli, pesan password awal, login, dan dashboard di situs uji pada 1 Desember; lihat `../../livetest/10-AKTIVASI-OTP-LIVE-2026-12-01.md`. Ganti password pertama diputuskan opsional. Uji lokal sebelumnya menunjukkan kirim ulang tidak diterima; cabang kirim ulang dan lupa password masih perlu diuji tersendiri.
-- [ ] Audit dan mitigasi risiko password awal yang dapat ditebak dari tanggal lahir NIK dengan ganti password opsional sebelum panel resmi diluncurkan; verifikasi rate limit login dan pemulihan dengan uji nyata.
+- [ ] [SUPERSEDED] Audit risiko password awal berbasis tanggal lahir NIK. AUTH v2 menetapkan password awal sekali pada aktivasi pertama dan recovery dengan OTP baru + password pilihan wali. Tetap audit rate limit login/recovery sebagai implementasi, tanpa meminta keputusan ulang.
 - [ ] Satukan generator dan validasi `YYNNNN`; hilangkan asumsi `YYNNN`/nomor saat submit dari kode, tes, PDF, pencarian, CSV, dan teks UI. Pertahankan identitas data lama melalui rencana rekonsiliasi yang ditinjau.
 - [ ] Uji bukti dua tahap: PDF ber-QR tanpa nomor setelah submit; versi bernomor setelah pengesahan; verifikasi publik tanpa PII, riwayat versi, dan perilaku PDF lama setelah revisi.
 - [ ] Uji pengesahan atomik/idempoten lintas program, tahun, klik ganda, concurrent request, rollback; peringatan mendekati 9.999 dan tahan pengesahan saat habis tanpa menutup pendaftaran.
@@ -69,7 +75,7 @@
 - [ ] Tambah outbox transaksional, idempotency key, prioritas, limiter global per pengirim, retry terbatas, status `UNKNOWN`, pause/resume, health/alarm, dan audit tanpa body rahasia.
 - [ ] Pindahkan OTP/sandi sementara ke proses yang aman: token 5 menit baru dibuat saat slot pengiriman tersedia; kendalikan resend, percobaan salah, kapasitas dan tampilan tunggu/sibuk.
 - [ ] Pindahkan semua pengiriman relevan (termasuk pesan uji superadmin dan pemberitahuan pengesahan bila tetap diperlukan) ke jalur pembatas bersama; pisahkan `accepted` dari `delivered`; uji Fonnte offline/timeout/state tak pasti dan adapter kanal resmi.
-- [ ] Rancang dan uji fallback PTSP: syarat gangguan/penolakan WA, pemeriksaan wali, token sekali pakai singkat, sandi dipilih wali, audit; pastikan tidak menjadi jalan pintas akun orang lain.
+- [x] Rancang dan uji fallback PTSP: syarat gangguan/penolakan WA, pemeriksaan wali, token sekali pakai singkat, sandi dipilih wali, audit; pastikan tidak menjadi jalan pintas akun orang lain. **VERIFIED 4 Des 2026:** PTSP token single-use, 10-min TTL, `lockForUpdate`, hash-only. AUTH-15: auto + custom password choice. Concurrency 2/2 PASS MariaDB.
 - [ ] Superadmin mengatur batch; hitung kuota otomatis dari rentang, petakan ulang nomor yang sudah ada ketika batch dibuat/diubah, cek benturan rentang, jadwal yang belum ada dan daftar tertahan.
 - [ ] Beri admin PPDB dan superadmin izin khusus pratinjau/kirim, tanpa memberi admin PPDB hak ubah batch. Bangun snapshot/versi, tombol **Kirim Jadwal**, status per penerima, retry hanya yang gagal pasti, dan rekonsiliasi `UNKNOWN`.
 - [ ] Buat daftar telepon bagi wali yang tidak menyetujui WA; catat hasil panggilan dan tindak lanjut, tetap tampilkan jadwal di portal tanpa membuat WA.
@@ -80,10 +86,10 @@
 - [x] Kolom **Usia Siswa** (runtime) pada Data Pendaftar: usia saat ini (WIB) + usia pada `age_reference_date` periode masing-masing; default tanggal acuan 1 Juli tahun akademik dapat diubah Superadmin; tanpa perubahan skema. Tes unit/feature (AGE-01..22) dan verifikasi UI desktop/tablet/mobile lulus; lihat `PROJECT_STATUS.md`.
 - [ ] Benahi temuan audit kode P1/P2 secara terukur; rapikan pola Action/Service dan Form Request tanpa refactor besar yang tidak perlu; tambah tes hanya untuk risiko nyata dan regresi.
 - [ ] Rekonsiliasi teks/UI Blade pendaftar, panitia, superadmin, pewawancara, PDF, QR, contoh template WA, jam PTSP 07.00–15.00, nama `PPDB`, dan tidak ada klaim kelulusan. Perbaiki kontras halaman publik dan fokus/label modal, lalu uji keyboard serta pembaca layar.
-- [ ] Uji automated SQLite lalu suite MariaDB untuk migration, constraint, race condition, dan transaksi; pastikan fixture tes memakai dummy konsisten.
-- [ ] Uji browser pada desktop dan ponsel: formulir, upload, PDF/QR fisik, admin dan role boundary, daftar jadwal, pesan gagal parsial, interview, aksesibilitas, serta error UI.
+- [ ] Uji automated SQLite lalu suite MariaDB untuk migration, constraint, race condition, dan transaksi; pastikan fixture tes memakai dummy konsisten. **VERIFIED 4 Des 2026:** SQLite 497 tests (479 passed, 18 skipped by env); MariaDB Test Lab 36/36 PASS (234 assertions) including concurrency (communication 5/5, registration 4/4, auth 2/2).
+- [ ] Uji browser pada desktop dan ponsel: formulir, upload, PDF/QR fisik, admin dan role boundary, daftar jadwal, pesan gagal parsial, interview, aksesibilitas, serta error UI. **Phase 7A checkpoint:** existing Playwright 3 PASS/1 skipped on clean rerun and 107 targeted feature tests PASS/1 skipped; notification mobile view, keyboard, axe, interviewer browser journey, and full approval-to-interview cycle remain MANUAL UAT PENDING (see `PROJECT_STATUS.md` and `tasks/ACTIVE-TASK.md`).
 - [ ] Uji beban sekitar 7.000 pendaftar, lonjakan OTP dan kirim jadwal massal: latensi, backlog, fairness OTP/jadwal, kehilangan worker, timeout provider, pemulihan, dan tidak ada pesan ganda.
-- [ ] Jalankan `php artisan test`, `vendor/bin/pint --test`, `npm.cmd run build`, `composer audit`, `npm.cmd audit`, `git diff --check`; catat passed/failed/skipped/assertions yang faktual. Selesaikan advisory yang relevan sebelum menyatakan gate lulus.
+- [ ] Jalankan `php artisan test`, `vendor/bin/pint --test`, `npm.cmd run build`, `composer audit`, `npm.cmd audit`, `git diff --check`; catat passed/failed/skipped/assertions yang faktual. Selesaikan advisory yang relevan sebelum menyatakan gate lulus. **VERIFIED 4 Des 2026:** Pint PASS (348 files), Vite build PASS (`✓ built in 4.06s`), Composer audit 0 advisories, NPM audit 0 vulnerabilities, git diff --check exit 0 (CRLF warnings pre-existing).
 - [ ] Perbarui status, roadmap, manual, SOP insiden, dan hasil UAT berdasarkan bukti; hapus/arsipkan klaim lama yang salah melalui review agar satu sumber status tetap jelas.
 
 ## Fase E — Uji situs publik dummy dan persiapan panel resmi
@@ -114,9 +120,9 @@ Checklist fase di atas adalah cakupan. Setiap paket berikut memberi file awal, u
 
 **Files:** `app/Actions/Authentication/RegisterApplicantAction.php`, `app/Http/Controllers/Auth/ApplicantPasswordResetController.php`, Form Request/route PTSP baru di `app/Http/Requests/Admin` dan `routes/web.php`, audit model/migration additive bila belum ada; `tests/Feature/Auth/PendingRegistrationRecoveryTest.php`, `tests/Feature/Auth/PasswordRecoveryTest.php`.
 
-- [ ] Tulis tes: NIK+nama dengan nomor berbeda tidak mengubah nomor/OTP; nomor lama tetap dapat memulihkan; staf tanpa izin mendapat 403; panitia PTSP yang memverifikasi dapat mengubah nomor dan audit mencatatnya.
-- [ ] Jalankan kedua tes Feature; pastikan kasus nomor baru gagal sebelum perubahan.
-- [ ] Tambah alur PTSP minimal sesuai permission dan Form Request; invalidasi OTP lama di transaksi; jalankan tes terarah dan cek tidak ada NIK/OTP bocor.
+- [x] Tulis tes: NIK+nama dengan nomor berbeda tidak mengubah nomor/OTP; nomor lama tetap dapat memulihkan; staf tanpa izin mendapat 403; panitia PTSP yang memverifikasi dapat mengubah nomor dan audit mencatatnya. Token PTSP terikat akun, sekali pakai, kedaluwarsa ditolak, dan tidak bocor di database.
+- [x] Jalankan kedua tes Feature; pastikan kasus nomor baru gagal sebelum perubahan. **VERIFIED 4 Des 2026:** PTSP activation 11/11 (including AUTH-15 auto/custom), phone change 5/5, recovery 43/43, E2E 3/3 (1 skipped). Token fragment+POST implemented (AUTH-14).
+- [x] Tambah alur PTSP minimal sesuai permission dan Form Request; invalidasi OTP lama di transaksi; jalankan tes terarah dan cek tidak ada NIK/OTP bocor. **VERIFIED 4 Des 2026:** Form Request untuk kedua PTSP controller, AUTH-15 password_choice field, `lockForUpdate` single-use, `expires_at` dari record aktual, fragment+POST (AUTH-14). Independent security review: no issues found.
 
 ### Task 3 — Consent dan aktivasi tahan gangguan (P0)
 
@@ -130,7 +136,7 @@ Checklist fase di atas adalah cakupan. Setiap paket berikut memberi file awal, u
 
 **Files:** `app/Actions/Registration/GenerateRegistrationPdfAction.php`, `app/Services/Registration/RegistrationPdfVerificationService.php`, `app/Http/Controllers/RegistrationPdfVerificationController.php`, view PDF/QR terkait, migration additive bila diperlukan; `tests/Feature/Applicant/RegistrationPdfTest.php`, `tests/Feature/RegistrationPdfVerificationTest.php`.
 
-- [x] Tulis dan jalankan tes bukti pengiriman PDF tanpa nomor setelah SUBMITTED; E2E lokal User→Admin→Superadmin juga lulus pada basis `9ad8634` beserta perbaikan yang dicatat di `04-laporan-e2e-playwright.md`.
+- [x] Tulis dan jalankan tes bukti pengiriman PDF tanpa nomor setelah SUBMITTED; E2E lokal User→Admin→Superadmin juga lulus pada basis `9ad8634` beserta perbaikan yang dicatat di arsip laporan E2E; hasil terkini hanya dari run terbaru.
 - [x] Tambah tipe `SUBMISSION_RECEIPT` dan unduhan privat tanpa nomor; PDF final bernomor setelah pengesahan juga lulus E2E lokal.
 - [ ] Lengkapi dan uji verifikasi publik QR bukti pengiriman versi lama serta PDF bernomor dengan jenis/versi tepat tanpa PII; uji pemindaian QR fisik dan status versi lama setelah pengesahan.
 - [ ] Cocokkan field batch yang dipakai PDF dengan model aktual dan uji PDF berjadwal.

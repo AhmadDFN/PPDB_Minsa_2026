@@ -82,4 +82,9 @@ return [
             env('PPDB_CONSENT_STATEMENT') ?: ($isProduction ? '' : $approvedConsentStatement)
         ),
     ],
+
+    'whatsapp_consent' => [
+        'version' => 'v1.0',
+        'statement' => 'Saya menyetujui penggunaan nomor ini untuk menerima kode OTP, kata sandi sementara, dan informasi layanan PPDBM melalui WhatsApp.',
+    ],
 ];

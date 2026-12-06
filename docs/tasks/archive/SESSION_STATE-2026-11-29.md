@@ -5,7 +5,7 @@
 - Branch: main
 - Commit terakhir: `496372f` (GSAP + Lenis + modern-web-guidance)
 - Server lokal: http://localhost:8000/
-- Login test: NIK `3577022003990001` / password `Pendaftar2026!`
+- Login test: NIK [REDACTED — credential removed]
 
 ## Yang sudah dikerjakan
 1. Landing page rewrite total: dark emerald #060E0C, GSAP ScrollTrigger, Lenis smooth scroll

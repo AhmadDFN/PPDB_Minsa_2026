@@ -90,6 +90,17 @@ class InterviewerPortalController extends Controller
                 ->with('warning', 'Sesi wawancara untuk siswa ini sudah selesai dan dikunci.');
         }
 
+        // Document mismatch hold: block session access if documents changed after session started
+        $registration = $session->registration;
+        if ($registration && ! $registration->hasAllRequiredDocumentsApproved()) {
+            $session->load(['registration.applicant']);
+            $name = $registration->applicant?->full_name ?? 'Calon siswa';
+
+            return redirect()
+                ->route('interview.index')
+                ->with('error', "Wawancara untuk {$name} ditunda: terdapat dokumen wajib yang belum berstatus APPROVED. Silakan koordinasi dengan panitia verifikasi dokumen.");
+        }
+
         if ($session->status !== 'IN_PROGRESS') {
             return redirect()
                 ->route('interview.index')

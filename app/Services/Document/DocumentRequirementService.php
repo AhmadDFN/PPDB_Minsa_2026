@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Document;
 
 use App\Enums\AdmissionPeriodStatus;
+use App\Enums\DocumentVerificationStatus;
 use App\Models\AdmissionPeriod;
 use App\Models\Applicant;
 use App\Models\DocumentRequirement;
@@ -60,6 +61,67 @@ class DocumentRequirementService
         }
 
         return $requirements;
+    }
+
+    /**
+     * Effective required requirements for a registration (program-scoped + global,
+     * with the NISN exclusion applied). Single source of truth for every gate.
+     *
+     * @return Collection<int, DocumentRequirement>
+     */
+    public function requiredForRegistration(Registration $registration): Collection
+    {
+        return $this->forRegistration($registration)
+            ->where('is_required', true)
+            ->values();
+    }
+
+    /**
+     * Required requirements that have no uploaded (existing file) document.
+     *
+     * @return Collection<int, DocumentRequirement>
+     */
+    public function missingRequiredUploads(Registration $registration): Collection
+    {
+        $required = $this->requiredForRegistration($registration);
+
+        if ($required->isEmpty()) {
+            return $required;
+        }
+
+        $presentIds = $registration->documents()
+            ->whereIn('document_requirement_id', $required->modelKeys())
+            ->get()
+            ->filter(fn ($document): bool => $document->file_path !== null && $document->file_path !== '')
+            ->pluck('document_requirement_id')
+            ->all();
+
+        return $required
+            ->reject(fn (DocumentRequirement $requirement): bool => in_array($requirement->id, $presentIds, true))
+            ->values();
+    }
+
+    /**
+     * Required requirements that are not yet APPROVED for this registration.
+     *
+     * @return Collection<int, DocumentRequirement>
+     */
+    public function unapprovedRequiredForRegistration(Registration $registration): Collection
+    {
+        $required = $this->requiredForRegistration($registration);
+
+        if ($required->isEmpty()) {
+            return $required;
+        }
+
+        $approvedIds = $registration->documents()
+            ->where('verification_status', DocumentVerificationStatus::APPROVED)
+            ->pluck('document_requirement_id')
+            ->all();
+
+        return $required
+            ->reject(fn (DocumentRequirement $requirement): bool => in_array($requirement->id, $approvedIds, true))
+            ->values();
     }
 
     public function findForRegistrationOrFail(int|string $requirementId, Registration $registration): DocumentRequirement

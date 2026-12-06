@@ -61,6 +61,7 @@ class ApplicantRegistrationTest extends TestCase
             'full_name' => 'Pendaftar Uji Timeout',
             'phone' => '081234567890',
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ]);
 
         $response->assertRedirect(route('activation.form'));
@@ -79,6 +80,7 @@ class ApplicantRegistrationTest extends TestCase
             'birth_date' => '2019-05-15',
             'phone' => '081234567890',
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ];
 
         $response = $this->post(route('register.store'), $payload);
@@ -97,6 +99,7 @@ class ApplicantRegistrationTest extends TestCase
             'birth_date' => '2019-03-20',
             'phone' => '081234567890',
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ];
 
         $response = $this->post(route('register.store'), $payload);
@@ -142,6 +145,7 @@ class ApplicantRegistrationTest extends TestCase
             'birth_date' => '2019-01-10',
             'phone' => '081234567890',
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ];
 
         // First registration: success
@@ -169,6 +173,7 @@ class ApplicantRegistrationTest extends TestCase
             'birth_date' => '2019-01-10',
             'phone' => '081234567890',
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ];
 
         // First registration
@@ -197,6 +202,7 @@ class ApplicantRegistrationTest extends TestCase
             'birth_date' => '2018-05-10',
             'phone' => '081234567890',
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ];
         $this->post(route('register.store'), $sibling1)->assertRedirect(route('activation.form'));
 
@@ -209,6 +215,7 @@ class ApplicantRegistrationTest extends TestCase
             'birth_date' => '2019-09-12',
             'phone' => '081234567890', // Identical phone
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ];
         $this->post(route('register.store'), $sibling2)->assertRedirect(route('activation.form'));
 

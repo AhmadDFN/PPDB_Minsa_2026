@@ -47,8 +47,9 @@ class CommunicationConnectionService
             return false;
         }
 
+        CommunicationSetting::singleton();
+
         return DB::transaction(function () use ($channel, $actor): bool {
-            CommunicationSetting::singleton();
             $setting = CommunicationSetting::query()->whereKey(1)->lockForUpdate()->firstOrFail();
             $channel = CommunicationChannel::query()->lockForUpdate()->findOrFail($channel->id);
 
@@ -66,8 +67,9 @@ class CommunicationConnectionService
 
     public function deactivate(CommunicationChannel $channel, User $actor): void
     {
+        CommunicationSetting::singleton();
+
         DB::transaction(function () use ($channel, $actor): void {
-            CommunicationSetting::singleton();
             $setting = CommunicationSetting::query()->whereKey(1)->lockForUpdate()->firstOrFail();
             $channel = CommunicationChannel::query()->lockForUpdate()->findOrFail($channel->id);
             $channel->forceFill(['updated_by' => $actor->id])->save();

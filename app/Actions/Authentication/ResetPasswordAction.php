@@ -25,6 +25,8 @@ class ResetPasswordAction
 
         $user->update([
             'password' => Hash::make($newPassword),
+            'password_is_initial' => false,
+            'password_changed_at' => now(),
             'remember_token' => Str::random(60),
         ]);
 

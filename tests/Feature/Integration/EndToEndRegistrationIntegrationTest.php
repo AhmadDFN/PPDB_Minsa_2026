@@ -110,6 +110,7 @@ class EndToEndRegistrationIntegrationTest extends TestCase
             'birth_date' => '2020-01-15',
             'phone' => '081234567890',
             'consent' => '1',
+            'whatsapp_consent' => '1',
         ];
 
         $registerResponse = $this->post(route('register.store'), $registerPayload);
@@ -125,11 +126,12 @@ class EndToEndRegistrationIntegrationTest extends TestCase
 
         $verifyOtpResponse = $this->withSession(['activation_user_id' => $user->id])
             ->post(route('activation.verify'), ['otp' => $plainOtp]);
-        $verifyOtpResponse->assertRedirect(route('login'));
+        $verifyOtpResponse->assertRedirect(route('activation.password_display'));
 
         $user->refresh();
         $this->assertSame(AccountStatus::ACTIVE, $user->account_status);
-        $this->assertTrue($user->must_change_password);
+        $this->assertFalse($user->must_change_password);
+        $this->assertTrue($user->password_is_initial);
 
         $tempPassword = ArrayOtpDelivery::latestPasswordFor('081234567890');
         $this->assertNotNull($tempPassword);

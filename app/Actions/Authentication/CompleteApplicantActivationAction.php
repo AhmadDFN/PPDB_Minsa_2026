@@ -30,6 +30,8 @@ class CompleteApplicantActivationAction
         $user->update([
             'password' => Hash::make($password),
             'account_status' => AccountStatus::ACTIVE,
+            'password_is_initial' => false,
+            'password_changed_at' => now(),
         ]);
 
         return $user->fresh();

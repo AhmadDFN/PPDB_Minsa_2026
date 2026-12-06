@@ -46,12 +46,7 @@
                     </div>
                 </form>
                 <div class="mt-6 pt-6 border-t border-white/10 flex flex-col gap-2 text-center text-xs text-[#8892A8]">
-                    <div>Belum menerima password sementara dari WhatsApp?
-                        <form method="POST" action="{{ route('activation.resend_password') }}" class="inline">
-                            @csrf
-                            <button type="submit" class="font-semibold text-emerald-400 hover:text-emerald-300 hover:underline">Kirim ulang ke WhatsApp</button>
-                        </form>
-                    </div>
+                    <div>Lupa password awal? <a href="{{ route('password.request') }}" class="font-semibold text-emerald-400 hover:text-emerald-300 hover:underline">Pulihkan dengan OTP</a> atau hubungi PTSP untuk bantuan aktivasi.</div>
                     <div class="pt-2 border-t border-white/5 text-sm">
                         Belum memiliki akun pendaftaran?
                         <a href="{{ route('register') }}" class="font-semibold text-amber-400 hover:text-amber-300 underline underline-offset-2">Daftar Sekarang</a>

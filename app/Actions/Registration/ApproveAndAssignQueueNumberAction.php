@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Actions\Registration;
 
-use App\Enums\DocumentVerificationStatus;
-use App\Models\DocumentRequirement;
 use App\Models\InterviewBatch;
 use App\Models\Registration;
 use App\Models\RegistrationLog;
 use App\Models\User;
+use App\Services\Document\DocumentRequirementService;
 use App\Services\Registration\RegistrationNumberGeneratorService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,6 +17,7 @@ class ApproveAndAssignQueueNumberAction
 {
     public function __construct(
         private RegistrationNumberGeneratorService $numberGenerator,
+        private DocumentRequirementService $requirementService,
     ) {}
 
     /**
@@ -52,27 +52,15 @@ class ApproveAndAssignQueueNumberAction
                 ]);
             }
 
-            // 1. Validasi kelengkapan dan persetujuan seluruh dokumen persyaratan wajib
-            $requiredRequirements = DocumentRequirement::query()
-                ->where('admission_period_id', $period->id)
-                ->where('is_required', true)
-                ->where(function ($query) use ($lockedRegistration): void {
-                    $query->whereNull('program_id')
-                        ->orWhere('program_id', $lockedRegistration->admissionPeriodProgram?->program_id);
-                })
-                ->get();
+            // 1. Validasi kelengkapan dan persetujuan seluruh dokumen persyaratan wajib.
+            // Aturan efektif (termasuk pengecualian NISN dan scoping program) berasal
+            // dari DocumentRequirementService agar konsisten dengan UI dan gate lain.
+            $unapproved = $this->requirementService->unapprovedRequiredForRegistration($lockedRegistration);
 
-            $approvedDocReqIds = $lockedRegistration->documents
-                ->filter(fn ($doc): bool => $doc->verification_status === DocumentVerificationStatus::APPROVED)
-                ->pluck('document_requirement_id')
-                ->all();
-
-            foreach ($requiredRequirements as $req) {
-                if (! in_array($req->id, $approvedDocReqIds, true)) {
-                    throw ValidationException::withMessages([
-                        'documents' => "Dokumen wajib [{$req->name}] belum berstatus APPROVED. Seluruh dokumen wajib harus disetujui sebelum mengesahkan pendaftaran.",
-                    ]);
-                }
+            foreach ($unapproved as $req) {
+                throw ValidationException::withMessages([
+                    'documents' => "Dokumen wajib [{$req->name}] belum berstatus APPROVED. Seluruh dokumen wajib harus disetujui sebelum mengesahkan pendaftaran.",
+                ]);
             }
 
             // 2. Terbitkan nomor urut global (Opsi B: 270001..)

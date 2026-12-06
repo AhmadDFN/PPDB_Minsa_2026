@@ -37,6 +37,7 @@ class ApplicantPasswordChangeController extends Controller
         $user->update([
             'password' => Hash::make($request->validated('password')),
             'must_change_password' => false,
+            'password_is_initial' => false,
             'password_changed_at' => now(),
         ]);
 

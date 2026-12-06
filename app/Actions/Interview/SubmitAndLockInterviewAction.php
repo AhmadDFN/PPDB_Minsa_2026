@@ -38,6 +38,15 @@ class SubmitAndLockInterviewAction
             ]);
         }
 
+        // Document mismatch hold: re-check document status before locking scores.
+        // A session may have been started before a document was flagged for revision.
+        $registration = $session->registration;
+        if ($registration && ! $registration->hasAllRequiredDocumentsApproved()) {
+            throw ValidationException::withMessages([
+                'scores' => 'Terdapat dokumen wajib yang belum berstatus APPROVED. Penilaian tidak dapat dikunci hingga dokumen diperbaiki dan diverifikasi ulang.',
+            ]);
+        }
+
         $activeCriteria = $session->stage->criteria()
             ->where('is_active', true)
             ->get();

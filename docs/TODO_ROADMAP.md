@@ -4,4 +4,4 @@
 
 Urutan: tutup kegagalan tes landing dan risiko identitas/OTP; lengkapi PDF dua tahap, pengesahan/nomor, kunci koreksi dan pemeriksaan fisik; bangun antrean pesan, batch dan pengiriman jadwal setelah review; benahi UI/aksesibilitas; jalankan uji penuh, UAT situs dummy, rehearsal panel resmi, lalu minta keputusan rilis pemilik.
 
-Status implementasi serta hasil gate yang benar-benar dijalankan ada di [`PROJECT_STATUS.md`](PROJECT_STATUS.md). Paket consent WA/PTSP berstatus tertunda untuk dibahas dan ditinjau keamanan; perubahan lokal belum diverifikasi dan tidak boleh dianggap siap digunakan. Jangan jalankan migrasi atau deploy. Situs pribadi tetap untuk uji dummy; situs resmi terpisah.
+Status implementasi dan gate terkini hanya di [`PROJECT_STATUS.md`](PROJECT_STATUS.md) (sumber tunggal). Task dan blocker aktif: [`tasks/ACTIVE-TASK.md`](tasks/ACTIVE-TASK.md). AUTH v2 policy dan checklist: spec serta `tasks/03-refactoring-plan.md`. Instalasi MariaDB/k6/axe menunggu persetujuan Owner; versi DB production tidak terdokumentasi. Tidak ada instalasi, reset, commit/push, atau deployment tanpa izin terpisah.
