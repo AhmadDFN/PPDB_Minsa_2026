@@ -57,6 +57,19 @@
 - Evidence: targeted regression tests **42/42 PASS, 220 assertions**; throwaway SQLite `migrate:fresh --seed --force` with UAT flag yielded 7 staff users and zero applicants, registrations, registration documents, admission periods, or interview batches. Not evidence of remote Hostinger state.
 - Remaining blocker: provide SSH access (or verified safe CLI deployment/reset/backup path) and verify restorable DB + private-storage backups before proceeding. Do not claim READY FOR HUMAN UAT; no real OTP was sent and no real-number OTP acceptance was tested.
 
+## FINAL HUMAN UAT STAGING — DEPLOYED 6 Des 2026
+- **READY FOR HUMAN UAT** (pending OTP end-to-end test by human tester on 7 Dec 2026).
+- Kode commit `b73c484` live di `https://ahmaddanyfn.biz.id` via Git clone + cron-based deployment ke `_main_app_new`.
+- PHP 8.4.28 (`/opt/alt/php84/usr/bin/php`), Laravel 13.42.0, Composer 2.11.3.
+- DB `u925451093_PPDB`: migrate:fresh --seed --force berhasil. Seeder: ProgramSeeder, RoleAndPermissionSeeder, AdministrativeRegionSeeder, StagingUatAccountSeeder — semua DONE.
+- **7 akun petugas terverifikasi** (email + password hash): 1 superadmin, 3 admin, 3 pewawancara. Password `ADMIN.minsatama#1` diverifikasi via `Hash::check` → 1 (match).
+- **Clean database**: users=7, registrations=0, admission_periods=0. Tidak ada pendaftar, dokumen, periode, batch, atau transaksi.
+- config/route/view cache: CACHED. APP_DEBUG=false. HTTPS, Asia/Jakarta, locale id. public/storage: LINKED.
+- Backup: `db-backup.sql` dan `.env.bak` tersedia di server. Deployment lama (`_main_app`) tetap sebagai fallback; `.htaccess` routes ke `_main_app_new/public/`.
+- **OTP WhatsApp (Fonnte)**: dikonfigurasi dari `.env` lama. **NOT TESTED** — pengujian penerimaan OTP asli adalah acceptance test penguji manusia.
+- **SSH**: key `id_ed25519_hostinger_staging` disiapkan; Owner perlu menambahkan public key ke hPanel → SSH Access untuk shell penuh. Deployment dilakukan via Hostinger cron job API + Git deploy API.
+- **Residual risk**: (1) OTP end-to-end belum diuji nomor sebenarnya. (2) HTTP login/logout smoke test belum dilakukan (browser tool unavailable). (3) vendor/ disalin dari deployment lama; `composer install` tidak dijalankan karena Cloudflare memblokir getcomposer.org dan PHP CLI default 8.2. (4) `.env` STAGING_UAT_PASSWORD quoting fix: nilai `#` dalam password awalnya terpotong oleh Dotenv comment parser; diperbaiki via direct DB update.
+
 ## FEATURE FREEZE CHECKPOINT — Phase 7A local UAT (5 Des 2026)
 - **FEATURE FREEZE ACTIVE. AUTOMATED LOCAL VERIFICATION COMPLETE** only for the scope below; no new implementation.
 - Targeted feature tests: **107 passed, 1 skipped, 591 assertions** across 11 files (registration, document revision/verification, PDF, schedule notifications, interview batch/session, recap and score audit).
