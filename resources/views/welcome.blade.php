@@ -43,8 +43,6 @@
                     <a href="#beranda" class="hover:text-white transition-colors">Beranda</a>
                     <a href="#profil" class="hover:text-white transition-colors">Profil</a>
                     <a href="#program" class="hover:text-white transition-colors">Program</a>
-                    <a href="#digital" class="hover:text-white transition-colors">Digital</a>
-                    <a href="#quran" class="hover:text-white transition-colors">Al-Qur'an</a>
                     <a href="#alur-jadwal" class="hover:text-white transition-colors">Alur PPDBM</a>
                     <a href="#lokasi" class="hover:text-white transition-colors">Lokasi</a>
                 </nav>
@@ -84,14 +82,11 @@
                             <a href="{{ route('register') }}" class="btn btn-accent min-h-11 w-full justify-center">Daftar PPDBM</a>
                         @endauth
                     </div>
-                    <a href="#beranda" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Beranda</a>
+            <a href="#beranda" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Beranda</a>
             <a href="#profil" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Profil Madrasah</a>
             <a href="#program" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Program Kelas</a>
-            <a href="#digital" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Ekosistem Digital</a>
-            <a href="#quran" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Al-Qur'an Center</a>
             <a href="#alur-jadwal" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Alur &amp; Jadwal PPDBM</a>
             <a href="#lokasi" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Lokasi &amp; PTSP</a>
-
         </div>
     </header>
 
@@ -215,14 +210,7 @@
                     </div>
                 </div>
 
-                <div class="float-slow absolute -left-4 sm:-left-8 top-10 rounded-2xl bg-[#131829]/90 backdrop-blur border border-amber-500/25 px-4 py-3 shadow-xl" style="animation-delay:.4s">
-                    <div class="font-mono text-xl font-bold text-amber-400">78<span class="text-sm">th</span></div>
-                    <div class="text-[10px] uppercase tracking-wider text-[#8892A8]">Tahun mengabdi</div>
-                </div>
-                <div class="float-slow absolute -right-2 sm:-right-6 bottom-12 rounded-2xl bg-[#131829]/90 backdrop-blur border border-emerald-600/25 px-4 py-3 shadow-xl" style="animation-delay:1.2s">
-                    <div class="font-mono text-xl font-bold text-emerald-400">A</div>
-                    <div class="text-[10px] uppercase tracking-wider text-[#8892A8]">Akreditasi</div>
-                </div>
+
             </div>
             </div>
         </div>
@@ -367,75 +355,6 @@
                         </div>
                         <button type="button" onclick="openPortalModal('Program Reguler')" class="btn btn-primary w-full">Daftar Jalur Reguler</button>
                     </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    {{-- ===== EKOSISTEM DIGITAL ===== --}}
-    <section id="digital" class="py-12 sm:py-28">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div data-reveal class="text-center max-w-3xl mx-auto mb-14">
-                <span class="badge badge-accent mb-4">EKOSISTEM DIGITAL</span>
-                <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Transformasi Digital <span class="text-gradient">Madrasah Literat</span></h2>
-                <p class="mt-4 text-[#8892A8] text-sm sm:text-base">MIN 1 Kota Madiun telah merintis transformasi digital pendidikan sejak lama. PPDBM adalah salah satu sistem digital yang berjalan.</p>
-            </div>
-            <div data-reveal-stagger class="grid min-w-0 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-                <div class="interactive-card rounded-2xl p-6 bg-white/5 border border-emerald-600/20">
-                    <div class="w-12 h-12 rounded-xl bg-emerald-600/15 border border-emerald-600/30 flex items-center justify-center mb-4">
-                        <svg class="w-6 h-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                    </div>
-                    <h4 class="font-bold text-white text-sm mb-1">Jari Cerdik</h4>
-                    <p class="text-xs text-[#8892A8] leading-relaxed">Inovasi konten digital oleh guru &amp; siswa. Terdaftar di <strong class="text-white">WSIS Prizes 2022</strong> (ITU).</p>
-                </div>
-                <div class="interactive-card rounded-2xl p-6 bg-white/5 border border-teal-600/20">
-                    <div class="w-12 h-12 rounded-xl bg-teal-600/15 border border-teal-600/30 flex items-center justify-center mb-4">
-                        <svg class="w-6 h-6 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.015 5.422 7.5 5 5 5v13c2.5 0 5.015.422 7 1.253m0-13C13.985 5.422 16.5 5 19 5v13c-2.5 0-5.015.422-7 1.253"/></svg>
-                    </div>
-                    <h4 class="font-bold text-white text-sm mb-1">E-Learning Moodle</h4>
-                    <p class="text-xs text-[#8892A8] leading-relaxed">Platform pembelajaran daring terintegrasi untuk seluruh mata pelajaran.</p>
-                </div>
-                <div class="interactive-card rounded-2xl p-6 bg-white/5 border border-amber-500/20">
-                    <div class="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center mb-4">
-                        <svg class="w-6 h-6 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
-                    </div>
-                    <h4 class="font-bold text-white text-sm mb-1">Perpustakaan Digital</h4>
-                    <p class="text-xs text-[#8892A8] leading-relaxed">Akses koleksi buku &amp; referensi online. Madrasah literat diakui jurnal akademik.</p>
-                </div>
-                <div class="interactive-card rounded-2xl p-6 bg-white/5 border border-emerald-600/20">
-                    <div class="w-12 h-12 rounded-xl bg-emerald-600/15 border border-emerald-600/30 flex items-center justify-center mb-4">
-                        <svg class="w-6 h-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    </div>
-                    <h4 class="font-bold text-white text-sm mb-1">Raport Digital</h4>
-                    <p class="text-xs text-[#8892A8] leading-relaxed">Sistem rapor digital madrasah terintegrasi, penilaian &amp; pemantauan online.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    {{-- ===== AL-QUR'AN CENTER ===== --}}
-    <section id="quran" class="py-12 sm:py-28 border-t border-white/5 bg-white/[0.02]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div data-reveal class="text-center max-w-3xl mx-auto mb-14">
-                <span class="badge badge-secondary mb-4">AL-QUR'AN CENTER</span>
-                <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Pembinaan <span class="text-gradient">Tartil &amp; Tahfidz</span></h2>
-                <p class="mt-4 text-[#8892A8] text-sm sm:text-base">Program Al-Qur'an MIN 1 Kota Madiun menggunakan metode Ummi Foundation, dengan munaqosyah dan imtihan berkala.</p>
-            </div>
-            <div data-reveal-stagger class="grid sm:grid-cols-3 gap-5">
-                <div class="interactive-card rounded-2xl p-6 bg-white/5 border border-emerald-600/15 text-center">
-                    <div class="text-2xl font-extrabold text-emerald-400 mb-2 font-mono">Juz 1, 28, 29, 30</div>
-                    <h4 class="font-bold text-white text-sm mb-1">Munaqosyah</h4>
-                    <p class="text-xs text-[#8892A8] leading-relaxed">Ujian Tartil &amp; Tahfidz (Ghorib, Tajwid, Fashihah). 134 siswa per gelombang.</p>
-                </div>
-                <div class="interactive-card rounded-2xl p-6 bg-white/5 border border-amber-500/15 text-center">
-                    <div class="text-2xl font-extrabold text-amber-400 mb-2">Ummi</div>
-                    <h4 class="font-bold text-white text-sm mb-1">Imtihan</h4>
-                    <p class="text-xs text-[#8892A8] leading-relaxed">Tanya jawab Tartil, Fashihah, Ghorib, Tajwid &amp; hafalan, dipandu Ummi Foundation Surabaya.</p>
-                </div>
-                <div class="interactive-card rounded-2xl p-6 bg-white/5 border border-teal-600/15 text-center">
-                    <div class="text-2xl font-extrabold text-teal-400 mb-2">Khotmul</div>
-                    <h4 class="font-bold text-white text-sm mb-1">Khotmul Qur'an</h4>
-                    <p class="text-xs text-[#8892A8] leading-relaxed">Khataman bersama dari Al-Fatihah sampai An-Naas, ditutup dengan doa Khotmul Qur'an.</p>
                 </div>
             </div>
         </div>
@@ -610,8 +529,6 @@
                         <li><a href="#beranda" class="hover:text-white transition-colors">Beranda</a></li>
                         <li><a href="#profil" class="hover:text-white transition-colors">Profil</a></li>
                         <li><a href="#program" class="hover:text-white transition-colors">Program Kelas</a></li>
-                        <li><a href="#digital" class="hover:text-white transition-colors">Ekosistem Digital</a></li>
-                        <li><a href="#quran" class="hover:text-white transition-colors">Al-Qur'an Center</a></li>
                         <li><a href="#alur-jadwal" class="hover:text-white transition-colors">Alur PPDBM</a></li>
                     </ul>
                 </div>
