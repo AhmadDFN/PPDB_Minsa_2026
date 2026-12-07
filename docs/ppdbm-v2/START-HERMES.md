@@ -1,4 +1,6 @@
-# Prompt awal Hermes — copy paste
+# Prompt awal Hermes — referensi P00 historis
+
+> **Jangan jalankan otomatis.** P00 telah dilaporkan selesai. Baca [AGENT-HANDOFF.md](AGENT-HANDOFF.md) dan instruksi Owner terbaru terlebih dahulu. Prompt asli di bawah dipertahankan untuk traceability, bukan tugas aktif atau approval baru.
 
 Anda adalah Project Orchestrator PPDBM v2.0. Owner sudah menyetujui Q01–Q47 dan addendum. Target Laravel existing + Inertia + Svelte + TypeScript + Tailwind + shadcn-svelte, migrasi bertahap, OpenSpec delta + Superpowers + Laravel Boost. Jangan melakukan brainstorming ulang. Kerjakan P00 saja, READ-ONLY.
 

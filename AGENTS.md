@@ -1,7 +1,9 @@
 # AI Rules — PPDBM
 
 ## Read order and scope
-- Read this file, then **only** `docs/00-INDEX.md`; open the smallest relevant source afterward. Never batch-read `docs/`.
+- Read this file, then `docs/00-INDEX.md`; open the smallest relevant source afterward. Never batch-read all of `docs/`.
+- For PPDBM v2 work, **read `docs/ppdbm-v2/AGENT-HANDOFF.md` and `docs/ppdbm-v2/README.md` before planning or coding**. Follow their links to active Q/AC, OPEN-ITEMS, roadmap and data contracts; full v2 onboarding may read all 12 design files. This is an explicit exception to the narrow-read rule for active v2 documents only; archive and sensitive-data restrictions still apply.
+- Do not run historical P00 prompts or legacy active-task snapshots automatically. Follow latest Owner scope; ChatGPT handles feasible work directly, delegate only when necessary. Approval gates remain unchanged.
 - **Never read, search, summarize, or cite `docs/tasks/archive/`.**
 - Keep five core docs ≤150 lines; this file <80 lines. Work only within explicitly approved scope; stop when that scope is complete.
 - `docs/PROJECT_STATUS.md` is the single source of implementation status/evidence. Specs and plans describe policy/intent, not proof.

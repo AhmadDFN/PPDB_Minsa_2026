@@ -10,6 +10,12 @@
 | [`03-DOMAIN-RULES.md`](03-DOMAIN-RULES.md) | Registration, document, number, PTSP, auth and interview policy map. | Approved policy summary; detailed sources linked inside. |
 | [`tasks/ACTIVE-TASK.md`](tasks/ACTIVE-TASK.md) | Only the active work item, blockers, and next verification. | Current work pointer, not proof of completion. |
 
+## PPDBM v2.0 (active planning)
+| File | Purpose | Boundary |
+| --- | --- | --- |
+| [`ppdbm-v2/AGENT-HANDOFF.md`](ppdbm-v2/AGENT-HANDOFF.md) | **Required reading for v2 agents**: coordination, scope, source corrections, next action. | Not permission to code or proof of runtime PASS. |
+| [`ppdbm-v2/README.md`](ppdbm-v2/README.md) | Index to all 12 v2 design files. | Read relevant specs/registries; full onboarding permitted. |
+
 ## Detailed active references
 | File | One-line purpose | Boundary |
 | --- | --- | --- |
