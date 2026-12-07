@@ -8,7 +8,8 @@ Tanggal: 7 Desember 2026 · Paket baseline rancangan. Pembaruan navigasi 8 Desem
 4. Ikuti arahan Owner terbaru: ChatGPT mengerjakan pekerjaan yang feasible langsung; Hermes/Codex hanya bila perlu. Tidak ada instalasi, coding, push lain, merge atau deploy tanpa approval.
 
 ## Isi
-- `AGENT-HANDOFF.md`: wajib baca untuk agen v2; panduan koordinasi dan evidence koreksi awal.
+- `AGENT-HANDOFF.md`: wajib baca untuk agen v2; prioritas kebijakan v2 atas v1, panduan koordinasi dan evidence koreksi awal.
+- [`changes/P01-PLAN.md`](changes/P01-PLAN.md): rencana POC alamat, kontrak reuse, security dan acceptance; menunggu approval eksekusi.
 - `MASTER-DESIGN.md`: arsitektur dan batas sistem.
 - `DECISION-REGISTER.md`: Q01–Q47 + addendum dan acceptance minimum.
 - `data/form-fields.json`: 99 field sumber (termasuk nomor HP siswa yang didepresiasi) dan field tambahan desain; nama bersifat kontrak kebutuhan, bukan nama kolom DB final.

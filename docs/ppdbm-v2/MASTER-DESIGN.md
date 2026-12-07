@@ -2,6 +2,7 @@
 Status: keputusan produk terkonsolidasi; implementasi UNVERIFIED. 7 Desember 2026.
 
 ## Tujuan dan batas
+Keputusan Owner 8 Desember 2026: PPDBM v2.0 adalah kebutuhan produk terbaru, berasal dari temuan bug v1 dan pembahasan setelah rapat publik dengan pelaku PTSP. Bila v1 dan v2 berbeda, prioritaskan v2, kecuali ada risiko material keamanan, privasi, integritas data, atau operasional yang membutuhkan keputusan Owner. Reuse bagian v1 yang sesuai; refactor seperlunya; implementasi baru hanya jika terbukti perlu. Jangan meminta ulang keputusan settled atau menganggap semua gap v2 sebagai bug v1. Lihat AGENT-HANDOFF.md dan OPEN-ITEMS.md; O01 tetap digate untuk risiko keamanan.
 Aplikasi pendaftaran MIN 1 Kota Madiun: registrasi, aktivasi, biodata, persyaratan, verifikasi, nomor resmi, jadwal, wawancara, PDF, Excel, monitoring. Tidak membuat ranking/seleksi akhir, keputusan penerimaan, pengumuman kelulusan, atau daftar ulang. UI ramah wali murid dan mobile-first. Semua label branding mengikuti konfigurasi, riwayat tahun ajaran dipertahankan.
 
 ## Arsitektur Q47

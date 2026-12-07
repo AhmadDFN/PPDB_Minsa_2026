@@ -22,7 +22,8 @@
 - Keep FK/unique integrity. Migrations additive/backward-compatible; never run destructive migration/reset on existing/staging/production DB. AUTH-17 reset needs separate approval.
 
 ## Product/UI boundaries
-- AUTH v2 spec is authority for AUTH-01–19; do not reinstate superseded password-first-change or optional-WA-OTP rules. Preserve unresolved decisions as open.
+- PPDBM v2.0 is the latest product policy (Owner, 8 Dec 2026). Prefer v2 over v1 unless material security/privacy/data-integrity/operational risk requires Owner resolution. Reuse existing behavior that conforms; do not re-brainstorm settled decisions. See AGENT-HANDOFF.
+- AUTH v2 existing governs unchanged behavior; O01/Q01/Q02 require security closure before auth changes. Do not reinstate mandatory first-password change or optional self-registration OTP. Preserve unresolved decisions as open.
 - Preserve the landing FAQ verbatim unless explicitly requested. Keep landing, applicant, admin, superadmin layouts separate; do not remove legacy code until PTSP/valid paths are audited.
 
 ## Approvals and delivery
