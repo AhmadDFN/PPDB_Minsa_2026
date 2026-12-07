@@ -1,0 +1,168 @@
+{
+  "status": "DESIGN",
+  "format": "xlsx",
+  "seed_templates": [
+    {
+      "name": "Biodata Lengkap Pendaftar",
+      "groups": [
+        "all authorized form fields"
+      ],
+      "roles": [
+        "superadmin",
+        "admin"
+      ]
+    },
+    {
+      "name": "Biodata Ringkas",
+      "groups": [
+        "identity",
+        "program",
+        "status",
+        "primary contact"
+      ],
+      "roles": [
+        "superadmin",
+        "admin"
+      ]
+    },
+    {
+      "name": "Data Orang Tua dan Wali",
+      "groups": [
+        "father",
+        "mother",
+        "guardian"
+      ],
+      "roles": [
+        "superadmin",
+        "admin"
+      ]
+    },
+    {
+      "name": "Kontak Orang Tua",
+      "groups": [
+        "primary",
+        "alternative",
+        "relationship"
+      ],
+      "roles": [
+        "superadmin",
+        "admin"
+      ]
+    },
+    {
+      "name": "Rekap Jalur Prestasi",
+      "groups": [
+        "path",
+        "school",
+        "recommendation status",
+        "invitation metadata"
+      ],
+      "roles": [
+        "superadmin",
+        "admin"
+      ]
+    },
+    {
+      "name": "Kelengkapan Berkas",
+      "groups": [
+        "document status"
+      ],
+      "roles": [
+        "superadmin",
+        "admin"
+      ]
+    },
+    {
+      "name": "Antrean Pendaftaran",
+      "groups": [
+        "submit timestamp",
+        "status",
+        "number"
+      ],
+      "roles": [
+        "superadmin",
+        "admin"
+      ]
+    },
+    {
+      "name": "Jadwal Wawancara",
+      "groups": [
+        "stage",
+        "session",
+        "schedule"
+      ],
+      "roles": [
+        "superadmin",
+        "admin"
+      ]
+    },
+    {
+      "name": "Kehadiran Wawancara",
+      "groups": [
+        "attendance",
+        "progress"
+      ],
+      "roles": [
+        "superadmin",
+        "admin"
+      ]
+    },
+    {
+      "name": "Statistik Asal Sekolah",
+      "groups": [
+        "school aggregate"
+      ],
+      "roles": [
+        "superadmin",
+        "admin"
+      ]
+    },
+    {
+      "name": "Rekap Nilai Wawancara",
+      "groups": [
+        "assessment",
+        "notes"
+      ],
+      "roles": [
+        "superadmin"
+      ]
+    }
+  ],
+  "rules": {
+    "admin_permissions": "explicit grant, no scores or notes, no token secrets, mask identifiers unless authorized",
+    "identifiers_as_text": [
+      "nik",
+      "kk",
+      "nisn",
+      "npsn",
+      "phone",
+      "registration_number"
+    ],
+    "father_unknown_fallback": "PTSP default name only; mother name in father name column if flag true, include father status and provenance; raw mode available; do not copy other identity",
+    "formula_injection_protection": true,
+    "filters": [
+      "academic_year",
+      "path",
+      "program",
+      "status",
+      "verification",
+      "documents",
+      "school",
+      "age",
+      "submission dates",
+      "schedule",
+      "attendance",
+      "selected rows"
+    ],
+    "select_columns": true,
+    "single_or_multi_sheet": true,
+    "saved_templates": true,
+    "audit": true,
+    "freeze_header": true,
+    "autofilter": true,
+    "date_format": "dd/mm/yyyy",
+    "null_display": "—",
+    "other_display": "actual text",
+    "order": "source rows followed by relevant addenda; exclude deprecated child phone"
+  }
+}

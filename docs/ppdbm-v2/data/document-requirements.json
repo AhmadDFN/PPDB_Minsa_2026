@@ -1,0 +1,87 @@
+{
+  "status": "DESIGN",
+  "global_max_mb": 15,
+  "per_type_configurable": true,
+  "private": true,
+  "requirements": [
+    {
+      "id": "foto_siswa",
+      "required": true,
+      "formats_candidate": [
+        "jpg",
+        "jpeg",
+        "png"
+      ],
+      "note": "red background"
+    },
+    {
+      "id": "kartu_keluarga",
+      "required": true,
+      "formats_candidate": [
+        "pdf",
+        "jpg",
+        "jpeg",
+        "png"
+      ],
+      "note": "KK"
+    },
+    {
+      "id": "akte_kelahiran",
+      "required": true,
+      "formats_candidate": [
+        "pdf",
+        "jpg",
+        "jpeg",
+        "png"
+      ],
+      "note": "birth certificate"
+    },
+    {
+      "id": "surat_keterangan_aktif_tk",
+      "required": "conditional",
+      "formats_candidate": [
+        "pdf",
+        "jpg",
+        "jpeg",
+        "png"
+      ],
+      "note": "O03 confirm for no TK/RA"
+    },
+    {
+      "id": "nisn_tk",
+      "required": "conditional",
+      "formats_candidate": [
+        "pdf",
+        "jpg",
+        "jpeg",
+        "png"
+      ],
+      "note": "checkbox no NISN; O03"
+    },
+    {
+      "id": "sertifikat_kejuaraan",
+      "required": "optional by default, configurable",
+      "formats_candidate": [
+        "pdf"
+      ],
+      "note": "one combined PDF, ranks 1–3, past 12 months"
+    },
+    {
+      "id": "surat_rekomendasi_prestasi",
+      "required": "required for Prestasi",
+      "formats_candidate": [
+        "pdf",
+        "jpg",
+        "jpeg",
+        "png"
+      ],
+      "note": "TK/RA/PAUD or MIN, source required; format candidate O06"
+    }
+  ],
+  "rules": [
+    "MIME + extension allowlist",
+    "no deletion of historic files on config change",
+    "test PHP/server and frontend caps",
+    "no public file link"
+  ]
+}
