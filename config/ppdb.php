@@ -87,4 +87,14 @@ return [
         'version' => 'v1.0',
         'statement' => 'Saya menyetujui penggunaan nomor ini untuk menerima kode OTP, kata sandi sementara, dan informasi layanan PPDBM melalui WhatsApp.',
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Feature Flags
+    |--------------------------------------------------------------------------
+    */
+    'features' => [
+        // P01 POC (Inertia + Svelte address page). Default OFF: Blade is the default.
+        'inertia_poc_address' => env('PPDB_INERTIA_POC_ADDRESS', false),
+    ],
 ];

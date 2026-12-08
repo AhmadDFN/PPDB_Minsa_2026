@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\RegistrationReopenController;
 use App\Http\Controllers\Admin\RolePermissionController;
 use App\Http\Controllers\Admin\ScheduleNotificationController;
 use App\Http\Controllers\Admin\SystemSettingController;
+use App\Http\Controllers\Applicant\AddressPocController;
 use App\Http\Controllers\Applicant\AdministrativeRegionController;
 use App\Http\Controllers\Applicant\ApplicantPasswordChangeController;
 use App\Http\Controllers\Applicant\ApplicantPhoneChangeController;
@@ -33,6 +34,8 @@ use App\Http\Controllers\Applicant\RegistrationReviewController;
 use App\Http\Controllers\Applicant\RegistrationSubmissionController;
 use App\Http\Controllers\Interview\InterviewerPortalController;
 use App\Http\Controllers\RegistrationPdfVerificationController;
+use App\Http\Middleware\EnsureInertiaPocEnabled;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AdmissionPeriod;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -88,7 +91,7 @@ Route::get('/verifikasi/bukti-pendaftaran/{token}', [RegistrationPdfVerification
 
 // Protected Applicant Area
 Route::middleware(['auth', 'active', 'applicant'])->prefix('pendaftar')->name('applicant.')->group(function () {
-    Route::get('/wilayah', [AdministrativeRegionController::class, 'index'])->name('regions.index');
+    Route::get('/wilayah', [AdministrativeRegionController::class, 'index'])->middleware('throttle:60,1')->name('regions.index');
     // Mandatory Password Change (accessible even when on temporary password)
     Route::get('/ganti-password', [ApplicantPasswordChangeController::class, 'show'])->name('password.change');
     Route::post('/ganti-password', [ApplicantPasswordChangeController::class, 'update'])->name('password.change.update');
@@ -109,6 +112,16 @@ Route::middleware(['auth', 'active', 'applicant'])->prefix('pendaftar')->name('a
 
         Route::get('/alamat', [RegistrationFormController::class, 'editAddress'])->name('address.edit');
         Route::post('/alamat', [RegistrationFormController::class, 'updateAddress'])->name('address.update');
+
+        // P01 POC: address page rendered by Inertia + Svelte 5 + TypeScript.
+        // Flag `ppdb.features.inertia_poc_address` default OFF -> redirects to Blade.
+        Route::middleware([EnsureInertiaPocEnabled::class, HandleInertiaRequests::class])
+            ->prefix('alamat-v2')
+            ->name('address_v2.')
+            ->group(function () {
+                Route::get('/', [AddressPocController::class, 'edit'])->name('edit');
+                Route::post('/', [AddressPocController::class, 'store'])->name('update');
+            });
 
         Route::get('/orang-tua', [RegistrationFormController::class, 'editParents'])->name('parents.edit');
         Route::post('/orang-tua', [RegistrationFormController::class, 'updateParents'])->name('parents.update');
