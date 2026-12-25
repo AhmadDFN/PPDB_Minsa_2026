@@ -132,6 +132,20 @@ class DocumentManagementTest extends TestCase
         $this->get(route('applicant.documents.index'))->assertRedirect(route('login'));
     }
 
+    public function test_photo_guidance_is_shown_only_on_the_photo_requirement(): void
+    {
+        [$user, , $registration] = $this->createRegistration();
+        DocumentRequirement::factory()->create([
+            'admission_period_id' => $registration->admission_period_id, 'program_id' => null,
+            'code' => 'FOTO', 'name' => 'Pas Foto Calon Siswa (3x4)', 'is_required' => true,
+        ]);
+
+        $response = $this->actingAs($user)->get(route('applicant.documents.index'))->assertOk()->assertSeeInOrder([
+            'Pas Foto Calon Siswa (3x4)', 'Ketentuan foto', 'Foto anak sendiri', 'Foto formal', 'Pakaian bebas, yang penting rapi.', 'Pastikan wajah anak terlihat jelas.',
+        ]);
+        $this->assertSame(1, substr_count((string) $response->getContent(), 'Ketentuan foto'));
+    }
+
     public function test_applicant_can_view_document_requirements_and_upload_form(): void
     {
         [$user, $applicant, $registration, $requirement] = $this->createRegistration();

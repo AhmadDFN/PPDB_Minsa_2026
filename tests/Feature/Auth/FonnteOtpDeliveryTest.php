@@ -349,7 +349,7 @@ class FonnteOtpDeliveryTest extends TestCase
         $this->assertGreaterThan(0, $otpService->sendRateLimitAvailableIn($throttleKey));
     }
 
-    public function test_16_otp_expiry_duration_remains_five_minutes(): void
+    public function test_16_otp_expiry_duration_is_ten_minutes(): void
     {
         Http::fake([
             'https://api.fonnte.com/send' => Http::response(['status' => true], 200),
@@ -363,7 +363,7 @@ class FonnteOtpDeliveryTest extends TestCase
 
         $this->assertNotNull($token->expires_at);
         $diffMinutes = (int) round(Carbon::now()->diffInSeconds($token->expires_at) / 60);
-        $this->assertSame(5, $diffMinutes);
+        $this->assertSame(10, $diffMinutes);
     }
 
     public function test_17_maximum_five_verification_attempts_is_enforced(): void

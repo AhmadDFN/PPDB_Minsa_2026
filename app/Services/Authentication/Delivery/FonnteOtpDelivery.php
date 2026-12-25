@@ -324,7 +324,7 @@ class FonnteOtpDelivery implements OtpDeliveryInterface
             return app(CommunicationMessageTemplateService::class)->render(CommunicationMessageTemplateService::OTP_PASSWORD_RESET, [
                 'institution_name' => $brandName,
                 'otp' => $otp,
-                'otp_validity_minutes' => (string) config('ppdb.otp.expiry_minutes', 5),
+                'otp_validity_minutes' => (string) config('ppdb.otp.expiry_minutes', 10),
             ]);
         }
 
@@ -350,7 +350,7 @@ class FonnteOtpDelivery implements OtpDeliveryInterface
             'otp' => $otp,
             'registration_number' => $regNumber,
             'masked_nik' => $maskedNik,
-            'otp_validity_minutes' => (string) config('ppdb.otp.expiry_minutes', 5),
+            'otp_validity_minutes' => (string) config('ppdb.otp.expiry_minutes', 10),
         ]);
     }
 

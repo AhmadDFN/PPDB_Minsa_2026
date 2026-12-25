@@ -611,7 +611,7 @@
                     <div class="flex items-center justify-between text-[#F0F4F8]"><span>&#10003; Akta Kelahiran</span><span class="text-emerald-400">Wajib</span></div>
                     <div class="flex items-center justify-between text-[#F0F4F8]"><span>&#10003; Kartu Keluarga (KK)</span><span class="text-emerald-400">Wajib</span></div>
                     <div class="flex items-center justify-between text-[#F0F4F8]"><span>&#10003; Surat Ket. Aktif TK/RA/BA</span><span class="text-emerald-400">Wajib</span></div>
-                    <div class="flex items-center justify-between text-[#F0F4F8]"><span>&#10003; Pas Foto 3x4</span><span class="text-emerald-400">Wajib</span></div>
+                    <div class="flex items-center justify-between text-[#F0F4F8]"><span>&#10003; Pas Foto 3x4<br><span class="text-[#8892A8]">Foto anak sendiri, formal. Pakaian bebas rapi.</span></span><span class="text-emerald-400">Wajib</span></div>
                     <div class="flex items-center justify-between text-amber-300 pt-2 border-t border-white/10"><span>&#9733; Piagam/Tahfidz</span><span class="text-amber-400">Opsional Unggulan</span></div>
                 </div>
                 <div class="flex justify-end gap-3">

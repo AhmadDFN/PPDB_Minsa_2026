@@ -26,7 +26,7 @@ return [
     'otp' => [
         'hmac_key' => env('OTP_HMAC_KEY'),
         'length' => (int) env('OTP_LENGTH', 6),
-        'expiry_minutes' => (int) env('OTP_EXPIRY_MINUTES', 5),
+        'expiry_minutes' => (int) env('OTP_EXPIRY_MINUTES', 10),
         'max_attempts' => (int) env('OTP_MAX_ATTEMPTS', 5),
         'delivery_driver' => env('OTP_DRIVER', env('OTP_DELIVERY_DRIVER', 'log')), // 'fonnte', 'log', 'array', 'null'
     ],
