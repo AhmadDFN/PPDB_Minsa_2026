@@ -127,7 +127,7 @@ class DocumentManagementTest extends TestCase
             ->get(route('applicant.documents.index'))
             ->assertOk()
             ->assertSee($requirement->name)
-            ->assertSee('5120 KB')
+            ->assertSee('5 MB')
             ->assertSee(route('applicant.documents.upload', $requirement->id), false);
     }
 

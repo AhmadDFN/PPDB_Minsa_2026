@@ -60,7 +60,7 @@
     "src": "_space-mono-700-normal-mWgeinG7.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-DCkyqHuZ.css",
+    "file": "assets/app-D_Kd55kd.css",
     "name": "app",
     "names": [
       "app.css"
@@ -69,18 +69,18 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-CFLSWsFz.js",
+    "file": "assets/app-DzkwCInm.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true
   },
   "resources/js/inertia-app.ts": {
-    "file": "assets/inertia-app--NlCzqDL.js",
+    "file": "assets/inertia-app-CN67VMpr.js",
     "name": "inertia-app",
     "src": "resources/js/inertia-app.ts",
     "isEntry": true,
     "css": [
-      "assets/app-DCkyqHuZ.css"
+      "assets/app-D_Kd55kd.css"
     ]
   },
   "resources/js/landing.js": {

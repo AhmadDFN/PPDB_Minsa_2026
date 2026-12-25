@@ -1,4 +1,6 @@
 import './applicant-section-draft.js';
+import './applicant-location-picker.js';
+import './applicant-form-flow.js';
 
 /**
  * PPDB Minsatama — Client-side JavaScript

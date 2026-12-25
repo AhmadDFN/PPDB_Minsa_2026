@@ -1,29 +1,5 @@
 <x-layouts.applicant title="Dokumen Persyaratan — PPDBM MIN 1 Kota Madiun">
-    <div class="max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-6">
-        <div>
-            <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center min-h-11 gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 hover:underline mb-1">
-                &larr; Kembali ke Beranda
-            </a>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-[#F0F4F8] tracking-tight">Dokumen Persyaratan</h1>
-            <p class="mt-1 text-sm text-[#8892A8]">Berkas disimpan secara privat dan hanya dapat diakses oleh pemilik akun.</p>
-        </div>
-
-        <x-applicant.form-steps :currentStep="6" />
-
-        @if (session('success'))
-            <x-ui.alert type="success" dismissible>{{ session('success') }}</x-ui.alert>
-        @endif
-
-        @if ($errors->any())
-            <x-ui.alert type="danger">
-                <ul class="list-disc list-inside text-xs space-y-1">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </x-ui.alert>
-        @endif
-
+    <x-applicant.form-page :step="6" heading="Berkas persyaratan" lead="Satu kotak untuk satu berkas. Pilih filenya, lalu tekan Unggah.">
         @if (! $registration)
             <x-ui.card class="p-8 text-center border-accent-500/30 bg-accent-500/10">
                 <h2 class="text-lg font-bold text-[#F0F4F8]">Pilih Program Terlebih Dahulu</h2>
@@ -63,6 +39,7 @@
                     @php
                         $document = $documents->get($requirement->id);
                         $effectiveMaxSizeKb = min($globalMaxSizeKb, (int) $requirement->max_size_kb);
+                        $maxSizeText = $effectiveMaxSizeKb >= 1024 ? round($effectiveMaxSizeKb / 1024, 1).' MB' : $effectiveMaxSizeKb.' KB';
                         $isPrestasiRecommendation = $registration
                             && $registration->pathway === 'prestasi'
                             && strtoupper((string) $requirement->code) === 'SURAT_REKOMENDASI_PRESTASI';
@@ -84,7 +61,7 @@
                                 @endif
                                 <p class="text-xs text-[#8892A8] mt-2">
                                     Format: {{ str_replace(['application/pdf', 'image/jpeg', 'image/png', ','], ['PDF', 'JPG/JPEG', 'PNG', ', '], $requirement->allowed_mimes) }}
-                                    &bull; <span id="max-size-kb-{{ $requirement->id }}">{{ $effectiveMaxSizeKb }}</span> KB
+                                    &bull; <span id="max-size-{{ $requirement->id }}">{{ $maxSizeText }}</span>
                                     @if ($requirement->is_required)
                                         <span class="text-red-400 text-xs ml-2">* Wajib sesuai format</span>
                                     @endif
@@ -93,11 +70,11 @@
 
                             @if ($document)
                                 @php($verificationStatus = $document->verification_status)
-                                <span class="inline-flex shrink-0 px-2.5 py-1 rounded-full text-xs font-bold {{ $verificationStatus?->value === 'APPROVED' ? 'bg-secondary-500/15 text-secondary-300' : ($verificationStatus?->value === 'REVISION_REQUIRED' || $verificationStatus?->value === 'REJECTED' ? 'bg-red-500/15 text-red-300' : 'bg-accent-500/15 text-accent-300') }}">
+                                <span class="ap-badge inline-flex shrink-0 px-2.5 py-1 rounded-full text-xs font-bold {{ $verificationStatus?->value === 'APPROVED' ? 'bg-secondary-500/15 text-secondary-300' : ($verificationStatus?->value === 'REVISION_REQUIRED' || $verificationStatus?->value === 'REJECTED' ? 'bg-red-500/15 text-red-300' : 'bg-accent-500/15 text-accent-300') }}">
                                     {{ $verificationStatus?->label() ?? 'Menunggu Verifikasi' }}
                                 </span>
                             @else
-                                <span class="inline-flex shrink-0 px-2.5 py-1 rounded-full text-xs font-bold {{ $requirement->is_required ? 'bg-accent-500/15 text-accent-300' : 'bg-white/5 text-[#8892A8]' }}">
+                                <span class="ap-badge inline-flex shrink-0 px-2.5 py-1 rounded-full text-xs font-bold {{ $requirement->is_required ? 'bg-accent-500/15 text-accent-300' : 'bg-white/5 text-[#8892A8]' }}">
                                     {{ $requirement->is_required ? 'Belum Diunggah' : 'Belum Ada' }}
                                 </span>
                             @endif
@@ -128,6 +105,7 @@
                                 action="{{ route('applicant.documents.upload', $requirement->id) }}"
                                 enctype="multipart/form-data"
                                 class="mt-4 space-y-3"
+                                data-busy="Mengunggah {{ $requirement->name }}…"
                             >
                                 @csrf
                                 @if ($registration?->isSubmitted())
@@ -165,11 +143,11 @@
                                     name="file"
                                     accept="{{ $requirement->allowed_mimes }}"
                                     data-max-size-kb="{{ $effectiveMaxSizeKb }}"
+                                    data-max-size-text="{{ $maxSizeText }}"
                                     @if ($requirement->is_required && ! $document) required @endif
                                 >
                                 <p class="document-upload-feedback text-xs text-[#8892A8]">
-                                    Batas unggah {{ $effectiveMaxSizeKb }} KB; maksimum global {{ $globalMaxSizeKb }} KB.
-                                    Pastikan jenis file dan isinya sesuai.
+                                    Ukuran paling besar {{ $maxSizeText }}. Pastikan tulisannya terbaca.
                                 </p>
 
                                 @if ($document)
@@ -184,7 +162,7 @@
                                     >
                                 @endif
 
-                                <button type="submit" class="btn btn-primary inline-flex text-xs">
+                                <button type="submit" class="btn btn-primary inline-flex">
                                     {{ $document ? 'Ganti Dokumen' : 'Unggah Dokumen' }}
                                 </button>
                             </form>
@@ -221,7 +199,20 @@
                 @endforeach
             </div>
         @endif
-    </div>
+
+        @if ($registration && $requirements->isNotEmpty())
+            @php($left = $completeness['required_count'] - $completeness['uploaded_count'])
+            <div class="ap-end">
+                <p>
+                    <b>{{ $completeness['is_complete'] ? 'Semua berkas wajib sudah masuk' : ($left > 0 ? "Masih ada {$left} berkas wajib" : 'Berkas belum lengkap') }}</b>
+                    {{ $completeness['is_complete'] ? 'Tinggal periksa isian, lalu kirim ke panitia.' : 'Boleh dilanjutkan nanti. Yang sudah diunggah tetap tersimpan.' }}
+                </p>
+                <div class="ap-actions">
+                    <a href="{{ route('applicant.registration.review') }}" class="{{ $completeness['is_complete'] ? 'go' : 'keep' }}">Periksa dan kirim</a>
+                </div>
+            </div>
+        @endif
+    </x-applicant.form-page>
 
     <script>
         document.querySelectorAll('.document-upload-input').forEach((input) => {
@@ -252,11 +243,11 @@
                 const maxBytes = Number(input.dataset.maxSizeKb) * 1024;
 
                 if (file && file.size > maxBytes) {
-                    feedback.textContent = `Ukuran file melebihi batas ${input.dataset.maxSizeKb} KB.`;
+                    feedback.textContent = `File ini terlalu besar. Paling besar ${input.dataset.maxSizeText}.`;
                     feedback.classList.add('text-red-400');
                     input.setCustomValidity('Ukuran file melebihi batas yang ditentukan.');
                 } else {
-                    feedback.textContent = `Batas unggah ${input.dataset.maxSizeKb} KB; pastikan jenis file dan isinya sesuai.`;
+                    feedback.textContent = `Ukuran paling besar ${input.dataset.maxSizeText}. Pastikan tulisannya terbaca.`;
                     feedback.classList.remove('text-red-400');
                     input.setCustomValidity('');
                     if (!file) return;
