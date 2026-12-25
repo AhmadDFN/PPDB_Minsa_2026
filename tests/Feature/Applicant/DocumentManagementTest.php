@@ -27,11 +27,26 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Tests\Support\UploadPdfFixture;
 use Tests\TestCase;
 
 class DocumentManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_invalid_document_names_and_incomplete_images_leave_no_file(): void
+    {
+        [$user, , , $requirement] = $this->createRegistration();
+        Storage::fake('ppdb_private');
+        $png = UploadedFile::fake()->image('sample.png', 30, 40)->get();
+        foreach (['scan.txt.png' => $png, 'scan.png' => substr($png, 0, 32),  'incomplete.pdf' => "%PDF-1.4\nunfinished", 'empty.png' => '', 'scan.pdf' => $png] as $name => $bytes) {
+            $this->actingAs($user)->post(route('applicant.documents.upload', $requirement->id), [
+                'file' => UploadedFile::fake()->createWithContent($name, $bytes),
+            ])->assertSessionHasErrors('file');
+            $this->assertDatabaseCount('registration_documents', 0);
+            $this->assertSame([], Storage::disk('ppdb_private')->allFiles());
+        }
+    }
 
     public function test_rehearsal_special_filename_preview(): void
     {
@@ -88,8 +103,7 @@ class DocumentManagementTest extends TestCase
 
     private function pdfFile(string $name, int $sizeBytes): UploadedFile
     {
-        $header = "%PDF-1.4\n";
-        $content = $header.str_repeat('A', max(0, $sizeBytes - strlen($header)));
+        $content = UploadPdfFixture::bytes($sizeBytes);
 
         return UploadedFile::fake()->createWithContent($name, $content);
     }

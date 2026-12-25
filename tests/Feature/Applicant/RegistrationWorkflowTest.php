@@ -900,7 +900,7 @@ class RegistrationWorkflowTest extends TestCase
 
         $this->actingAs($data['user'])
             ->post(route('applicant.documents.upload', $data['requirement']->id), [
-                'file' => UploadedFile::fake()->createWithContent('akta-baru.pdf', "%PDF-1.4\nreplacement"),
+                'file' => UploadedFile::fake()->createWithContent('akta-baru.pdf', \Tests\Support\UploadPdfFixture::bytes()),
                 'reason' => 'Memperbarui hasil pindai',
             ] + $this->revisionFields($data['registration']))
             ->assertRedirect(route('applicant.documents.index'));

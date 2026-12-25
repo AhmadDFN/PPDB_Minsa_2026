@@ -269,7 +269,7 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         $this->assertSame($periodProgramReguler->id, $registration->admission_period_program_id);
 
         // 9. Upload Dokumen Wajib (KK PDF & Pas Foto JPG)
-        $kkFile = UploadedFile::fake()->createWithContent('kartu_keluarga.pdf', "%PDF-1.4\n%real pdf bytes\n%%EOF");
+        $kkFile = UploadedFile::fake()->createWithContent('kartu_keluarga.pdf', \Tests\Support\UploadPdfFixture::bytes());
         $this->actingAs($user)->post(route('applicant.documents.upload', $reqKk->id), [
             'file' => $kkFile,
         ])->assertRedirect(route('applicant.documents.index'))
@@ -913,7 +913,7 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         $this->assertSame(0, $data['registration']->documents()->where('document_requirement_id', $req->id)->count());
 
         // Unggah berkas valid untuk memenuhi persyaratan wajib sebelum submit
-        $validPdf = UploadedFile::fake()->createWithContent('akta_valid.pdf', "%PDF-1.4\n%real pdf bytes\n%%EOF");
+        $validPdf = UploadedFile::fake()->createWithContent('akta_valid.pdf', \Tests\Support\UploadPdfFixture::bytes());
         $this->actingAs($user)->post(route('applicant.documents.upload', $req->id), [
             'file' => $validPdf,
         ])->assertSessionHas('success');

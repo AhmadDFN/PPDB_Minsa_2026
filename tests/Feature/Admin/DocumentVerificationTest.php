@@ -75,7 +75,7 @@ class DocumentVerificationTest extends TestCase
         $user = $registration->applicant->user;
         $this->actingAs($user)->post(route('applicant.documents.upload', $document->document_requirement_id), [
             'registration_id' => $registration->id, 'expected_data_revision' => $registration->fresh()->data_revision,
-            'file' => UploadedFile::fake()->createWithContent('correction.pdf', "%PDF-1.4\nsynthetic correction\n"),
+            'file' => UploadedFile::fake()->createWithContent('correction.pdf', \Tests\Support\UploadPdfFixture::bytes()),
         ])->assertSessionHas('success');
         $registration->refresh();
         $this->post(route('applicant.registration.submit'), ['registration_id' => $registration->id, 'expected_data_revision' => $registration->data_revision, 'consent' => '1', 'consent_name' => 'Synthetic guardian'])->assertSessionHas('success');

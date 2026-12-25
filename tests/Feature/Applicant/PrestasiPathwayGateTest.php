@@ -225,6 +225,6 @@ class PrestasiPathwayGateTest extends TestCase
 
     private function pdf(): UploadedFile
     {
-        return UploadedFile::fake()->createWithContent('synthetic.pdf', "%PDF-1.4\nsynthetic\n");
+        return UploadedFile::fake()->createWithContent('synthetic.pdf', \Tests\Support\UploadPdfFixture::bytes());
     }
 }

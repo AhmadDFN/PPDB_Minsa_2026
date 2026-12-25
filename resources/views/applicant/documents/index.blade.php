@@ -83,7 +83,7 @@
                                     <p class="text-sm text-[#8892A8] mt-1">{{ $requirement->description }}</p>
                                 @endif
                                 <p class="text-xs text-[#8892A8] mt-2">
-                                    Format: {{ str_replace(',', ', ', $requirement->allowed_mimes) }}
+                                    Format: {{ str_replace(['application/pdf', 'image/jpeg', 'image/png', ','], ['PDF', 'JPG/JPEG', 'PNG', ', '], $requirement->allowed_mimes) }}
                                     &bull; <span id="max-size-kb-{{ $requirement->id }}">{{ $effectiveMaxSizeKb }}</span> KB
                                     @if ($requirement->is_required)
                                         <span class="text-red-400 text-xs ml-2">* Wajib sesuai format</span>
@@ -225,7 +225,28 @@
 
     <script>
         document.querySelectorAll('.document-upload-input').forEach((input) => {
+            const status = document.createElement('p');
+            status.setAttribute('role', 'status');
+            const preview = document.createElement('img');
+            preview.alt = 'Pratinjau berkas yang dipilih';
+            preview.style.cssText = 'max-width:100%;max-height:220px;object-fit:contain';
+            preview.hidden = true;
+            input.after(preview, status);
+            const submit = input.form.querySelector('button[type="submit"]');
+            input.form.addEventListener('submit', (event) => {
+                if (event.defaultPrevented) return;
+                if (submit.disabled) return event.preventDefault();
+                submit.disabled = true;
+                status.textContent = 'Mengunggah dan memeriksa berkas… Tunggu konfirmasi sebelum menutup halaman.';
+            });
+            window.addEventListener('pageshow', () => {
+                if (submit.disabled) { submit.disabled = false; status.textContent = ''; }
+            });
             input.addEventListener('change', () => {
+                if (preview.src) URL.revokeObjectURL(preview.src);
+                preview.hidden = true;
+                preview.removeAttribute('src');
+                status.textContent = '';
                 const feedback = input.parentElement.querySelector('.document-upload-feedback');
                 const file = input.files[0];
                 const maxBytes = Number(input.dataset.maxSizeKb) * 1024;
@@ -238,6 +259,20 @@
                     feedback.textContent = `Batas unggah ${input.dataset.maxSizeKb} KB; pastikan jenis file dan isinya sesuai.`;
                     feedback.classList.remove('text-red-400');
                     input.setCustomValidity('');
+                    if (!file) return;
+                    if (['image/jpeg', 'image/png'].includes(file.type)) {
+                        preview.onload = () => {
+                            preview.hidden = false;
+                            const {naturalWidth: w, naturalHeight: h} = preview;
+                            status.textContent = `${w} × ${h} piksel. ` + (w*h > 20000000
+                                ? 'Maksimal 20 megapiksel. Perkecil gambar dahulu.'
+                                : Math.min(w,h) < 480 ? 'Resolusi rendah. Pastikan tulisan terbaca.' : 'Periksa ketajaman dan tepi gambar.');
+                        };
+                        preview.onerror = () => { status.textContent = 'Pratinjau gagal. Periksa kembali gambar.'; };
+                        preview.src = URL.createObjectURL(file);
+                    } else {
+                        status.textContent = 'Pratinjau hanya untuk gambar. Periksa berkas sebelum mengunggah.';
+                    }
                 }
             });
         });

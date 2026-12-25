@@ -374,7 +374,7 @@ class RegistrationReviewLeaseTest extends TestCase
         $this->post(route('applicant.registration.submit'), $payload)->assertSessionHasErrors('registration');
         $this->post(route('applicant.documents.upload', $document->document_requirement_id), [
             'registration_id' => $registration->id, 'expected_data_revision' => $registration->fresh()->data_revision,
-            'file' => UploadedFile::fake()->createWithContent('correction.pdf', "%PDF-1.4\nsynthetic correction\n"),
+            'file' => UploadedFile::fake()->createWithContent('correction.pdf', \Tests\Support\UploadPdfFixture::bytes()),
         ])->assertSessionHas('success');
         $registration->refresh();
         $this->get(route('applicant.registration.review'))->assertOk()->assertSee('Kirim Ulang Pendaftaran');
