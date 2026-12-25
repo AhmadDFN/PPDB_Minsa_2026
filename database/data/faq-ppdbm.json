@@ -1,0 +1,443 @@
+[
+    {
+        "id": "akun-saudara",
+        "question": "Apakah saudara kandung bisa memakai nomor wali yang sama?",
+        "answer": "Bisa. Buat satu akun untuk setiap anak dengan NIK masing-masing. Saudara kandung boleh memakai nomor WhatsApp wali yang sama.",
+        "aliases": [
+            "satu nomor untuk dua anak",
+            "daftar dua anak kembar"
+        ]
+    },
+    {
+        "id": "buat-akun",
+        "question": "Bagaimana cara membuat akun?",
+        "answer": "Buka halaman Daftar saat pendaftaran dibuka, lalu isi NIK dan nama lengkap anak sesuai KK atau akta kelahiran serta nomor WhatsApp orang tua atau wali yang aktif. Masukkan kode OTP yang dikirim ke nomor itu, lalu catat kata sandi yang ditampilkan.",
+        "aliases": [
+            "cara bikin akun",
+            "cara buat akun ppdbm",
+            "daftar akun calon murid",
+            "gimana bikin akun",
+            "bikin akun dari mana"
+        ]
+    },
+    {
+        "id": "otp-tidak-masuk",
+        "question": "Kode OTP tidak masuk, apa yang harus dilakukan?",
+        "answer": "Pastikan nomor WhatsApp benar, masih aktif, dan terhubung internet. Tunggu sebentar, lalu minta kode baru dan pakai hanya kode terbaru. Bila tetap tidak masuk, hubungi PTSP. Jangan memberikan kode OTP atau kata sandi kepada siapa pun.",
+        "aliases": [
+            "otp tidak terkirim",
+            "kode otp belum masuk",
+            "kode wa belum masuk",
+            "kenapa saya belum menerima kode otp",
+            "kode verifikasi tidak terkirim",
+            "otp tidak muncul"
+        ]
+    },
+    {
+        "id": "lupa-sandi",
+        "question": "Bagaimana jika lupa kata sandi?",
+        "answer": "Pilih Lupa kata sandi di halaman Masuk, isi NIK anak, lalu masukkan kode OTP yang dikirim ke nomor WhatsApp terdaftar untuk membuat kata sandi baru.",
+        "aliases": [
+            "lupa password",
+            "saya lupa kata sandi akun bagaimana cara memulihkannya",
+            "tidak bisa masuk akun"
+        ]
+    },
+    {
+        "id": "nomor-tidak-aktif",
+        "question": "Nomor WhatsApp terdaftar sudah tidak aktif, bagaimana?",
+        "answer": "Demi keamanan data anak, pemulihan akun tanpa nomor terdaftar hanya dilayani langsung di loket PTSP. Bawa Kartu Keluarga dan akta kelahiran asli.",
+        "aliases": [
+            "hp lama hilang dan nomor whatsapp saya sudah tidak aktif harus bagaimana",
+            "nomor wa lama tidak aktif",
+            "nomor hilang"
+        ]
+    },
+    {
+        "id": "isi-biodata",
+        "question": "Bagaimana mengisi biodata anak?",
+        "answer": "Cocokkan nama, tempat, dan tanggal lahir dengan akta kelahiran. Lengkapi biodata sesuai kondisi anak dan simpan sebelum melanjutkan.",
+        "aliases": []
+    },
+    {
+        "id": "isi-alamat",
+        "question": "Bagaimana mengisi alamat dan memilih wilayah?",
+        "answer": "Pilih wilayah berurutan dari provinsi hingga desa atau kelurahan, lalu isi alamat. Bila provinsi atau kabupaten diganti, pilih kembali wilayah di bawahnya.",
+        "aliases": []
+    },
+    {
+        "id": "data-orang-tua",
+        "question": "Bagaimana mengisi data orang tua atau wali?",
+        "answer": "Lengkapi data ayah dan ibu sesuai kondisi keluarga. Bila anak diasuh wali, isi juga bagian wali. Periksa kembali sebelum melanjutkan.",
+        "aliases": []
+    },
+    {
+        "id": "beda-program",
+        "question": "Apa perbedaan Program Unggulan dan Program Reguler?",
+        "answer": "Program Unggulan memiliki pengembangan pembelajaran dan keunggulan khusus. Program Reguler menerapkan kurikulum nasional dengan muatan mata pelajaran keagamaan sesuai ketentuan Kementerian Agama RI.",
+        "aliases": [
+            "beda unggulan dan reguler",
+            "apa itu program unggulan"
+        ]
+    },
+    {
+        "id": "satu-program",
+        "question": "Apakah boleh memilih Program Unggulan dan Reguler sekaligus?",
+        "answer": "Tidak. Calon murid hanya dapat memilih satu program saat mendaftar, yaitu Program Unggulan atau Program Reguler.",
+        "aliases": [
+            "bisa memilih dua pilihan kelas sekaligus",
+            "pilih dua program"
+        ]
+    },
+    {
+        "id": "tidak-lolos-unggulan",
+        "question": "Jika tidak diterima di Program Unggulan, apakah otomatis diterima di Program Reguler?",
+        "answer": "Tidak. Pendaftar Program Unggulan yang belum diterima diikutkan ke Program Reguler bersama pendaftar Reguler lainnya, dengan mempertimbangkan hasil dan ketersediaan kuota kelas Reguler.",
+        "aliases": [
+            "tidak lolos unggulan",
+            "gagal unggulan masuk reguler"
+        ]
+    },
+    {
+        "id": "unggah-gagal",
+        "question": "Mengapa unggah berkas gagal?",
+        "answer": "Periksa jenis dan ukuran berkas. Batas ukuran tertulis di halaman unggah, umumnya 5 MB per berkas. Berkas berupa PDF, JPG, atau PNG; pas foto harus JPG atau PNG. Bila tetap gagal, hubungi PTSP.",
+        "aliases": [
+            "tidak bisa upload berkas",
+            "apa yang perlu diperiksa jika unggah berkas gagal",
+            "upload gagal"
+        ]
+    },
+    {
+        "id": "ukuran-berkas",
+        "question": "Berapa batas ukuran berkas?",
+        "answer": "Batas ukuran tertulis di halaman unggah, umumnya 5 MB per berkas. Pastikan tulisan pada berkas terbaca jelas.",
+        "aliases": [
+            "berapa mb ukuran file",
+            "berapa batas ukuran file kk",
+            "berapa batas ukuran file berkas pendaftaran",
+            "maksimal ukuran foto"
+        ]
+    },
+    {
+        "id": "perbaiki-berkas",
+        "question": "Berkas dikembalikan panitia, bagaimana memperbaikinya?",
+        "answer": "Masuk ke akun, buka berkas yang diberi catatan, baca alasannya, lalu unggah berkas pengganti dan kirim ulang. Bila waktu perbaikan sudah ditutup, datang ke loket PTSP.",
+        "aliases": [
+            "panitia mengembalikan berkas saya bagaimana cara memperbaikinya",
+            "berkas ditolak",
+            "berkas salah"
+        ]
+    },
+    {
+        "id": "tinjau",
+        "question": "Bagaimana meninjau isian sebelum mengirim?",
+        "answer": "Buka langkah Tinjau, lalu cocokkan data anak, keluarga, sekolah, program, dan kelengkapan berkas. Baca persetujuan wali sebelum mengirim.",
+        "aliases": [
+            "bagaimana meninjau isian dan persetujuan wali sebelum mengirim"
+        ]
+    },
+    {
+        "id": "setelah-kirim",
+        "question": "Apa yang terjadi setelah formulir dikirim?",
+        "answer": "Panitia memeriksa data dan berkas. Masuk ke akun dan buka dasbor untuk melihat hasilnya.",
+        "aliases": [
+            "sudah kirim formulir lalu apa",
+            "berapa lama diperiksa",
+            "status pendaftaran saya"
+        ]
+    },
+    {
+        "id": "bukti-disetujui",
+        "question": "Bagaimana mengetahui pendaftaran sudah disetujui?",
+        "answer": "Dasbor menampilkan nomor pendaftaran dan bukti pendaftaran dapat diunduh. Persetujuan berkas bukan pengumuman kelulusan seleksi.",
+        "aliases": [
+            "saya sudah dapat bukti pengiriman apakah anak saya sudah diterima",
+            "bagaimana bukti bahwa pendaftaran sudah disetujui",
+            "kapan pengumuman kelulusan",
+            "apakah anak saya diterima"
+        ]
+    },
+    {
+        "id": "bawa-wawancara",
+        "question": "Apa yang dibawa saat wawancara?",
+        "answer": "Bawa bukti pendaftaran dan dokumen asli agar petugas dapat mencocokkannya. Tanggal dan jam wawancara tampil di dasbor setelah diterbitkan panitia.",
+        "aliases": [
+            "dokumen asli apa yang perlu disiapkan sebelum wawancara",
+            "jadwal wawancara",
+            "kapan wawancara",
+            "bawa apa saat tes"
+        ]
+    },
+    {
+        "id": "website",
+        "question": "Apa alamat website resminya?",
+        "answer": "Pendaftaran dilakukan di website PPDBM ini. Informasi madrasah tersedia di min1kotamadiun.sch.id.",
+        "aliases": [
+            "website ppdbm resmi",
+            "di website resmi mana saya bisa melihat informasi min 1 kota madiun",
+            "apa alamat website ppdbm yang akan dibuka"
+        ]
+    },
+    {
+        "id": "kontak",
+        "question": "Berapa nomor WhatsApp dan jam layanan PTSP?",
+        "answer": "WhatsApp PTSP: 0851-9591-5994. Telepon: (0351) 462046. PTSP melayani Senin sampai Jumat, pukul 07.00 sampai 15.00 WIB.",
+        "aliases": [
+            "nomor wa ptsp",
+            "nomor whatsapp petugas ppdbm",
+            "saya kesulitan mengisi formulir bisa hubungi nomor whatsapp ptsp yang mana",
+            "jam buka ptsp",
+            "kontak panitia"
+        ]
+    },
+    {
+        "id": "lokasi",
+        "question": "Di mana alamat MIN 1 Kota Madiun?",
+        "answer": "Kampus utama dan loket PTSP berada di Jl. Sitinggil No. 3, Kelurahan Demangan, Kecamatan Taman, Kota Madiun.",
+        "aliases": [
+            "lokasi madrasah",
+            "alamat min 1 kota madiun",
+            "alamat sekolah"
+        ]
+    },
+    {
+        "id": "luar-kota",
+        "question": "Apakah calon murid dari luar Kota Madiun boleh mendaftar?",
+        "answer": "Boleh. PPDBM MIN 1 Kota Madiun tidak menerapkan sistem zonasi. Calon murid dari luar kota atau kabupaten lain memiliki kesempatan yang sama.",
+        "aliases": [
+            "apakah anak dari kabupaten lain boleh mendaftar",
+            "anak dari luar kota boleh daftar ada zonasi tidak",
+            "zonasi"
+        ]
+    },
+    {
+        "id": "dokumen",
+        "question": "Dokumen apa saja yang perlu disiapkan?",
+        "answer": "Dokumen wajib: Kartu Keluarga (KK), akta kelahiran, pas foto anak, surat keterangan aktif TK/RA, dan bukti NISN dari TK/RA. Sertifikat atau piagam kejuaraan bersifat opsional.",
+        "aliases": [
+            "dokumen wajib pendaftaran",
+            "berkas apa saja yang wajib",
+            "kk akta kelahiran wajib",
+            "syarat pendaftaran",
+            "dokumen pendaftaran apa saja yang disiapkan"
+        ]
+    },
+    {
+        "id": "foto",
+        "question": "Bagaimana ketentuan pas foto?",
+        "answer": "Gunakan foto anak sendiri yang formal, ukuran 3x4, berkas JPG atau PNG. Pakaian bebas rapi.",
+        "aliases": [
+            "foto pakai baju apa",
+            "syarat foto",
+            "ukuran foto"
+        ]
+    },
+    {
+        "id": "alur",
+        "question": "Bagaimana alur mendaftar?",
+        "answer": "Buat akun, verifikasi kode OTP, masuk, isi formulir, unggah dokumen, tinjau isian, lalu kirim. Setelah itu pantau dasbor sampai panitia selesai memeriksa.",
+        "aliases": [
+            "saya bingung alur mendaftar bagaimana",
+            "cara daftar ppdbm",
+            "cara daftar",
+            "bagaimana daftar online dari awal sampai kirim",
+            "langkah langkah pendaftaran",
+            "mulai daftar dari mana",
+            "tahapan ppdbm"
+        ]
+    },
+    {
+        "id": "jadwal",
+        "question": "Kapan pendaftaran dibuka?",
+        "answer": "{jadwal} Jadwal terbaru selalu ditampilkan di halaman depan.",
+        "aliases": [
+            "pendaftaran kapan",
+            "kapan tanggal buka pendaftaran jalur umum",
+            "ppdbm buka kapan",
+            "kapan mulai daftar",
+            "kapan tutup pendaftaran",
+            "jadwal pendaftaran",
+            "tanggal pendaftaran",
+            "kapan bukanya",
+            "website ppdbm sudah bisa dibuka belum"
+        ]
+    },
+    {
+        "id": "gelombang",
+        "question": "Apakah tersedia pendaftaran Gelombang 2?",
+        "answer": "Tidak. Pendaftaran PPDBM hanya dibuka satu kali sesuai jadwal resmi.",
+        "aliases": [
+            "gelombang dua",
+            "ada gelombang kedua"
+        ]
+    },
+    {
+        "id": "apa-itu-otp",
+        "question": "Apa itu kode OTP?",
+        "answer": "OTP adalah kode verifikasi enam digit untuk mengaktifkan akun. Kode dikirim ke nomor WhatsApp yang didaftarkan, berlaku {otp_menit} menit, dan tidak boleh dibagikan.",
+        "aliases": [
+            "otp itu apa",
+            "kode otp untuk apa"
+        ]
+    },
+    {
+        "id": "otp-kedaluwarsa",
+        "question": "Kode OTP salah atau sudah kedaluwarsa, bagaimana?",
+        "answer": "Kode berlaku {otp_menit} menit. Pakai kode terbaru, atau minta kode baru dengan tombol kirim ulang.",
+        "aliases": [
+            "bagaimana kalau otp sudah kedaluwarsa",
+            "otp kadaluarsa",
+            "otp expired",
+            "kode otp salah"
+        ]
+    },
+    {
+        "id": "nik-terdaftar",
+        "question": "NIK anak sudah terdaftar, bagaimana?",
+        "answer": "Bila akun sudah aktif, gunakan Masuk atau Lupa kata sandi. Bila Anda merasa belum pernah mendaftar atau datanya tidak cocok, hubungi PTSP.",
+        "aliases": [
+            "nik anak sudah terdaftar",
+            "nik sudah dipakai"
+        ]
+    },
+    {
+        "id": "ganti-nomor",
+        "question": "Bagaimana mengganti nomor WhatsApp?",
+        "answer": "Bila nomor lama masih aktif, masuk ke akun lalu pilih Ganti Nomor. Anda perlu memasukkan kode OTP dari nomor lama dan nomor baru. Bila nomor lama tidak aktif, datang ke loket PTSP.",
+        "aliases": [
+            "bagaimana ganti nomor jika nomor lama masih aktif",
+            "ganti nomor wa",
+            "cara ganti nomor whatsapp wali"
+        ]
+    },
+    {
+        "id": "sandi-awal",
+        "question": "Dari mana kata sandi awal didapat?",
+        "answer": "Kata sandi awal tampil satu kali setelah kode OTP berhasil diverifikasi, dan juga dikirim ke WhatsApp. Catat dan simpan sendiri. Masuk dengan NIK anak dan kata sandi itu.",
+        "aliases": [
+            "password awal didapat dari mana",
+            "setelah otp passwordnya di mana",
+            "username untuk masuk"
+        ]
+    },
+    {
+        "id": "draf",
+        "question": "Apa beda draf dan formulir yang sudah dikirim?",
+        "answer": "Draf masih bisa diubah dan belum diterima panitia. Pendaftaran baru masuk setelah Anda membuka Tinjau, menyetujui pernyataan wali, dan mengirimnya.",
+        "aliases": [
+            "kalau masih draf sudah terdaftar belum",
+            "draf sudah dikirim belum"
+        ]
+    },
+    {
+        "id": "usia",
+        "question": "Apakah ada batas usia untuk mendaftar?",
+        "answer": "Belum ada batas usia pasti. Kesiapan anak dipertimbangkan saat wawancara. Usia dihitung pada tanggal acuan yang ditetapkan untuk periode pendaftaran.",
+        "aliases": [
+            "apakah ada batas usia minimal untuk mendaftar",
+            "apakah ada syarat umur masuk",
+            "batas umur",
+            "usia calon murid dihitung dari tanggal apa",
+            "umur berapa boleh daftar"
+        ]
+    },
+    {
+        "id": "persetujuan-wa",
+        "question": "Mengapa perlu persetujuan WhatsApp?",
+        "answer": "Persetujuan diperlukan karena kode OTP, kata sandi awal, dan informasi pendaftaran dikirim lewat WhatsApp. Tanpa persetujuan, aktivasi akun dibantu di loket PTSP.",
+        "aliases": [
+            "kenapa perlu persetujuan whatsapp",
+            "tidak punya whatsapp"
+        ]
+    },
+    {
+        "id": "periode",
+        "question": "Pendaftaran ini untuk tahun ajaran berapa?",
+        "answer": "{periode}",
+        "aliases": [
+            "untuk tahun ajaran berapa pendaftaran ini",
+            "periode ppdbm tahun berapa",
+            "tahun ajaran"
+        ]
+    },
+    {
+        "id": "kuota",
+        "question": "Berapa kuota penerimaan murid baru kelas 1?",
+        "answer": "Program Unggulan 4 kelas dan Program Reguler 5 kelas. Setiap kelas berkapasitas maksimal 28 murid.",
+        "aliases": [
+            "berapa kapasitas program unggulan periode ini",
+            "kuota kelas unggulan reguler",
+            "berapa daya tampung kelas unggulan dan reguler",
+            "berapa murid satu kelas"
+        ]
+    },
+    {
+        "id": "jumlah-pendaftar",
+        "question": "Apakah jumlah pendaftar dibatasi?",
+        "answer": "Jumlah pendaftar tidak dibatasi. Penerimaan ditentukan dari hasil seleksi.",
+        "aliases": [
+            "apakah pendaftar dibatasi"
+        ]
+    },
+    {
+        "id": "tahap-wawancara",
+        "question": "Berapa tahap wawancaranya?",
+        "answer": "Program Reguler memiliki dua tahap, yaitu BTA dan Calistung. Program Unggulan memiliki tiga tahap, yaitu BTA, Calistung, dan Psikologi.",
+        "aliases": [
+            "wawancara reguler dan unggulan berapa kali",
+            "tes apa saja",
+            "apa itu calistung"
+        ]
+    },
+    {
+        "id": "biaya",
+        "question": "Berapa biaya pendaftaran?",
+        "answer": "Pendaftaran PPDBM tidak dipungut biaya.",
+        "aliases": [
+            "berapa biaya untuk mendaftar",
+            "biaya pendaftaran gratis",
+            "apakah daftar ppdbm bayar",
+            "gratis atau bayar"
+        ]
+    },
+    {
+        "id": "wa-aktif",
+        "question": "Apakah nomor WhatsApp harus aktif saat membuat akun?",
+        "answer": "Ya. Kode OTP dikirim ke nomor itu, jadi nomor harus aktif dan bisa menerima pesan.",
+        "aliases": [
+            "apakah nomor whatsapp harus aktif saat buat akun"
+        ]
+    },
+    {
+        "id": "ubah-setelah-kirim",
+        "question": "Bisakah data diubah setelah dikirim?",
+        "answer": "Tidak bisa diubah sendiri. Bila ada kesalahan, hubungi PTSP. Data dapat diperbaiki setelah panitia membuka akses koreksi.",
+        "aliases": [
+            "kalau data salah setelah dikirim bisa diedit sendiri",
+            "bisa edit data setelah formulir dikirim",
+            "salah isi data"
+        ]
+    },
+    {
+        "id": "datang-langsung",
+        "question": "Apakah pendaftaran bisa dilakukan langsung di madrasah?",
+        "answer": "Tidak. Seluruh pendaftaran dilakukan secara online dan berkas manual tidak diterima. Bila mengalami kesulitan, loket PTSP dapat membantu pada Senin sampai Jumat, pukul 07.00 sampai 15.00 WIB.",
+        "aliases": [
+            "saya tidak bisa daftar online ke mana minta bantuan",
+            "daftar offline",
+            "daftar langsung di sekolah",
+            "bantuan daftar langsung di ptsp"
+        ]
+    },
+    {
+        "id": "jalur-undangan",
+        "question": "Apa itu Jalur Undangan?",
+        "answer": "Jalur Undangan hanya untuk anak yang menerima kode undangan dari madrasah. Penerima undangan mendaftar dengan memindai kode QR pada undangannya, dan melengkapi surat rekomendasi serta piagam selain berkas biasa. Tanpa kode undangan, silakan mendaftar lewat Jalur Umum.",
+        "aliases": [
+            "jalur prestasi",
+            "cara dapat undangan",
+            "syarat jalur undangan"
+        ]
+    }
+]

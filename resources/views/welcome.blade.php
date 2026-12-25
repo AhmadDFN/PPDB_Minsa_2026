@@ -621,5 +621,7 @@
             </div>
         </div>
     </div>
+
+    @include('partials.faq-bot')
 </body>
 </html>

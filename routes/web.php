@@ -35,6 +35,7 @@ use App\Http\Controllers\Applicant\RegistrationPdfController;
 use App\Http\Controllers\Applicant\RegistrationReviewController;
 use App\Http\Controllers\Applicant\RegistrationSubmissionController;
 use App\Http\Controllers\Applicant\SectionDraftController;
+use App\Http\Controllers\FaqAnswerController;
 use App\Http\Controllers\Interview\InterviewAssessmentController;
 use App\Http\Controllers\Interview\InterviewAttendanceController;
 use App\Http\Controllers\Interview\InterviewerPortalController;
@@ -73,6 +74,8 @@ Route::get('/', function () {
         'closedNotice' => $activePeriod ? $activePeriod->publicRegistrationNotice() : 'Pendaftaran belum dibuka',
     ]);
 })->name('home');
+
+Route::post('/tanya', FaqAnswerController::class)->middleware('throttle:30,1')->name('faq.answer');
 
 // Authentication Routes (Applicant & Administrator)
 require __DIR__.'/auth.php';
