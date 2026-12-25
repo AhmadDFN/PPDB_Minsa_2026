@@ -20,6 +20,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\P07ReadyRegistration;
+use Tests\Support\UploadPdfFixture;
 use Tests\TestCase;
 
 class RegistrationReviewLeaseTest extends TestCase
@@ -374,7 +375,7 @@ class RegistrationReviewLeaseTest extends TestCase
         $this->post(route('applicant.registration.submit'), $payload)->assertSessionHasErrors('registration');
         $this->post(route('applicant.documents.upload', $document->document_requirement_id), [
             'registration_id' => $registration->id, 'expected_data_revision' => $registration->fresh()->data_revision,
-            'file' => UploadedFile::fake()->createWithContent('correction.pdf', \Tests\Support\UploadPdfFixture::bytes()),
+            'file' => UploadedFile::fake()->createWithContent('correction.pdf', UploadPdfFixture::bytes()),
         ])->assertSessionHas('success');
         $registration->refresh();
         $this->get(route('applicant.registration.review'))->assertOk()->assertSee('Kirim Ulang Pendaftaran');
@@ -393,12 +394,12 @@ class RegistrationReviewLeaseTest extends TestCase
         ])->assertSessionHas('success');
         $registration->refresh();
         $this->assertTrue($registration->isVerified());
-        $this->assertSame('270001', $registration->registration_number);
+        $this->assertSame('270101', $registration->registration_number);
         $this->assertNull($newLease->fresh()->owner_user_id);
         $this->assertDatabaseCount('registration_submission_snapshots', 2);
         $this->assertDatabaseCount('yearly_registration_sequences', 1);
         $this->post(route('admin.document-verification.approve-registration', $registration))->assertSessionHas('success');
-        $this->assertSame('270001', $registration->fresh()->registration_number);
+        $this->assertSame('270101', $registration->fresh()->registration_number);
     }
 
     public function test_direct_service_and_http_reject_unauthorized_and_nonready_records(): void

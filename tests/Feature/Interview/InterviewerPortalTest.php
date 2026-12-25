@@ -64,7 +64,7 @@ class InterviewerPortalTest extends TestCase
         $reg = $this->readyRegistration();
         $batch = InterviewBatch::factory()->create([
             'admission_period_id' => $reg->admission_period_id, 'batch_number' => 1,
-            'sequence_start' => 1, 'sequence_end' => 10, 'quota' => 10,
+            'sequence_start' => 101, 'sequence_end' => 110, 'quota' => 10,
             'schedule_kind' => $kind, 'interview_date' => now()->addDay()->toDateString(),
         ]);
         $admin = User::factory()->admin()->create();

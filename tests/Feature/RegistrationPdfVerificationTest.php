@@ -91,8 +91,8 @@ class RegistrationPdfVerificationTest extends TestCase
         $actor->assignRole('admin_ppdb');
         InterviewBatch::factory()->create([
             'admission_period_id' => $registration->admission_period_id,
-            'batch_number' => 1, 'schedule_kind' => 'common', 'sequence_start' => 1,
-            'sequence_end' => 70, 'quota' => 70, 'reserved_slots' => 0,
+            'batch_number' => 1, 'schedule_kind' => 'common', 'sequence_start' => 101,
+            'sequence_end' => 170, 'quota' => 70, 'reserved_slots' => 0,
             'interview_date' => now()->addDay()->toDateString(),
         ]);
         $registration->documents()->update(['verification_status' => DocumentVerificationStatus::APPROVED]);

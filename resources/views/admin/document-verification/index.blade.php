@@ -76,7 +76,7 @@
                                     <span class="text-amber-700 italic">Nomor Belum Terbit</span>
                                 @endif
                                 &bull; {{ $registration->admissionPeriod?->academic_year ?? '-' }}
-                                &bull; {{ ucfirst($registration->pathway ?? 'umum') }}
+                                &bull; {{ $registration->pathwayLabel() }}
                                 &bull; {{ $registration->admissionPeriodProgram?->program?->name ?? '-' }}
                                 @if ($registration->interviewBatch)
                                     &bull; <span class="text-primary-700 font-semibold">{{ $registration->interviewBatch->title }}</span>

@@ -1,8 +1,8 @@
-<x-layouts.admin title="Undangan Prestasi">
+<x-layouts.admin title="Undangan">
     <x-slot:header>
         <div>
-            <p class="text-xs font-bold uppercase tracking-wider text-primary-600">Jalur Prestasi</p>
-            <h1 class="text-2xl font-bold text-gray-900">Undangan Prestasi</h1>
+            <p class="text-xs font-bold uppercase tracking-wider text-primary-600">Jalur Undangan</p>
+            <h1 class="text-2xl font-bold text-gray-900">Undangan</h1>
         </div>
     </x-slot:header>
 
@@ -41,8 +41,8 @@
 
     @if (isset($issuedCodes) && count($issuedCodes))
         <div class="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4">
-            <h2 class="font-semibold">Batch #{{ $issuedBatch->id }} diterbitkan</h2>
-            <p class="text-sm">Kode rahasia pada respons penerbitan ini. Cetak atau gunakan aksi tampilkan yang diaudit.</p>
+            <h2 class="font-semibold">Undangan untuk {{ $issuedBatch->issuer_name }} berhasil dibuat</h2>
+            <p class="text-sm">Kode ini rahasia. Unduh PDF pada daftar di bawah, lalu berikan satu undangan untuk satu anak.</p>
             @foreach ($issuedCodes as $code)
                 <p class="font-mono">{{ $code }}</p>
             @endforeach
@@ -52,7 +52,16 @@
     <div class="space-y-6">
         <section class="rounded-xl border border-gray-200 bg-white p-5 sm:p-6">
             <h2 class="text-base font-bold text-gray-900">Buat undangan baru</h2>
-            <p class="mt-1 text-xs text-gray-500">Undangan hanya dapat dibuat untuk periode aktif dengan kalender Prestasi yang valid. Kode tidak dikirim otomatis.</p>
+            <p class="mt-1 text-xs text-gray-500">Satu kode untuk satu anak. Kode tidak dikirim otomatis; bagikan PDF undangan kepada sekolah.</p>
+            @forelse ($periods as $periodOption)
+                <p class="mt-3 rounded-lg border border-gray-300 bg-gray-50 p-3 text-sm text-gray-700">
+                    <strong>{{ $quotas[$periodOption->id] }} dari {{ \App\Services\Authentication\PrestasiInvitationService::MAX_PER_PERIOD }} undangan terpakai</strong> untuk {{ $periodOption->name }}.
+                    Jadwal: {{ $formatDateTime($periodOption->prestasi_start_date) }} sampai {{ $formatDateTime($periodOption->prestasi_end_date) }}.
+                    Undangan yang dicabut atau kedaluwarsa sebelum dipakai tidak dihitung.
+                </p>
+            @empty
+                <p class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">Undangan belum dapat dibuat. Atur jadwal Jalur Undangan di menu Periode, lalu aktifkan periodenya.</p>
+            @endforelse
 
             @if ($canStore)
                 <form method="POST" action="{{ route('admin.prestasi-invitations.store') }}" class="mt-4 grid gap-4 sm:grid-cols-2">
@@ -74,16 +83,16 @@
                             @endforeach
                         </select>
                     </label>
-                    <label class="text-sm font-semibold text-gray-700">Nama pemberi undangan
+                    <label class="text-sm font-semibold text-gray-700">Nama sekolah pemberi undangan
                         <input name="issuer_name" value="{{ old('issuer_name') }}" maxlength="160" required class="mt-1 w-full rounded-lg border-gray-300">
                     </label>
                     <label class="text-sm font-semibold text-gray-700">Jumlah kode
                         <input type="number" name="count" value="{{ old('count', 1) }}" min="1" max="100" required class="mt-1 w-full rounded-lg border-gray-300">
-                        <span class="mt-1 block text-xs font-normal text-gray-500">Antara 1 dan 100 kode per pembuatan.</span>
+                        <span class="mt-1 block text-xs font-normal text-gray-500">Satu kode untuk satu anak. Semua sekolah berbagi kuota 100.</span>
                     </label>
                     <label class="text-sm font-semibold text-gray-700">Berlaku sampai
                         <input type="datetime-local" name="expires_at" value="{{ old('expires_at') }}" required class="mt-1 w-full rounded-lg border-gray-300">
-                        <span class="mt-1 block text-xs font-normal text-gray-500">Tidak boleh melebihi akhir periode Prestasi.</span>
+                        <span class="mt-1 block text-xs font-normal text-gray-500">Tidak boleh melewati akhir jadwal Jalur Undangan.</span>
                     </label>
                     <div class="sm:col-span-2">
                         <button type="submit" class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white">Buat undangan</button>
@@ -100,7 +109,7 @@
             <table class="table-cards min-w-full text-sm">
                 <thead class="bg-gray-50 text-left text-xs uppercase text-gray-500">
                     <tr>
-                        <th class="px-5 py-3">Batch</th>
+                        <th class="px-5 py-3">Kelompok</th>
                         <th class="px-5 py-3">Pemberi</th>
                         <th class="px-5 py-3">Berlaku sampai</th>
                         <th class="px-5 py-3">Kode</th>
@@ -110,7 +119,7 @@
                 <tbody class="divide-y divide-gray-100">
                     @forelse ($batches as $batch)
                         <tr>
-                            <td data-label="Batch" class="px-5 py-4">
+                            <td data-label="Kelompok" class="px-5 py-4">
                                 <div class="font-semibold text-gray-900">#{{ $batch->id }}</div>
                             </td>
                             <td data-label="Pemberi" class="px-5 py-4 text-gray-600">
@@ -124,7 +133,7 @@
                                 @forelse ($batch->invitations as $token)
                                     <div class="flex flex-wrap items-center gap-2 py-1">
                                         <span class="font-mono text-xs text-gray-600">#{{ $token->id }}</span>
-                                        <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-700">{{ $token->expires_at->isPast() && $token->status === 'issued' ? 'kedaluwarsa' : $token->status }}</span>
+                                        <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-700">{{ $token->statusLabel() }}</span>
                                         @if ($canReveal && $token->isUsable())
                                             <form method="POST" action="{{ route('admin.prestasi-invitations.reveal', $token->id) }}" class="inline">
                                                 @csrf
@@ -153,7 +162,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-5 py-10 text-center text-gray-500">Belum ada batch undangan.</td>
+                            <td colspan="5" class="px-5 py-10 text-center text-gray-500">Belum ada undangan.</td>
                         </tr>
                     @endforelse
                 </tbody>

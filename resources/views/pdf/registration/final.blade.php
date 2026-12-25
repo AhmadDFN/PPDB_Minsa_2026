@@ -3,7 +3,7 @@
     $address = $document['address_detail'] ?? [];
     $guardian = $document['guardian'] ?? null;
     $distance = $document['distance_to_school_km'] ?? null;
-    $isPrestasi = ($document['pathway'] ?? null) === 'prestasi';
+    $isInvitation = ($document['pathway'] ?? null) === 'prestasi';
     $birth = static fn (array $person): string => implode(', ', array_filter([$person['birth_place'] ?? null, $person['birth_date'] ?? null]));
     $familyRows = static fn (array $person, bool $withEducation): array => [
         'Status' => $person['status'] ?? null,
@@ -67,7 +67,7 @@
             <td style="width: 23%;">
                 <table class="number-box">
                     <tr><td><span style="font-size: 8pt;">No. Pendaftaran</span><br><span class="number">{{ $document['registration_number'] }}</span></td></tr>
-                    <tr><td class="program">{{ $document['program_code'] ?? $document['program_name'] }}{{ $isPrestasi ? ' (PRESTASI)' : '' }}</td></tr>
+                    <tr><td class="program">{{ $document['program_code'] ?? $document['program_name'] }}{{ $isInvitation ? ' (UNDANGAN)' : '' }}</td></tr>
                 </table>
             </td>
         </tr>

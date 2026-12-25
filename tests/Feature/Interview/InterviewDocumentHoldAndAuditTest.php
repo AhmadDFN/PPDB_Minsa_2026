@@ -18,6 +18,7 @@ use App\Services\Registration\RegistrationReviewLeaseService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\P07ReadyRegistration;
 use Tests\TestCase;
@@ -33,7 +34,7 @@ class InterviewDocumentHoldAndAuditTest extends TestCase
         $reg = $this->readyRegistration();
         $batch = InterviewBatch::factory()->create([
             'admission_period_id' => $reg->admission_period_id, 'batch_number' => 1,
-            'sequence_start' => 1, 'sequence_end' => 10, 'quota' => 10,
+            'sequence_start' => 101, 'sequence_end' => 110, 'quota' => 10,
             'schedule_kind' => 'common', 'interview_date' => now()->addDay()->toDateString(),
         ]);
         $admin = User::factory()->admin()->create();
@@ -54,7 +55,7 @@ class InterviewDocumentHoldAndAuditTest extends TestCase
         return [$reg, $batch, $stage, $actor, $assignment, $admin, $super];
     }
 
-    private function lookup(array $setup): \Illuminate\Testing\TestResponse
+    private function lookup(array $setup): TestResponse
     {
         [$reg, , , $actor, $assignment] = $setup;
 

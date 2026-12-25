@@ -17,6 +17,7 @@ use App\Services\Authentication\PrestasiInvitationService;
 use App\Support\NikManager;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use Tests\TestCase;
 
@@ -53,7 +54,7 @@ class PrestasiInvitationTest extends TestCase
     /**
      * @return array{0: PrestasiInvitation, 1: string}
      */
-    private function issueInvitation(AdmissionPeriod $period, array $overrides = []): array
+    private function issueInvitation(AdmissionPeriod $period, array $overrides = [], ?string $batchExpiry = null): array
     {
         $superadmin = User::factory()->admin()->create();
         $superadmin->assignRole('superadmin');
@@ -64,7 +65,7 @@ class PrestasiInvitationTest extends TestCase
             issuerSource: 'tk_ra_paud_asal',
             issuerName: 'TK Pertiwi Uji',
             count: 1,
-            expiresAt: now()->addDays(2),
+            expiresAt: $batchExpiry === null ? now()->addDays(2) : Carbon::parse($batchExpiry),
         );
 
         $invitation = $generated['batch']->invitations()->firstOrFail();
@@ -128,7 +129,7 @@ class PrestasiInvitationTest extends TestCase
         $period = $this->prestasiPeriod();
         [$invitation, $code] = $this->issueInvitation($period);
 
-        $this->post(route('register.store'), $this->payload('3573010101190003', $code))
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190003', $code))
             ->assertRedirect(route('activation.form'));
 
         $registration = Registration::query()->firstOrFail();
@@ -146,11 +147,11 @@ class PrestasiInvitationTest extends TestCase
         $period = $this->prestasiPeriod();
 
         // Unknown 32-hex code.
-        $this->post(route('register.store'), $this->payload('3573010101190004', str_repeat('A', 32)))
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190004', str_repeat('A', 32)))
             ->assertSessionHasErrors(['nik']);
 
         // Malformed code rejected by request validation.
-        $this->post(route('register.store'), $this->payload('3573010101190004', 'bukan-kode'))
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190004', 'bukan-kode'))
             ->assertSessionHasErrors(['invitation_code']);
 
         // Code from another period is not usable.
@@ -163,7 +164,7 @@ class PrestasiInvitationTest extends TestCase
         $otherPeriod->forceFill(['is_active' => false])->save();
         $period->forceFill(['is_active' => true])->save();
 
-        $this->post(route('register.store'), $this->payload('3573010101190004', $otherCode))
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190004', $otherCode))
             ->assertSessionHasErrors(['nik']);
 
         $this->assertSame(0, Registration::query()->count());
@@ -174,12 +175,12 @@ class PrestasiInvitationTest extends TestCase
         $period = $this->prestasiPeriod();
 
         [$expired, $expiredCode] = $this->issueInvitation($period, ['expires_at' => now()->subMinute()]);
-        $this->post(route('register.store'), $this->payload('3573010101190005', $expiredCode))
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190005', $expiredCode))
             ->assertSessionHasErrors(['nik']);
         $this->assertSame(PrestasiInvitation::STATUS_ISSUED, $expired->fresh()->status);
 
         [$revoked, $revokedCode] = $this->issueInvitation($period, ['status' => PrestasiInvitation::STATUS_REVOKED]);
-        $this->post(route('register.store'), $this->payload('3573010101190006', $revokedCode))
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190006', $revokedCode))
             ->assertSessionHasErrors(['nik']);
 
         $this->assertSame(0, Registration::query()->count());
@@ -190,11 +191,11 @@ class PrestasiInvitationTest extends TestCase
         $period = $this->prestasiPeriod();
         [$invitation, $code] = $this->issueInvitation($period);
 
-        $this->post(route('register.store'), $this->payload('3573010101190007', $code))
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190007', $code))
             ->assertRedirect(route('activation.form'));
 
         // Different NIK reusing the same code must fail closed.
-        $this->post(route('register.store'), $this->payload('3573010101190008', $code, 'Calon Lain'))
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190008', $code, 'Calon Lain'))
             ->assertSessionHasErrors(['nik']);
 
         $this->assertSame(1, Registration::query()->count());
@@ -213,8 +214,8 @@ class PrestasiInvitationTest extends TestCase
 
         $payload = $this->payload('3573010101190009', $code);
 
-        $this->post(route('register.store'), $payload)->assertRedirect(route('activation.form'));
-        $this->post(route('register.store'), $payload)->assertRedirect(route('activation.form'));
+        $this->post(route('invitation.register.store'), $payload)->assertRedirect(route('activation.form'));
+        $this->post(route('invitation.register.store'), $payload)->assertRedirect(route('activation.form'));
 
         $this->assertSame(1, Registration::query()->count());
         $this->assertSame(1, PrestasiInvitation::query()->count());
@@ -226,7 +227,7 @@ class PrestasiInvitationTest extends TestCase
         $period = $this->prestasiPeriod();
         [$invitation, $code] = $this->issueInvitation($period);
 
-        $this->post(route('register.store'), $this->payload('3573010101190010', $code))
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190010', $code))
             ->assertRedirect(route('activation.form'));
 
         // Recovery without a code: no pathway switch, no second reservation.
@@ -271,7 +272,7 @@ class PrestasiInvitationTest extends TestCase
         $period = $this->prestasiPeriod();
         [$invitation, $code] = $this->issueInvitation($period);
 
-        $this->post(route('register.store'), $this->payload('3573010101190013', $code))
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190013', $code))
             ->assertRedirect(route('activation.form'));
 
         $user = User::query()->whereNotNull('nik_lookup_hash')->firstOrFail();
@@ -291,7 +292,7 @@ class PrestasiInvitationTest extends TestCase
         $period = $this->prestasiPeriod();
         [$invitation, $code] = $this->issueInvitation($period);
 
-        $this->post(route('register.store'), $this->payload('3573010101190014', $code))
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190014', $code))
             ->assertRedirect(route('activation.form'));
 
         $superadmin = User::query()->where('id', '!=', User::query()->max('id'))->first()
@@ -316,7 +317,7 @@ class PrestasiInvitationTest extends TestCase
         $period = $this->prestasiPeriod();
         [$invitation, $code] = $this->issueInvitation($period);
 
-        $this->post(route('register.store'), $this->payload('3573010101190015', $code))
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190015', $code))
             ->assertRedirect(route('activation.form'));
 
         $user = User::query()->whereNotNull('nik_lookup_hash')->firstOrFail();
@@ -346,7 +347,7 @@ class PrestasiInvitationTest extends TestCase
     {
         $period = $this->prestasiPeriod();
         [$invitation, $code] = $this->issueInvitation($period);
-        $this->post(route('register.store'), $this->payload('3573010101190020', $code))->assertRedirect(route('activation.form'));
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190020', $code))->assertRedirect(route('activation.form'));
         $user = User::query()->whereNotNull('nik_lookup_hash')->firstOrFail();
         $otp = app(OtpService::class)->generateAndSend($user, OtpPurpose::ACTIVATION);
         User::updating(function (User $updated) use ($user): void {
@@ -364,7 +365,7 @@ class PrestasiInvitationTest extends TestCase
     {
         $period = $this->prestasiPeriod();
         [$invitation, $code] = $this->issueInvitation($period);
-        $this->post(route('register.store'), $this->payload('3573010101190021', $code))->assertRedirect(route('activation.form'));
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190021', $code))->assertRedirect(route('activation.form'));
         $user = User::query()->whereNotNull('nik_lookup_hash')->firstOrFail();
         $otp = app(OtpService::class)->generateAndSend($user, OtpPurpose::ACTIVATION);
         $period->forceFill(['prestasi_end_date' => now()->subMinute()])->save();
@@ -380,8 +381,8 @@ class PrestasiInvitationTest extends TestCase
         $period = $this->prestasiPeriod();
         [$first, $code] = $this->issueInvitation($period);
         [$second, $otherCode] = $this->issueInvitation($period);
-        $this->post(route('register.store'), $this->payload('3573010101190022', $code))->assertRedirect(route('activation.form'));
-        $this->post(route('register.store'), $this->payload('3573010101190022', $otherCode))->assertSessionHasErrors('nik');
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190022', $code))->assertRedirect(route('activation.form'));
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190022', $otherCode))->assertSessionHasErrors('nik');
         $this->assertSame(PrestasiInvitation::STATUS_RESERVED, $first->fresh()->status);
         $this->assertSame(PrestasiInvitation::STATUS_ISSUED, $second->fresh()->status);
         $this->assertDatabaseCount('registrations', 1);
@@ -393,13 +394,13 @@ class PrestasiInvitationTest extends TestCase
         [, $code] = $this->issueInvitation($period);
 
         // Failure path: unknown code must not land in old input.
-        $this->post(route('register.store'), $this->payload('3573010101190016', str_repeat('B', 32)));
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190016', str_repeat('B', 32)));
 
         $oldInput = session('_old_input', []);
         $this->assertArrayNotHasKey('invitation_code', $oldInput);
 
         // Success path: the plaintext never persists.
-        $this->post(route('register.store'), $this->payload('3573010101190017', $code))
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190017', $code))
             ->assertRedirect(route('activation.form'));
 
         $stored = PrestasiInvitation::query()->firstOrFail();
@@ -413,5 +414,50 @@ class PrestasiInvitationTest extends TestCase
         $this->assertStringNotContainsString($code, $serialized);
         $this->assertStringNotContainsString($stored->token_hash, $serialized);
         $this->assertStringNotContainsString((string) $stored->code_encrypted, $serialized);
+    }
+
+    public function test_public_form_ignores_an_invitation_code(): void
+    {
+        $period = $this->prestasiPeriod();
+        [$invitation, $code] = $this->issueInvitation($period);
+
+        $this->post(route('register.store'), $this->payload('3573010101190030', $code))->assertSessionHasErrors('nik');
+
+        $this->assertSame(PrestasiInvitation::STATUS_ISSUED, $invitation->fresh()->status);
+        $this->assertDatabaseCount('registrations', 0);
+    }
+
+    public function test_invitation_page_requires_a_code_and_does_not_reveal_the_schedule(): void
+    {
+        $period = $this->prestasiPeriod();
+
+        $this->get(route('invitation.register'))->assertOk()->assertSee('name="invitation_code"', false)
+            ->assertDontSee($period->prestasi_end_date->translatedFormat('d F Y'));
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190031'))->assertSessionHasErrors('invitation_code');
+        $this->postJson(route('invitation.check'), ['invitation_code' => str_repeat('A', 32)])
+            ->assertUnprocessable()->assertExactJson(['message' => PrestasiInvitationService::GENERIC_REJECTION]);
+        $this->postJson(route('invitation.check'), ['invitation_code' => ['x']])->assertUnprocessable();
+    }
+
+    public function test_code_holder_sees_the_schedule_before_it_starts_but_can_only_register_inside_it(): void
+    {
+        $this->travelTo('2027-02-01 09:00:00');
+        $period = AdmissionPeriod::factory()->active()->create([
+            'academic_year' => '2027/2028', 'start_date' => '2027-03-01 07:00:00', 'end_date' => '2027-03-31 15:00:00',
+            'prestasi_start_date' => '2027-02-10 07:00:00', 'prestasi_end_date' => '2027-02-20 15:00:00',
+        ]);
+        [$invitation, $code] = $this->issueInvitation($period, ['expires_at' => '2027-02-20 15:00:00'], '2027-02-20 14:00:00');
+
+        $this->postJson(route('invitation.check'), ['invitation_code' => $code])->assertOk()->assertExactJson([
+            'open' => false, 'not_started' => true, 'academic_year' => '2027/2028',
+            'starts_at' => 'Rabu, 10 Februari 2027, 07.00 WIB', 'ends_at' => 'Sabtu, 20 Februari 2027, 15.00 WIB',
+        ]);
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190032', $code))->assertSessionHasErrors('nik');
+        $this->assertDatabaseCount('registrations', 0);
+
+        $this->travelTo('2027-02-10 07:00:00');
+        $this->postJson(route('invitation.check'), ['invitation_code' => strtolower($code)])->assertOk()->assertJson(['open' => true]);
+        $this->post(route('invitation.register.store'), $this->payload('3573010101190032', $code))->assertRedirect(route('activation.form'));
+        $this->assertSame(PrestasiInvitation::STATUS_RESERVED, $invitation->fresh()->status);
     }
 }

@@ -8,9 +8,15 @@ use App\Actions\Authentication\RegisterApplicantAction;
 use App\Exceptions\OtpPhoneLimitException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ApplicantRegisterRequest;
+use App\Http\Requests\Auth\InvitationRegisterRequest;
 use App\Models\AdmissionPeriod;
 use App\Models\OtpWaitlistEntry;
+use App\Services\Authentication\PrestasiInvitationService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
@@ -34,13 +40,53 @@ class ApplicantRegisterController extends Controller
         ]);
     }
 
+    /** Private page opened from an invitation QR; its schedule is only shown to a code holder. */
+    public function createInvitation(): Response|RedirectResponse
+    {
+        if (Auth::guard('web')->check()) {
+            return redirect()->route('applicant.dashboard');
+        }
+
+        return response()->view('auth.invitation-register')
+            ->header('Cache-Control', 'no-store, max-age=0')
+            ->header('Referrer-Policy', 'no-referrer');
+    }
+
+    public function checkInvitation(Request $request, PrestasiInvitationService $invitations): JsonResponse
+    {
+        $code = $request->input('invitation_code');
+        $period = is_string($code) ? $invitations->periodForHolder($code) : null;
+
+        if ($period?->prestasi_start_date === null || $period->prestasi_end_date === null) {
+            return response()->json(['message' => PrestasiInvitationService::GENERIC_REJECTION], 422);
+        }
+
+        $format = fn (\DateTimeInterface $date): string => Carbon::instance($date)->translatedFormat('l, d F Y, H.i').' WIB';
+
+        return response()->json([
+            'open' => $period->isOpenForPathway('prestasi'),
+            'not_started' => $period->prestasi_start_date->isFuture(),
+            'starts_at' => $format($period->prestasi_start_date),
+            'ends_at' => $format($period->prestasi_end_date),
+            'academic_year' => $period->academic_year,
+        ]);
+    }
+
     /**
-     * Handle initial applicant registration or pending registration recovery.
+     * Public (Umum) registration or pending registration recovery.
      */
-    public function store(
-        ApplicantRegisterRequest $request,
-        RegisterApplicantAction $action
-    ): RedirectResponse {
+    public function store(ApplicantRegisterRequest $request, RegisterApplicantAction $action): RedirectResponse
+    {
+        return $this->register($request, $action);
+    }
+
+    public function storeInvitation(InvitationRegisterRequest $request, RegisterApplicantAction $action): RedirectResponse
+    {
+        return $this->register($request, $action);
+    }
+
+    private function register(ApplicantRegisterRequest $request, RegisterApplicantAction $action): RedirectResponse
+    {
         $ipLimit = (int) config('ppdb.registration_ip_limit', 30);
         $throttleKey = 'register:ip:'.$request->ip();
         if ($ipLimit !== 0 && RateLimiter::tooManyAttempts($throttleKey, $ipLimit)) {

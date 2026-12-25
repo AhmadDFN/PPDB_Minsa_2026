@@ -38,6 +38,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Tests\Support\UploadPdfFixture;
 use Tests\TestCase;
 
 class RegistrationWorkflowTest extends TestCase
@@ -495,8 +496,8 @@ class RegistrationWorkflowTest extends TestCase
         $lease = app(RegistrationReviewLeaseService::class)->acquire($second['registration']->fresh(), $admin);
         $action->execute($second['registration']->fresh(), $admin, null, null, $lease->generation);
 
-        $this->assertSame('270001', $first['registration']->fresh()->registration_number);
-        $this->assertSame('270002', $second['registration']->fresh()->registration_number);
+        $this->assertSame('270101', $first['registration']->fresh()->registration_number);
+        $this->assertSame('270102', $second['registration']->fresh()->registration_number);
         $this->assertDatabaseCount('yearly_registration_sequences', 1);
     }
 
@@ -526,8 +527,8 @@ class RegistrationWorkflowTest extends TestCase
         $lease = app(RegistrationReviewLeaseService::class)->acquire($second['registration']->fresh(), $admin);
         $action->execute($second['registration']->fresh(), $admin, null, null, $lease->generation);
 
-        $this->assertSame('270001', $first['registration']->fresh()->registration_number);
-        $this->assertSame('270002', $second['registration']->fresh()->registration_number);
+        $this->assertSame('270101', $first['registration']->fresh()->registration_number);
+        $this->assertSame('270102', $second['registration']->fresh()->registration_number);
         $this->assertDatabaseCount('yearly_registration_sequences', 1);
     }
 
@@ -583,8 +584,8 @@ class RegistrationWorkflowTest extends TestCase
         $lease = app(RegistrationReviewLeaseService::class)->acquire($second['registration']->fresh(), $admin);
         $action->execute($second['registration']->fresh(), $admin, null, null, $lease->generation);
 
-        $this->assertSame('270001', $first['registration']->fresh()->registration_number);
-        $this->assertSame('270002', $second['registration']->fresh()->registration_number);
+        $this->assertSame('270101', $first['registration']->fresh()->registration_number);
+        $this->assertSame('270102', $second['registration']->fresh()->registration_number);
         $this->assertDatabaseCount('yearly_registration_sequences', 1);
     }
 
@@ -900,7 +901,7 @@ class RegistrationWorkflowTest extends TestCase
 
         $this->actingAs($data['user'])
             ->post(route('applicant.documents.upload', $data['requirement']->id), [
-                'file' => UploadedFile::fake()->createWithContent('akta-baru.pdf', \Tests\Support\UploadPdfFixture::bytes()),
+                'file' => UploadedFile::fake()->createWithContent('akta-baru.pdf', UploadPdfFixture::bytes()),
                 'reason' => 'Memperbarui hasil pindai',
             ] + $this->revisionFields($data['registration']))
             ->assertRedirect(route('applicant.documents.index'));

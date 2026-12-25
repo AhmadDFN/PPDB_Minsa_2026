@@ -188,9 +188,9 @@ class MySqlApprovalConcurrencyTest extends TestCase
 
             public ?string $firstNumber = null;
 
-            public function generateQueueNumber(AdmissionPeriod $period): array
+            public function generateQueueNumber(AdmissionPeriod $period, string $pathway): array
             {
-                $result = parent::generateQueueNumber($period);
+                $result = parent::generateQueueNumber($period, $pathway);
                 $this->calls++;
                 if ($this->calls === 1) {
                     $this->firstNumber = $result['registration_number'];

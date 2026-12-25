@@ -286,7 +286,7 @@ class P07SubmissionTest extends TestCase
         $first = $action->execute($private, $actor, null, null, $privateGeneration);
         $second = $action->execute($public, $actor, null, null, $publicGeneration);
         $this->assertSame('270001', $first->registration_number);
-        $this->assertSame('270002', $second->registration_number);
+        $this->assertSame('270101', $second->registration_number);
     }
 
     public function test_pending_overlay_blocks_submit_and_late_autosave_is_rejected(): void

@@ -42,6 +42,10 @@ class PrestasiConfigurationTest extends TestCase
         $this->assertSame($data['prestasi_start_date'], $period->prestasi_start_date->format('Y-m-d H:i:s'));
         $this->assertArrayNotHasKey('prestasi_start_date', $period->toArray());
         $this->assertDatabaseHas('document_requirements', ['admission_period_id' => $period->id, 'code' => 'SURAT_REKOMENDASI_PRESTASI', 'is_required' => true, 'program_id' => null]);
+        $this->assertDatabaseHas('document_requirements', ['admission_period_id' => $period->id, 'code' => 'PIAGAM_PRESTASI', 'is_required' => true, 'program_id' => null]);
+        $certificate = $period->documentRequirements()->where('code', 'PIAGAM_PRESTASI')->firstOrFail();
+        $this->post(route('admin.document-requirements.toggle', $certificate))->assertSessionHasErrors('code');
+        $this->assertTrue($certificate->fresh()->is_required);
         Registration::factory()->create(['admission_period_id' => $period->id]);
         $this->put(route('admin.admission-periods.update', $period), array_replace($data, ['prestasi_end_date' => '2027-03-30 16:00:00']))->assertSessionHasErrors('prestasi_start_date');
         $this->put(route('admin.admission-periods.update', $period), array_diff_key($data, ['prestasi_start_date' => true, 'prestasi_end_date' => true]))->assertSessionHas('success');

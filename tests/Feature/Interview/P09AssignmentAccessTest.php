@@ -34,7 +34,7 @@ class P09AssignmentAccessTest extends TestCase
         $reg = $this->readyRegistration();
         $batch = InterviewBatch::factory()->create([
             'admission_period_id' => $reg->admission_period_id, 'batch_number' => 1,
-            'sequence_start' => 1, 'sequence_end' => 10, 'quota' => 10,
+            'sequence_start' => 101, 'sequence_end' => 110, 'quota' => 10,
             'schedule_kind' => 'common', 'interview_date' => now()->addDay()->toDateString(),
         ]);
         $admin = User::factory()->admin()->create();
@@ -173,7 +173,7 @@ class P09AssignmentAccessTest extends TestCase
         [$reg, $batch, $stage, $actor, $assignment, $admin] = $this->scenario();
         $otherBatch = InterviewBatch::factory()->create([
             'admission_period_id' => $reg->admission_period_id, 'batch_number' => 2,
-            'sequence_start' => 11, 'sequence_end' => 20, 'quota' => 10,
+            'sequence_start' => 111, 'sequence_end' => 120, 'quota' => 10,
             'schedule_kind' => 'common', 'interview_date' => now()->addDays(2)->toDateString(),
         ]);
         $other = InterviewAssignment::create([
