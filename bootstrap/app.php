@@ -23,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request): string => $request->is('admin', 'admin/*', 'wawancara', 'wawancara/*')
             ? route('admin.login')
             : route('login'));
+        // Daftar proxy ada di config/trustedproxy.php. Host tidak diteruskan karena pengunjung bisa mengisinya sendiri.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
         $middleware->alias([
             'active' => EnsureAccountIsActive::class,
             'applicant' => EnsureApplicant::class,

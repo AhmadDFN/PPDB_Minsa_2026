@@ -25,7 +25,13 @@ class InterviewMasterSeeder extends Seeder
             return;
         }
 
-        // 1. Seed Tahap Wawancara & Poin Penilaian
+        $this->seedStages($period);
+        $this->seedBatches($period);
+    }
+
+    /** Seed Tahap Wawancara & Poin Penilaian. */
+    public function seedStages(AdmissionPeriod $period): void
+    {
         $stages = [
             [
                 'stage_order' => 1,
@@ -99,8 +105,11 @@ class InterviewMasterSeeder extends Seeder
                 );
             }
         }
+    }
 
-        // 2. Seed Default Batch Jadwal Wawancara (70 nomor per hari/batch)
+    /** Seed Default Batch Jadwal Wawancara (70 nomor per hari/batch). */
+    private function seedBatches(AdmissionPeriod $period): void
+    {
         $startDate = $period->start_date ? Carbon::parse($period->start_date)->addDays(7) : Carbon::today()->addDays(7);
 
         $defaultBatches = [

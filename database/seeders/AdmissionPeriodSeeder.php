@@ -31,6 +31,11 @@ class AdmissionPeriodSeeder extends Seeder
             ]
         );
 
+        $this->seedProgramsAndDocuments($period);
+    }
+
+    public function seedProgramsAndDocuments(AdmissionPeriod $period): void
+    {
         $programs = Program::all();
         foreach ($programs as $program) {
             AdmissionPeriodProgram::firstOrCreate([
