@@ -25,11 +25,14 @@ class FaqSearch
         'beda' => 'perbedaan', 'daftar' => 'mendaftar', 'pendaftaran' => 'mendaftar', 'berkas' => 'dokumen',
         'file' => 'dokumen', 'hp' => 'ponsel', 'memilih' => 'pilih', 'mengunggah' => 'unggah', 'unggahan' => 'unggah',
         'upload' => 'unggah', 'mengisi' => 'isi', 'wa' => 'whatsapp', 'password' => 'sandi', 'umur' => 'usia',
-        'bikin' => 'buat', 'membuat' => 'buat', 'mengganti' => 'ganti', 'kenapa' => 'mengapa', 'no' => 'nomor', 'seragam' => 'pakaian', 'baju' => 'pakaian',
+        'bikin' => 'buat', 'membuat' => 'buat', 'mengganti' => 'ganti', 'kenapa' => 'mengapa', 'no' => 'nomor', 'prestasi' => 'undangan', 'diundang' => 'undangan', 'seragam' => 'pakaian', 'baju' => 'pakaian',
     ];
 
-    /** Topik lain, serta jalur undangan yang tidak ditampilkan untuk umum (keputusan pemilik D08). */
-    private const UNSUPPORTED_TERMS = ['smp', 'mts', 'sma', 'smk', 'prestasi', 'undangan'];
+    /** Topik di luar penerimaan murid madrasah ini. */
+    private const UNSUPPORTED_TERMS = ['smp', 'mts', 'sma', 'smk'];
+
+    /** Selalu dijawab dengan penjelasan umum, karena jadwal Jalur Undangan tidak ditampilkan untuk umum. */
+    private const INVITATION_FAQ_ID = 'jalur-undangan';
 
     /** @var list<Faq> */
     private array $faqs;
@@ -47,6 +50,9 @@ class FaqSearch
         $uniqueTokens = array_values(array_unique($queryTokens));
         if ($uniqueTokens === [] || array_intersect($uniqueTokens, self::UNSUPPORTED_TERMS) !== []) {
             return [];
+        }
+        if (in_array('undangan', $uniqueTokens, true) && array_intersect($uniqueTokens, ['piagam', 'sertifikat']) === []) {
+            return array_values(array_filter($this->faqs, fn (array $faq): bool => $faq['id'] === self::INVITATION_FAQ_ID));
         }
 
         foreach ($this->faqs as $faq) {

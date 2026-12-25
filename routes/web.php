@@ -35,6 +35,7 @@ use App\Http\Controllers\Applicant\RegistrationPdfController;
 use App\Http\Controllers\Applicant\RegistrationReviewController;
 use App\Http\Controllers\Applicant\RegistrationSubmissionController;
 use App\Http\Controllers\Applicant\SectionDraftController;
+use App\Http\Controllers\FaqAnswerController;
 use App\Http\Controllers\Interview\InterviewAssessmentController;
 use App\Http\Controllers\Interview\InterviewAttendanceController;
 use App\Http\Controllers\Interview\InterviewerPortalController;
@@ -43,11 +44,8 @@ use App\Http\Middleware\AddInertiaPocHeaders;
 use App\Http\Middleware\EnsureInertiaPocEnabled;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AdmissionPeriod;
-use App\Support\FaqSearch;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 
 /*
 |--------------------------------------------------------------------------
@@ -56,7 +54,7 @@ use Illuminate\Support\Str;
 */
 
 // Public Homepage
-Route::get('/', function (Request $request, FaqSearch $faqSearch) {
+Route::get('/', function () {
     $activePeriod = null;
 
     try {
@@ -71,25 +69,13 @@ Route::get('/', function (Request $request, FaqSearch $faqSearch) {
         $activePeriod = null;
     }
 
-    $closedNotice = $activePeriod ? $activePeriod->publicRegistrationNotice() : 'Pendaftaran belum dibuka';
-    $faqQuery = is_string($request->query('tanya')) ? Str::limit(trim($request->query('tanya')), 120, '') : '';
-
     return view('welcome', [
         'activePeriod' => $activePeriod,
-        'closedNotice' => $closedNotice,
-        'faqQuery' => $faqQuery,
-        'faqResults' => $faqQuery === '' ? [] : $faqSearch->search($faqQuery),
-        'faqReplacements' => [
-            '{jadwal}' => $closedNotice === null
-                ? 'Pendaftaran sedang dibuka sampai '.$activePeriod->end_date->translatedFormat('d F Y').'.'
-                : $closedNotice.'.',
-            '{periode}' => $activePeriod
-                ? 'Pendaftaran ini untuk Tahun Ajaran '.$activePeriod->academic_year.'.'
-                : 'Tahun ajaran diumumkan saat jadwal pendaftaran ditetapkan.',
-            '{otp_menit}' => (string) config('ppdb.otp.expiry_minutes'),
-        ],
+        'closedNotice' => $activePeriod ? $activePeriod->publicRegistrationNotice() : 'Pendaftaran belum dibuka',
     ]);
 })->name('home');
+
+Route::post('/tanya', FaqAnswerController::class)->middleware('throttle:30,1')->name('faq.answer');
 
 // Authentication Routes (Applicant & Administrator)
 require __DIR__.'/auth.php';

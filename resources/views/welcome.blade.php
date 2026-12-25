@@ -468,29 +468,6 @@
                     <span class="badge badge-primary mb-4">INFORMASI PENDAFTARAN</span>
                     <h3 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Pertanyaan yang Sering Diajukan</h3>
                 </div>
-                <form method="GET" action="{{ route('home') }}#faq" role="search" class="max-w-3xl mx-auto mb-6">
-                    <label for="faq-tanya" class="block text-sm font-semibold text-white mb-2">Cari jawaban</label>
-                    <div class="flex flex-col sm:flex-row gap-3">
-                        <input id="faq-tanya" name="tanya" type="search" value="{{ $faqQuery }}" maxlength="120" required autocomplete="off"
-                            placeholder="Contoh: dokumen apa saja yang wajib?"
-                            class="min-h-12 w-full flex-1 rounded-xl border border-white/10 bg-white/5 px-4 text-base text-white placeholder-[#8490AB] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">
-                        <button type="submit" class="btn btn-primary min-h-12 justify-center">Cari</button>
-                    </div>
-                </form>
-                @if ($faqQuery !== '')
-                    <div role="status" class="max-w-3xl mx-auto mb-8 space-y-3">
-                        @forelse ($faqResults as $faq)
-                            <div class="rounded-2xl border border-emerald-600/20 bg-white/5 px-4 py-4 sm:px-5">
-                                <h4 class="font-bold text-white text-sm sm:text-base">{{ $faq['question'] }}</h4>
-                                <p class="mt-2 text-sm leading-relaxed text-[#8892A8]">{{ strtr($faq['answer'], $faqReplacements) }}</p>
-                            </div>
-                        @empty
-                            <div class="rounded-2xl border border-white/10 bg-white/5 px-4 py-4 sm:px-5">
-                                <p class="text-sm leading-relaxed text-[#8892A8]">Belum ada jawaban untuk pertanyaan itu. Coba kata lain, atau hubungi PTSP melalui <a href="#lokasi" class="font-semibold text-emerald-400 underline underline-offset-4">kartu Kontak</a>.</p>
-                            </div>
-                        @endforelse
-                    </div>
-                @endif
                 <div class="max-w-3xl mx-auto space-y-3">
                     <details data-reveal class="group rounded-2xl border border-white/10 bg-white/5">
                         <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 sm:px-5 [&amp;::-webkit-details-marker]:hidden">
@@ -644,5 +621,7 @@
             </div>
         </div>
     </div>
+
+    @include('partials.faq-bot')
 </body>
 </html>

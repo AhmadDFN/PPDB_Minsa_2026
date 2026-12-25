@@ -182,7 +182,7 @@
     {
         "id": "kontak",
         "question": "Berapa nomor WhatsApp dan jam layanan PTSP?",
-        "answer": "Nomor telepon, WhatsApp, dan email ada di kartu Kontak di halaman ini. PTSP melayani Senin sampai Jumat, pukul 07.00 sampai 15.00 WIB.",
+        "answer": "WhatsApp PTSP: 0851-9591-5994. Telepon: (0351) 462046. PTSP melayani Senin sampai Jumat, pukul 07.00 sampai 15.00 WIB.",
         "aliases": [
             "nomor wa ptsp",
             "nomor whatsapp petugas ppdbm",
@@ -250,7 +250,7 @@
     {
         "id": "jadwal",
         "question": "Kapan pendaftaran dibuka?",
-        "answer": "{jadwal} Jadwal terbaru selalu ditampilkan di halaman ini.",
+        "answer": "{jadwal} Jadwal terbaru selalu ditampilkan di halaman depan.",
         "aliases": [
             "pendaftaran kapan",
             "kapan tanggal buka pendaftaran jalur umum",
@@ -428,6 +428,16 @@
             "daftar offline",
             "daftar langsung di sekolah",
             "bantuan daftar langsung di ptsp"
+        ]
+    },
+    {
+        "id": "jalur-undangan",
+        "question": "Apa itu Jalur Undangan?",
+        "answer": "Jalur Undangan hanya untuk anak yang menerima kode undangan dari madrasah. Penerima undangan mendaftar dengan memindai kode QR pada undangannya, dan melengkapi surat rekomendasi serta piagam selain berkas biasa. Tanpa kode undangan, silakan mendaftar lewat Jalur Umum.",
+        "aliases": [
+            "jalur prestasi",
+            "cara dapat undangan",
+            "syarat jalur undangan"
         ]
     }
 ]
