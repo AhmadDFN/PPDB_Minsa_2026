@@ -79,7 +79,7 @@ class P08SchedulingTest extends TestCase
         $admin = $this->staff();
         $super = $this->staff('superadmin');
         $reg = $this->readyRegistration();
-        $this->batch($reg, 1, 1, 1, 2);
+        $this->batch($reg, 1, 101, 101, 2);
         $reg = $this->approve($reg, $admin);
         $number = $reg->registration_number;
         $reg->submissionSnapshots()->delete();
@@ -114,8 +114,8 @@ class P08SchedulingTest extends TestCase
         $first = $this->readyRegistration();
         $second = $this->readyRegistration();
         $third = $this->readyRegistration();
-        $batch = $this->batch($first, 1, 1, 3, 2, 1);
-        $outside = $this->batch($first, 2, 50, 60, 10, 0, 'common', 2);
+        $batch = $this->batch($first, 1, 101, 103, 2, 1);
+        $outside = $this->batch($first, 2, 150, 160, 10, 0, 'common', 2);
         $first = $this->approve($first, $admin);
         $second = $this->approve($second, $admin);
         $third = $this->approve($third, $admin);
@@ -143,8 +143,8 @@ class P08SchedulingTest extends TestCase
         $other = $this->readyRegistration();
         $service = app(InterviewScheduleService::class);
         $service->setPublicationMode($reg->admissionPeriod, $super, 'manual', null);
-        $a = $this->batch($reg, 1, 1, 1, 2);
-        $b = $this->batch($reg, 2, 2, 2, 2, 0, 'common', 2);
+        $a = $this->batch($reg, 1, 101, 101, 2);
+        $b = $this->batch($reg, 2, 102, 102, 2, 0, 'common', 2);
         $reg = $this->approve($reg, $admin);
         $other = $this->approve($other, $admin);
         $user = $reg->applicant->user;
@@ -171,7 +171,7 @@ class P08SchedulingTest extends TestCase
         $reg->refresh();
         $this->assertSame($b->id, $reg->interview_batch_id);
         $this->assertTrue($version->fresh()->isOutdated());
-        $this->assertSame('270001', $reg->registration_number);
+        $this->assertSame('270101', $reg->registration_number);
         $service->assign($reg, $admin, 'common', $a->id, $reg->schedule_revision, 'Synthetic return');
         $reg->refresh();
         $service->swap($reg, $other, $admin, 'common', $reg->schedule_revision, $other->schedule_revision, 'Synthetic swap');
@@ -188,9 +188,9 @@ class P08SchedulingTest extends TestCase
         $reg = $this->unggulanRegistration($super);
         $service = app(InterviewScheduleService::class);
         $service->setPublicationMode($reg->admissionPeriod, $super, 'scheduled', now()->addMinutes(5));
-        $common = $this->batch($reg, 1, 1, 2, 2);
-        $same = $this->batch($reg, 2, 1, 1, 2, 0, 'psychology', 1);
-        $valid = $this->batch($reg, 3, 2, 3, 2, 0, 'psychology', 2);
+        $common = $this->batch($reg, 1, 101, 102, 2);
+        $same = $this->batch($reg, 2, 101, 101, 2, 0, 'psychology', 1);
+        $valid = $this->batch($reg, 3, 102, 103, 2, 0, 'psychology', 2);
         $reg = $this->approve($reg, $admin);
         $this->assertSame($common->id, $reg->interview_batch_id);
         $this->assertNull($reg->psychology_batch_id);
@@ -201,7 +201,7 @@ class P08SchedulingTest extends TestCase
         $this->travel(6)->minutes();
         $this->assertTrue($service->allRequiredPublished($reg));
         $this->actingAs($reg->applicant->user)->get(route('applicant.dashboard'))->assertOk()->assertSee('Synthetic batch 1')->assertSee('Synthetic batch 3')->assertDontSee('Synthetic batch 2');
-        $this->assertSame('270001', $reg->registration_number);
+        $this->assertSame('270101', $reg->registration_number);
     }
 
     public function test_unggulan_same_day_after_common_stage_is_assigned_and_published(): void
@@ -211,8 +211,8 @@ class P08SchedulingTest extends TestCase
         $reg = $this->unggulanRegistration($super);
         $service = app(InterviewScheduleService::class);
         $service->setPublicationMode($reg->admissionPeriod, $super, 'scheduled', now()->addMinutes(5));
-        $common = $this->batch($reg, 1, 1, 1, 2);
-        $psychology = $this->batch($reg, 2, 1, 1, 2, 0, 'psychology', 1, '12:00', '14:00');
+        $common = $this->batch($reg, 1, 101, 101, 2);
+        $psychology = $this->batch($reg, 2, 101, 101, 2, 0, 'psychology', 1, '12:00', '14:00');
 
         $reg = $this->approve($reg, $admin)->fresh();
 
@@ -227,9 +227,9 @@ class P08SchedulingTest extends TestCase
     {
         $admin = $this->staff();
         $reg = $this->unggulanRegistration($this->staff('superadmin'));
-        $this->batch($reg, 1, 1, 1, 2);
-        $overlapping = $this->batch($reg, 2, 1, 1, 2, 0, 'psychology', 1, '11:59', '13:00');
-        $earlier = $this->batch($reg, 3, 1, 1, 2, 0, 'psychology', 1, '06:00', '08:00');
+        $this->batch($reg, 1, 101, 101, 2);
+        $overlapping = $this->batch($reg, 2, 101, 101, 2, 0, 'psychology', 1, '11:59', '13:00');
+        $earlier = $this->batch($reg, 3, 101, 101, 2, 0, 'psychology', 1, '06:00', '08:00');
 
         $reg = $this->approve($reg, $admin)->fresh();
 
@@ -245,9 +245,9 @@ class P08SchedulingTest extends TestCase
     {
         $admin = $this->staff();
         $reg = $this->unggulanRegistration($this->staff('superadmin'));
-        $common = $this->batch($reg, 1, 1, 1, 2);
-        $this->batch($reg, 2, 1, 1, 2, 0, 'psychology', 1, '12:00', '14:00');
-        $later = $this->batch($reg, 3, 2, 2, 2, 0, 'common', 1, '12:00', '15:00');
+        $common = $this->batch($reg, 1, 101, 101, 2);
+        $this->batch($reg, 2, 101, 101, 2, 0, 'psychology', 1, '12:00', '14:00');
+        $later = $this->batch($reg, 3, 102, 102, 2, 0, 'common', 1, '12:00', '15:00');
         $reg = $this->approve($reg, $admin)->fresh();
 
         $this->actingAs($admin)->postJson(route('admin.interview-scheduling.assign', $reg), ['kind' => 'common', 'batch_id' => $later->id, 'expected_schedule_revision' => $reg->schedule_revision, 'reason' => 'Synthetic conflict'])
@@ -261,8 +261,8 @@ class P08SchedulingTest extends TestCase
         $super = $this->staff('superadmin');
         $reg = $this->readyRegistration();
         $other = $this->readyRegistration();
-        $a = $this->batch($reg, 1, 1, 1, 2);
-        $b = $this->batch($reg, 2, 2, 2, 2, 0, 'common', 2);
+        $a = $this->batch($reg, 1, 101, 101, 2);
+        $b = $this->batch($reg, 2, 102, 102, 2, 0, 'common', 2);
         $reg = $this->approve($reg, $admin)->fresh();
         $other = $this->approve($other, $admin)->fresh();
         $this->actingAs($admin)->get(route('admin.interview-batches.index'))->assertForbidden();
@@ -296,8 +296,8 @@ class P08SchedulingTest extends TestCase
     {
         $admin = $this->staff();
         $reg = $this->unggulanRegistration($this->staff('superadmin'));
-        $common = $this->batch($reg, 1, 1, 1, 2);
-        $psychology = $this->batch($reg, 2, 1, 1, 2, 0, 'psychology', 1, '12:00', '14:00');
+        $common = $this->batch($reg, 1, 101, 101, 2);
+        $psychology = $this->batch($reg, 2, 101, 101, 2, 0, 'psychology', 1, '12:00', '14:00');
         $reg = $this->approve($reg, $admin)->fresh();
         CommunicationConsent::query()->updateOrCreate(
             ['user_id' => $reg->applicant->user_id, 'purpose' => CommunicationConsent::WHATSAPP_COMMUNICATION],

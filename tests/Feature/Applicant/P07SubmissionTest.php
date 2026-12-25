@@ -16,6 +16,7 @@ use App\Models\ApplicantAddress;
 use App\Models\ApplicantEducation;
 use App\Models\ApplicantGuardian;
 use App\Models\DocumentRequirement;
+use App\Models\InterviewBatch;
 use App\Models\Program;
 use App\Models\Registration;
 use App\Models\RegistrationDocument;
@@ -282,11 +283,19 @@ class P07SubmissionTest extends TestCase
         $privateGeneration = $this->acquire($private, $actor);
         $publicGeneration = $this->acquire($public, $actor);
         $this->approvalRejected($public, $actor, $publicGeneration, 'registration');
+        $batch = fn (AdmissionPeriod $period, int $start, int $end): InterviewBatch => InterviewBatch::factory()->create([
+            'admission_period_id' => $period->id, 'sequence_start' => $start, 'sequence_end' => $end, 'quota' => 100,
+            'schedule_kind' => 'common', 'interview_date' => now()->addDay()->toDateString(),
+        ]);
+        $invitationBatch = $batch($privatePeriod, 1, 100);
+        $publicBatch = $batch($publicPeriod, 101, 200);
         $action = app(ApproveAndAssignQueueNumberAction::class);
         $first = $action->execute($private, $actor, null, null, $privateGeneration);
         $second = $action->execute($public, $actor, null, null, $publicGeneration);
         $this->assertSame('270001', $first->registration_number);
-        $this->assertSame('270002', $second->registration_number);
+        $this->assertSame('270101', $second->registration_number);
+        $this->assertSame($invitationBatch->id, $first->interview_batch_id);
+        $this->assertSame($publicBatch->id, $second->interview_batch_id);
     }
 
     public function test_pending_overlay_blocks_submit_and_late_autosave_is_rejected(): void

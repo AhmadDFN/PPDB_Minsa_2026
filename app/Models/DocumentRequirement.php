@@ -25,14 +25,14 @@ class DocumentRequirement extends Model
             $isRecommendation = strtoupper(trim((string) $requirement->code)) === DocumentRequirementService::RECOMMENDATION_CODE;
             if ($requirement->exists && strtoupper(trim((string) $requirement->getRawOriginal('code'))) === DocumentRequirementService::RECOMMENDATION_CODE
                 && ($requirement->isDirty('code') || $requirement->isDirty('admission_period_id'))) {
-                throw ValidationException::withMessages(['code' => 'Persyaratan rekomendasi Prestasi tidak dapat dipindahkan atau diganti kodenya.']);
+                throw ValidationException::withMessages(['code' => 'Persyaratan rekomendasi Jalur Undangan tidak dapat dipindahkan atau diganti kodenya.']);
             }
             if ($isRecommendation) {
                 if ($requirement->exists && $requirement->isDirty('code')) {
                     throw ValidationException::withMessages(['code' => 'Buat persyaratan rekomendasi baru; jangan ubah jenis dokumen yang ada.']);
                 }
                 if ($requirement->program_id !== null || ! $requirement->is_required) {
-                    throw ValidationException::withMessages(['code' => 'Surat rekomendasi Prestasi wajib dan berlaku untuk semua program.']);
+                    throw ValidationException::withMessages(['code' => 'Surat rekomendasi Jalur Undangan wajib dan berlaku untuk semua program.']);
                 }
                 $duplicate = self::query()->where('admission_period_id', $requirement->admission_period_id)
                     ->whereRaw('UPPER(TRIM(code)) = ?', [DocumentRequirementService::RECOMMENDATION_CODE]);
@@ -40,7 +40,7 @@ class DocumentRequirement extends Model
                     $duplicate->whereKeyNot($requirement->id);
                 }
                 if ($duplicate->exists()) {
-                    throw ValidationException::withMessages(['code' => 'Persyaratan rekomendasi Prestasi sudah tersedia pada periode ini.']);
+                    throw ValidationException::withMessages(['code' => 'Persyaratan rekomendasi Jalur Undangan sudah tersedia pada periode ini.']);
                 }
             }
 

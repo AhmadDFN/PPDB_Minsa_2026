@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\Authentication\PrestasiInvitationService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\View;
 use Tests\TestCase;
 
 /**
@@ -260,11 +261,19 @@ class PrestasiInvitationBatchTest extends TestCase
         );
         $batch = $generated['batch'];
 
+        $qrSources = [];
+        View::composer('admin.prestasi-invitations.batch-pdf', function ($view) use (&$qrSources): void {
+            $qrSources = array_column($view->getData()['rows'], 'qr');
+        });
+
         $response = $this->actingAs($admin)->post(route('admin.prestasi-invitations.pdf', $batch));
 
         $response->assertOk();
         $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
         $this->assertStringStartsWith('%PDF', $response->getContent());
+        // DomPDF drops inline SVG, so each QR must be an image source.
+        $this->assertCount(2, $qrSources);
+        $this->assertStringStartsWith('data:image/svg+xml;base64,', $qrSources[0]);
 
         // Audit entry exists and leaks nothing.
         $payloads = AdminConfigurationAuditLog::query()
@@ -277,5 +286,28 @@ class PrestasiInvitationBatchTest extends TestCase
                 $this->assertStringNotContainsString($code, (string) $payload);
             }
         }
+    }
+
+    public function test_all_schools_share_one_hundred_places_and_unused_codes_give_theirs_back(): void
+    {
+        $period = $this->prestasiPeriod();
+        $this->actingAs($this->superadmin());
+        $this->post(route('admin.prestasi-invitations.store'), $this->storePayload($period->id, ['count' => '60']))->assertOk();
+        $this->post(route('admin.prestasi-invitations.store'), $this->storePayload($period->id, ['count' => '41', 'issuer_name' => 'RA Lain']))
+            ->assertSessionHasErrors(['count' => 'Kuota undangan 100 anak untuk semua sekolah. Sisa kuota: 40.']);
+        $this->post(route('admin.prestasi-invitations.store'), $this->storePayload($period->id, ['count' => '40', 'issuer_name' => 'RA Lain']))
+            ->assertOk()->assertSee('100 dari 100 undangan terpakai');
+
+        [$revoked, $expired, $consumed] = PrestasiInvitation::query()->orderBy('id')->limit(3)->get()->all();
+        $this->post(route('admin.prestasi-invitations.revoke', $revoked));
+        $expired->forceFill(['expires_at' => now()->subMinute()])->save();
+        $consumed->forceFill(['status' => PrestasiInvitation::STATUS_CONSUMED, 'consumed_at' => now(), 'expires_at' => now()->subMinute()])->save();
+
+        $this->get(route('admin.prestasi-invitations.index'))->assertOk()
+            ->assertSee('98 dari 100 undangan terpakai')
+            ->assertSee('Belum dipakai')->assertSee('Sudah dipakai')->assertSee('Kedaluwarsa')->assertSee('Dicabut')
+            ->assertDontSee('Prestasi');
+        $this->post(route('admin.prestasi-invitations.store'), $this->storePayload($period->id, ['count' => '3']))->assertSessionHasErrors('count');
+        $this->post(route('admin.prestasi-invitations.store'), $this->storePayload($period->id, ['count' => '2']))->assertOk();
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -54,6 +55,27 @@ class PrestasiInvitation extends Model
     public function batch(): BelongsTo
     {
         return $this->belongsTo(PrestasiInvitationBatch::class, 'batch_id');
+    }
+
+    /** Unused codes that were revoked or ran out of time give their place back. */
+    public function scopeCountedInQuota(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $counted) => $counted
+            ->where('status', self::STATUS_CONSUMED)
+            ->orWhere(fn (Builder $open) => $open
+                ->whereIn('status', [self::STATUS_ISSUED, self::STATUS_RESERVED])
+                ->where('expires_at', '>', now())));
+    }
+
+    public function statusLabel(): string
+    {
+        return match (true) {
+            $this->status === self::STATUS_CONSUMED => 'Sudah dipakai',
+            $this->status === self::STATUS_REVOKED => 'Dicabut',
+            $this->expires_at === null || $this->expires_at->isPast() => 'Kedaluwarsa',
+            $this->status === self::STATUS_RESERVED => 'Menunggu aktivasi akun',
+            default => 'Belum dipakai',
+        };
     }
 
     public function isUsable(): bool

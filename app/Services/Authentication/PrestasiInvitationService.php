@@ -11,6 +11,7 @@ use App\Models\PrestasiInvitationBatch;
 use App\Models\Registration;
 use App\Models\User;
 use App\Services\AdminConfigurationAuditService;
+use App\Services\Registration\RegistrationNumberGeneratorService;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -28,6 +29,9 @@ use RuntimeException;
 class PrestasiInvitationService
 {
     public const CODE_LENGTH = 32;
+
+    /** One place per Undangan registration number, for all schools together. */
+    public const MAX_PER_PERIOD = RegistrationNumberGeneratorService::INVITATION_LAST_SEQUENCE;
 
     /** Generic user-facing rejection; never leaks which check failed. */
     public const GENERIC_REJECTION = 'Kode undangan tidak valid, kedaluwarsa, atau sudah digunakan.';
@@ -75,10 +79,14 @@ class PrestasiInvitationService
         $batch = DB::transaction(function () use ($issuer, $period, $issuerSource, $issuerName, $count, $expiresAt, &$codes): PrestasiInvitationBatch {
             $period = AdmissionPeriod::query()->lockForUpdate()->findOrFail($period->id);
             if (! $this->canIssueForPeriod($period)) {
-                throw ValidationException::withMessages(['admission_period_id' => 'Kalender Prestasi belum aktif atau belum dikonfigurasi.']);
+                throw ValidationException::withMessages(['admission_period_id' => 'Jadwal Jalur Undangan belum diatur atau periodenya belum aktif.']);
             }
             if ($expiresAt <= now() || $expiresAt > $period->prestasi_end_date || $expiresAt <= $period->prestasi_start_date) {
-                throw ValidationException::withMessages(['expires_at' => 'Masa berlaku undangan harus berada dalam batas kalender Prestasi.']);
+                throw ValidationException::withMessages(['expires_at' => 'Masa berlaku undangan harus berada di dalam jadwal Jalur Undangan.']);
+            }
+            $remaining = self::MAX_PER_PERIOD - $this->quotaUsed($period);
+            if ($count > $remaining) {
+                throw ValidationException::withMessages(['count' => 'Kuota undangan '.self::MAX_PER_PERIOD.' anak untuk semua sekolah. Sisa kuota: '.max(0, $remaining).'.']);
             }
             $batch = PrestasiInvitationBatch::query()->create([
                 'admission_period_id' => $period->id,
@@ -109,6 +117,26 @@ class PrestasiInvitationService
         });
 
         return ['batch' => $batch, 'codes' => $codes];
+    }
+
+    public function quotaUsed(AdmissionPeriod $period): int
+    {
+        return PrestasiInvitation::query()->where('admission_period_id', $period->id)->countedInQuota()->count();
+    }
+
+    /** The active period of a code its holder can still use, or null. Never says which check failed. */
+    public function periodForHolder(string $plainCode): ?AdmissionPeriod
+    {
+        $canonical = $this->canonicalize($plainCode);
+        if (! $this->codeIsValidFormat($canonical)) {
+            return null;
+        }
+
+        $invitation = PrestasiInvitation::query()->where('token_hash', $this->hashOf($canonical))
+            ->whereIn('status', [PrestasiInvitation::STATUS_ISSUED, PrestasiInvitation::STATUS_RESERVED])
+            ->where('expires_at', '>', now())->first();
+
+        return $invitation === null ? null : AdmissionPeriod::query()->active()->find($invitation->admission_period_id);
     }
 
     public function canIssueForPeriod(AdmissionPeriod $period): bool

@@ -21,6 +21,7 @@ use App\Models\ApplicantAddress;
 use App\Models\ApplicantEducation;
 use App\Models\ApplicantGuardian;
 use App\Models\DocumentRequirement;
+use App\Models\InterviewBatch;
 use App\Models\Program;
 use App\Models\Registration;
 use App\Models\RegistrationDocument;
@@ -35,10 +36,10 @@ use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use App\Models\InterviewBatch;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\UploadPdfFixture;
 use Tests\TestCase;
 
 class EndToEndRegistrationIntegrationTest extends TestCase
@@ -269,7 +270,7 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         $this->assertSame($periodProgramReguler->id, $registration->admission_period_program_id);
 
         // 9. Upload Dokumen Wajib (KK PDF & Pas Foto JPG)
-        $kkFile = UploadedFile::fake()->createWithContent('kartu_keluarga.pdf', \Tests\Support\UploadPdfFixture::bytes());
+        $kkFile = UploadedFile::fake()->createWithContent('kartu_keluarga.pdf', UploadPdfFixture::bytes());
         $this->actingAs($user)->post(route('applicant.documents.upload', $reqKk->id), [
             'file' => $kkFile,
         ])->assertRedirect(route('applicant.documents.index'))
@@ -340,7 +341,7 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         $admin->assignRole('admin_ppdb');
         $this->approveWithLease($registration, $admin);
         $registration->refresh();
-        $this->assertSame('270001', $registration->registration_number);
+        $this->assertSame('270101', $registration->registration_number);
 
         // 14a. P08: bukti final juga menuntut semua jadwal wajib sudah dipublikasikan
         $this->publishRequiredSchedules($registration, $admin);
@@ -481,19 +482,19 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         }
 
         $this->assertSame(
-            '270001',
+            '270101',
             $regulerApplicant['registration']->fresh()->registration_number
         );
         $this->assertSame(
-            '270002',
+            '270102',
             $unggulanApplicant1['registration']->fresh()->registration_number
         );
         $this->assertSame(
-            '270003',
+            '270103',
             $unggulanApplicant2['registration']->fresh()->registration_number
         );
         $this->assertSame(
-            '270004',
+            '270104',
             $regulerApplicant2['registration']->fresh()->registration_number
         );
     }
@@ -913,7 +914,7 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         $this->assertSame(0, $data['registration']->documents()->where('document_requirement_id', $req->id)->count());
 
         // Unggah berkas valid untuk memenuhi persyaratan wajib sebelum submit
-        $validPdf = UploadedFile::fake()->createWithContent('akta_valid.pdf', \Tests\Support\UploadPdfFixture::bytes());
+        $validPdf = UploadedFile::fake()->createWithContent('akta_valid.pdf', UploadPdfFixture::bytes());
         $this->actingAs($user)->post(route('applicant.documents.upload', $req->id), [
             'file' => $validPdf,
         ])->assertSessionHas('success');

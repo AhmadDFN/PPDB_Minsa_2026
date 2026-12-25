@@ -166,7 +166,7 @@ class ApplicantHomeService
                 ? 'Belum sekolah'
                 : $applicant->education?->school_name,
             'program' => $completion['program']['selected_program']
-                .($registration?->pathway === 'prestasi' ? ', jalur Prestasi' : ''),
+                .($registration?->pathway === 'prestasi' ? ', Jalur Undangan' : ''),
         };
 
         return filled($detail) ? $detail : 'Sudah lengkap';
@@ -496,12 +496,12 @@ class ApplicantHomeService
             );
         }
 
-        // Jalur Prestasi bisa tertahan oleh syarat selain berkas, misalnya sumber surat rekomendasi.
+        // Jalur Undangan bisa tertahan oleh syarat selain berkas, misalnya sumber surat rekomendasi.
         if ($registration !== null && $completion['documents']['missing'] !== []) {
             return $this->make(
                 'upload',
                 self::TURN_APPLICANT,
-                'Lengkapi berkas Prestasi',
+                'Lengkapi berkas Jalur Undangan',
                 $completion['documents']['missing'][0].'.',
                 'Kalau tidak bisa dilengkapi sendiri, hubungi loket PTSP.',
                 $this->link('Buka halaman berkas', route('applicant.documents.index')),

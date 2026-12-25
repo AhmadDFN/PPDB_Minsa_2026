@@ -13,6 +13,7 @@ use App\Models\PrestasiInvitationBatch;
 use App\Services\Authentication\PrestasiInvitationService;
 use App\Support\PtspQrCodeGenerator;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -51,13 +52,20 @@ class PrestasiInvitationController extends Controller
     {
         $this->ensureSuperadmin($request);
 
-        return response()->view('admin.prestasi-invitations.index', [
-            'periods' => AdmissionPeriod::query()->orderByDesc('start_date')->get()->filter(fn (AdmissionPeriod $period) => $this->invitations->canIssueForPeriod($period)),
-            'batches' => PrestasiInvitationBatch::query()
-                ->with(['invitations', 'admissionPeriod'])
-                ->orderByDesc('id')
-                ->get(),
-        ])->header('Cache-Control', 'no-store, max-age=0')->header('Referrer-Policy', 'no-referrer');
+        return response()->view('admin.prestasi-invitations.index', $this->indexData())->header('Cache-Control', 'no-store, max-age=0')->header('Referrer-Policy', 'no-referrer');
+    }
+
+    /** @return array{periods: Collection<int, AdmissionPeriod>, quotas: array<int, int>, batches: Collection<int, PrestasiInvitationBatch>} */
+    private function indexData(): array
+    {
+        $periods = AdmissionPeriod::query()->orderByDesc('start_date')->get()
+            ->filter(fn (AdmissionPeriod $period): bool => $this->invitations->canIssueForPeriod($period));
+
+        return [
+            'periods' => $periods,
+            'quotas' => $periods->mapWithKeys(fn (AdmissionPeriod $period): array => [$period->id => $this->invitations->quotaUsed($period)])->all(),
+            'batches' => PrestasiInvitationBatch::query()->with(['invitations', 'admissionPeriod'])->orderByDesc('id')->get(),
+        ];
     }
 
     public function store(PrestasiInvitationRequest $request): Response
@@ -87,12 +95,7 @@ class PrestasiInvitationController extends Controller
         // The codes are shown once in this response snapshot only. The page is
         // no-store so nothing lingers in browser cache or back-button state.
         return response()
-            ->view('admin.prestasi-invitations.index', [
-                'periods' => AdmissionPeriod::query()->orderByDesc('start_date')->get()->filter(fn (AdmissionPeriod $period) => $this->invitations->canIssueForPeriod($period)),
-                'batches' => PrestasiInvitationBatch::query()
-                    ->with(['invitations', 'admissionPeriod'])
-                    ->orderByDesc('id')
-                    ->get(),
+            ->view('admin.prestasi-invitations.index', $this->indexData() + [
                 'issuedCodes' => $generated['codes'],
                 'issuedBatch' => $generated['batch'],
             ], 200, [
@@ -144,8 +147,8 @@ class PrestasiInvitationController extends Controller
     }
 
     /**
-     * Batch PDF: one A4 sheet snapshot with QR codes linking to the
-     * registration page via fragment link (#undangan=code), never a query
+     * Batch PDF: A4 sheets of cards, one per child, with QR codes linking to the
+     * invitation page via fragment link (#undangan=code), never a query
      * string or public file.
      */
     public function pdf(Request $request, PrestasiInvitationBatch $batch): Response
@@ -165,11 +168,12 @@ class PrestasiInvitationController extends Controller
 
             $rows[] = [
                 'code' => $code,
-                'qr' => $qrGenerator->generate(config('app.url').'/daftar#undangan='.$code, 120),
+                // DomPDF ignores inline SVG, so the QR is passed as an image source.
+                'qr' => 'data:image/svg+xml;base64,'.base64_encode($qrGenerator->generate(route('invitation.register').'#undangan='.$code, 240)),
             ];
         }
 
-        abort_if($rows === [], 404, 'Tidak ada undangan aktif pada batch ini.');
+        abort_if($rows === [], 404, 'Tidak ada undangan yang masih berlaku pada kelompok ini.');
 
         $this->invitations->audit('prestasi_invitation_batch_pdf_downloaded', $batch, $request->user(), [
             'rows' => count($rows),
@@ -182,7 +186,7 @@ class PrestasiInvitationController extends Controller
 
         return response($pdf->output(), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="undangan-prestasi-batch-'.$batch->id.'.pdf"',
+            'Content-Disposition' => 'inline; filename="undangan-'.$batch->id.'.pdf"',
             'Cache-Control' => 'no-store, max-age=0',
             'Referrer-Policy' => 'no-referrer',
         ]);

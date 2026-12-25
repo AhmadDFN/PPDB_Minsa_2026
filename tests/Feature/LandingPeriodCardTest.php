@@ -47,7 +47,7 @@ class LandingPeriodCardTest extends TestCase
             ->assertSee('Pendaftaran dibuka 10 Januari 2031')
             ->assertDontSee('Periode Aktif')->assertDontSee('Daftar Jalur')->assertDontSee(route('register'));
         $this->get(route('register'))->assertOk()
-            ->assertSee('Pendaftaran dibuka 10 Januari 2031')->assertSee('name="invitation_code"', false);
+            ->assertSee('Pendaftaran dibuka 10 Januari 2031')->assertDontSee('name="invitation_code"', false);
     }
 
     public function test_landing_says_registration_is_closed_after_the_end_date(): void

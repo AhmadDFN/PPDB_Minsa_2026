@@ -52,7 +52,7 @@ class PrestasiInvitationRequest extends FormRequest
             }
 
             if (! app(PrestasiInvitationService::class)->canIssueForPeriod($period)) {
-                $validator->errors()->add('admission_period_id', 'Periode pendaftaran harus aktif untuk menerbitkan undangan.');
+                $validator->errors()->add('admission_period_id', 'Periode harus aktif dan jadwal Jalur Undangan sudah diatur sebelum membuat undangan.');
 
                 return;
             }
@@ -61,7 +61,7 @@ class PrestasiInvitationRequest extends FormRequest
             $prestasiEnd = $period->prestasi_end_date;
 
             if ($expiresAt !== null && ($expiresAt->gt($prestasiEnd) || $expiresAt->lte($period->prestasi_start_date))) {
-                $validator->errors()->add('expires_at', 'Masa berlaku undangan tidak boleh melewati akhir jendela Jalur Prestasi.');
+                $validator->errors()->add('expires_at', 'Masa berlaku undangan harus berada di dalam jadwal Jalur Undangan.');
             }
         });
     }

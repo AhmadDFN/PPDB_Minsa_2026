@@ -139,7 +139,7 @@
                                             <option value="tk_ra_paud_asal" @selected(old('recommendation_source', $registration?->recommendation_source) === 'tk_ra_paud_asal')>TK/RA/PAUD Asal</option>
                                             <option value="min_1_kota_madiun" @selected(old('recommendation_source', $registration?->recommendation_source) === 'min_1_kota_madiun')>MIN 1 Kota Madiun</option>
                                         </select>
-                                        <p class="text-xs text-[#8892A8]">Pilih lembaga yang menerbitkan surat rekomendasi Prestasi.</p>
+                                        <p class="text-xs text-[#8892A8]">Pilih lembaga yang menerbitkan surat rekomendasi.</p>
                                     </div>
                                 @endif
                                 <label for="document-file-{{ $requirement->id }}" class="block text-xs font-semibold text-[#F0F4F8]">

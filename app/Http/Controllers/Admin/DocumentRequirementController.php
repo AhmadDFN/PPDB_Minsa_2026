@@ -91,8 +91,8 @@ class DocumentRequirementController
 
     public function toggle(Request $request, DocumentRequirement $documentRequirement): RedirectResponse
     {
-        if (strtoupper(trim($documentRequirement->code)) === DocumentRequirementService::RECOMMENDATION_CODE) {
-            return back()->withErrors(['code' => 'Surat rekomendasi Prestasi selalu wajib.']);
+        if (in_array(strtoupper(trim($documentRequirement->code)), [DocumentRequirementService::RECOMMENDATION_CODE, DocumentRequirementService::CERTIFICATE_CODE], true)) {
+            return back()->withErrors(['code' => 'Surat rekomendasi dan piagam Jalur Undangan selalu wajib.']);
         }
         $before = $this->snapshot($documentRequirement);
         try {

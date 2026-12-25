@@ -58,29 +58,29 @@ class DocumentRequirementService
 
         $requirement = $this->recommendationRequirement($registration);
         if (! $requirement) {
-            return ['Persyaratan surat rekomendasi Prestasi belum dikonfigurasi dengan benar'];
+            return ['Persyaratan surat rekomendasi Jalur Undangan belum dikonfigurasi dengan benar'];
         }
 
         $issues = [];
         $certificate = $this->certificateRequirement($registration);
         if (! $certificate) {
-            $issues[] = 'Persyaratan piagam Prestasi belum dikonfigurasi dengan benar';
+            $issues[] = 'Persyaratan piagam Jalur Undangan belum dikonfigurasi dengan benar';
         } elseif ($requireApproved) {
             $document = $registration->documents()->where('document_requirement_id', $certificate->id)
                 ->where('verification_status', DocumentVerificationStatus::APPROVED)->first();
             if (! $document || ! $document->file_path || ! Storage::disk((string) config('ppdb.documents.disk'))->exists($document->file_path)) {
-                $issues[] = 'Piagam Prestasi belum tersedia dan disetujui';
+                $issues[] = 'Piagam atau sertifikat belum tersedia dan disetujui';
             }
         }
         if (! in_array($registration->recommendation_source, self::RECOMMENDATION_SOURCES, true)) {
-            $issues[] = 'Sumber surat rekomendasi Prestasi belum valid';
+            $issues[] = 'Sumber surat rekomendasi Jalur Undangan belum valid';
         }
 
         if ($requireApproved) {
             $document = $registration->documents()->where('document_requirement_id', $requirement->id)
                 ->where('verification_status', DocumentVerificationStatus::APPROVED)->first();
             if (! $document || ! $document->file_path || ! Storage::disk((string) config('ppdb.documents.disk'))->exists($document->file_path)) {
-                $issues[] = 'Surat rekomendasi Prestasi belum tersedia dan disetujui';
+                $issues[] = 'Surat rekomendasi belum tersedia dan disetujui';
             }
         }
 

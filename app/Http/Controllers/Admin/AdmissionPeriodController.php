@@ -47,7 +47,7 @@ class AdmissionPeriodController
                 $period->forceFill($private)->save();
                 $period->ensureInterviewStages();
                 if ($private !== [] && $period->prestasi_start_date !== null) {
-                    $this->ensureRecommendation($period, $request->user());
+                    $this->ensureInvitationRequirements($period, $request->user());
                 }
                 $this->audit->record('admission_period', $period->id, 'created', $request->user(), null, $this->snapshot($period));
             });
@@ -95,7 +95,7 @@ class AdmissionPeriodController
                 $admissionPeriod->forceFill($private)->save();
                 $admissionPeriod->ensureInterviewStages();
                 if ($private !== [] && $admissionPeriod->prestasi_start_date !== null) {
-                    $this->ensureRecommendation($admissionPeriod, $request->user());
+                    $this->ensureInvitationRequirements($admissionPeriod, $request->user());
                 }
                 $this->audit->record('admission_period', $admissionPeriod->id, 'updated', $request->user(), $before, $this->snapshot($admissionPeriod->fresh()));
             });
@@ -155,7 +155,7 @@ class AdmissionPeriodController
             abort_unless($actor && $actor->isAdmin() && $actor->account_status === AccountStatus::ACTIVE
                 && $actor->getRoleNames()->all() === ['superadmin'], 403);
             if (! array_key_exists('prestasi_start_date', $data) || ! array_key_exists('prestasi_end_date', $data)) {
-                throw ValidationException::withMessages(['prestasi_start_date' => 'Isi atau kosongkan kedua tanggal Prestasi.']);
+                throw ValidationException::withMessages(['prestasi_start_date' => 'Isi atau kosongkan kedua tanggal Jalur Undangan.']);
             }
         }
         $data['is_active'] = $data['status'] === AdmissionPeriodStatus::ACTIVE->value;
@@ -170,7 +170,7 @@ class AdmissionPeriodController
         $start = $start === null ? null : Carbon::parse($start);
         $end = $end === null ? null : Carbon::parse($end);
         if (($start === null) !== ($end === null) || ($start !== null && (! $start->lt($end) || ! $end->lt(Carbon::parse($data['start_date']))))) {
-            throw ValidationException::withMessages(['prestasi_start_date' => 'Periode Prestasi harus dimulai dan berakhir sebelum periode Umum.']);
+            throw ValidationException::withMessages(['prestasi_start_date' => 'Jalur Undangan harus dimulai dan berakhir sebelum Jalur Umum dibuka.']);
         }
 
         if ($existing && $existing->registrations()->exists()) {
@@ -183,35 +183,42 @@ class AdmissionPeriodController
         }
     }
 
-    /** Explicit private calendar configuration creates only the absent reserved requirement. */
-    private function ensureRecommendation(AdmissionPeriod $period, User $actor): void
+    /** Setting the Undangan schedule creates its two reserved requirements when they are absent. */
+    private function ensureInvitationRequirements(AdmissionPeriod $period, User $actor): void
     {
-        $rows = $period->documentRequirements()->whereRaw('UPPER(TRIM(code)) = ?', [DocumentRequirementService::RECOMMENDATION_CODE])->get();
-        if ($rows->count() > 1 || ($rows->count() === 1 && (! $rows->first()->is_required || $rows->first()->program_id !== null))) {
-            throw ValidationException::withMessages(['prestasi_start_date' => 'Perbaiki konfigurasi surat rekomendasi Prestasi sebelum membuka jalur.']);
-        }
-        if ($rows->isNotEmpty()) {
-            return;
-        }
+        $requirements = [
+            DocumentRequirementService::RECOMMENDATION_CODE => ['Surat Rekomendasi', 'Surat rekomendasi dari TK/RA/PAUD asal atau MIN 1 Kota Madiun.', 100],
+            DocumentRequirementService::CERTIFICATE_CODE => ['Piagam atau Sertifikat Prestasi', 'Piagam atau sertifikat prestasi milik anak. Wajib untuk Jalur Undangan.', 101],
+        ];
 
-        $requirement = $period->documentRequirements()->create([
-            'program_id' => null,
-            'code' => DocumentRequirementService::RECOMMENDATION_CODE,
-            'name' => 'Surat Rekomendasi Prestasi',
-            'description' => 'Surat rekomendasi dari TK/RA/PAUD asal atau MIN 1 Kota Madiun.',
-            'is_required' => true,
-            'allowed_mimes' => 'application/pdf,image/jpeg,image/png',
-            'max_size_kb' => DocumentUploadService::effectiveGlobalLimitKb(),
-            'sort_order' => 100,
-        ]);
-        $this->audit->record('document_requirement', $requirement->id, 'created_for_prestasi', $actor, null, [
-            'admission_period_id' => $period->id,
-            'code' => $requirement->code,
-            'is_required' => true,
-            'program_id' => null,
-            'allowed_mimes' => $requirement->allowed_mimes,
-            'max_size_kb' => $requirement->max_size_kb,
-        ]);
+        foreach ($requirements as $code => [$name, $description, $order]) {
+            $rows = $period->documentRequirements()->whereRaw('UPPER(TRIM(code)) = ?', [$code])->get();
+            if ($rows->count() > 1 || ($rows->count() === 1 && (! $rows->first()->is_required || $rows->first()->program_id !== null))) {
+                throw ValidationException::withMessages(['prestasi_start_date' => "Persyaratan {$code} harus satu, wajib, dan berlaku untuk semua program sebelum Jalur Undangan dibuka."]);
+            }
+            if ($rows->isNotEmpty()) {
+                continue;
+            }
+
+            $requirement = $period->documentRequirements()->create([
+                'program_id' => null,
+                'code' => $code,
+                'name' => $name,
+                'description' => $description,
+                'is_required' => true,
+                'allowed_mimes' => 'application/pdf,image/jpeg,image/png',
+                'max_size_kb' => DocumentUploadService::effectiveGlobalLimitKb(),
+                'sort_order' => $order,
+            ]);
+            $this->audit->record('document_requirement', $requirement->id, 'created_for_prestasi', $actor, null, [
+                'admission_period_id' => $period->id,
+                'code' => $requirement->code,
+                'is_required' => true,
+                'program_id' => null,
+                'allowed_mimes' => $requirement->allowed_mimes,
+                'max_size_kb' => $requirement->max_size_kb,
+            ]);
+        }
     }
 
     private function snapshot(AdmissionPeriod $period): array
