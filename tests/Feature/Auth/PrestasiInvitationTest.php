@@ -119,7 +119,7 @@ class PrestasiInvitationTest extends TestCase
         $response = $this->post(route('register.store'), $this->payload('3573010101190002'));
 
         $response->assertSessionHasErrors(['nik']);
-        $this->assertStringContainsString('Umum sudah ditutup', (string) session('errors')->first('nik'));
+        $this->assertStringContainsString('Umum belum dibuka', (string) session('errors')->first('nik'));
         $this->assertSame(0, User::query()->whereNotNull('nik_lookup_hash')->count());
     }
 

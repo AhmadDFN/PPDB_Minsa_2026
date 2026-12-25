@@ -120,4 +120,29 @@ class P09AttendanceTest extends TestCase
         $this->actingAs($actor)->get(route('admin.interview-attendance.index'))->assertForbidden();
         $this->assertDatabaseCount('interview_sessions', 0);
     }
+
+    public function test_blocked_start_explains_the_reason_instead_of_a_bare_error_page(): void
+    {
+        [$reg, $batch, , $actor, $assignment, $admin] = $this->scenario();
+        $second = InterviewStage::factory()->create([
+            'admission_period_id' => $reg->admission_period_id, 'code' => 'STAGE_2', 'stage_order' => 2,
+        ]);
+        $secondAssignment = InterviewAssignment::create([
+            'user_id' => $actor->id, 'interview_stage_id' => $second->id, 'interview_batch_id' => $batch->id,
+            'is_active' => true, 'can_import' => false,
+        ]);
+        $this->actingAs($actor);
+
+        foreach ([route('interview.lookup'), route('interview.attendance.lookup')] as $url) {
+            $this->post($url, ['identifier' => '999999', 'assignment_id' => $assignment->id])
+                ->assertForbidden()->assertSee('Nomor pendaftaran tidak ditemukan')->assertSee(route('interview.index'));
+        }
+        $this->post(route('interview.lookup'), ['identifier' => $reg->registration_number, 'assignment_id' => $secondAssignment->id])
+            ->assertForbidden()->assertSee('Nilai tahap sebelumnya belum final');
+        $this->post(route('interview.lookup'), ['identifier' => $reg->registration_number, 'assignment_id' => $assignment->id])
+            ->assertStatus(409)->assertSee('Check-in dan pemeriksaan seluruh dokumen asli wajib selesai.');
+        $this->assertDatabaseCount('interview_sessions', 0);
+
+        $this->actingAs($admin)->get(route('interview.index'))->assertForbidden()->assertDontSee('Portal Pewawancara');
+    }
 }

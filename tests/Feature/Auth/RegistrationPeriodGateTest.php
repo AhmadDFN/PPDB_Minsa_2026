@@ -108,4 +108,14 @@ class RegistrationPeriodGateTest extends TestCase
             'whatsapp_consent' => '1',
         ];
     }
+
+    public function test_registration_after_the_end_date_says_the_period_is_closed(): void
+    {
+        AdmissionPeriod::factory()->active()->create(['start_date' => now()->subDays(30), 'end_date' => now()->subDay()]);
+
+        $this->post(route('register.store'), $this->payload('3573010101290004'))->assertSessionHasErrors(['nik']);
+
+        $this->assertStringContainsString('Umum sudah ditutup', session('errors')->first('nik'));
+        $this->assertDatabaseCount('users', 0);
+    }
 }

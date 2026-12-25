@@ -60,7 +60,9 @@
                         </form>
                     @else
                         <a href="{{ route('login') }}" class="px-4 py-2.5 rounded-xl text-xs font-bold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Masuk</a>
-                        <a href="{{ route('register') }}" class="px-5 py-2.5 rounded-xl text-xs font-bold text-[#060E0C] bg-amber-400 hover:bg-amber-300 shadow-lg shadow-amber-500/20 transition-all active:scale-95">Daftar PPDBM</a>
+                        @if ($closedNotice === null)
+                            <a href="{{ route('register') }}" class="px-5 py-2.5 rounded-xl text-xs font-bold text-[#060E0C] bg-amber-400 hover:bg-amber-300 shadow-lg shadow-amber-500/20 transition-all active:scale-95">Daftar PPDBM</a>
+                        @endif
                     @endauth
                 </div>
 
@@ -79,7 +81,9 @@
                             @endif
                         @else
                             <a href="{{ route('login') }}" class="btn btn-outline min-h-11 w-full justify-center">Masuk NIK</a>
-                            <a href="{{ route('register') }}" class="btn btn-accent min-h-11 w-full justify-center">Daftar PPDBM</a>
+                            @if ($closedNotice === null)
+                                <a href="{{ route('register') }}" class="btn btn-accent min-h-11 w-full justify-center">Daftar PPDBM</a>
+                            @endif
                         @endauth
                     </div>
             <a href="#beranda" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-[#8892A8] hover:text-white hover:bg-white/5 transition">Beranda</a>
@@ -100,7 +104,7 @@
                     @if ($activePeriod?->isOpen())
                         PPDBM {{ $activePeriod->academic_year }} dibuka
                     @else
-                        Informasi PPDBM
+                        {{ $closedNotice }}
                     @endif
                     &bull; 100% Digital &bull; PTSP 07.00-15.00 WIB
                 </div>
@@ -123,7 +127,11 @@
                     @auth
                         <a href="{{ route('applicant.dashboard') }}" class="btn btn-primary btn-lg w-full sm:w-auto">Buka Dasbor Pendaftar</a>
                     @else
-                        <a href="{{ route('register') }}" class="btn btn-accent btn-lg w-full sm:w-auto">Akses Aplikasi PPDBM</a>
+                        @if ($closedNotice === null)
+                            <a href="{{ route('register') }}" class="btn btn-accent btn-lg w-full sm:w-auto">Akses Aplikasi PPDBM</a>
+                        @else
+                            <a href="{{ route('login') }}" class="btn btn-accent btn-lg w-full sm:w-auto">Masuk Akun</a>
+                        @endif
                     @endauth
                     <button type="button" onclick="openDocModal()" class="btn btn-outline btn-lg w-full sm:w-auto">Checklist Dokumen</button>
                 </div>
@@ -332,7 +340,11 @@
                             <div class="flex items-start gap-2"><span class="text-emerald-400 mt-0.5">&#10003;</span><span>Upload: Akta, KK, Surat TK/RA, Pas Foto, Piagam</span></div>
                             <div class="flex items-start gap-2"><span class="text-emerald-400 mt-0.5">&#10003;</span><span>Wawancara psikologi + Tes Pemetaan Akademik &amp; BTQ</span></div>
                         </div>
-                        <button type="button" onclick="openPortalModal('Program Unggulan')" class="btn btn-secondary w-full">Daftar Jalur Unggulan</button>
+                        @if ($closedNotice === null)
+                            <button type="button" onclick="openPortalModal('Program Unggulan')" class="btn btn-secondary w-full">Daftar Jalur Unggulan</button>
+                        @else
+                            <p class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-center text-sm font-semibold text-amber-300">{{ $closedNotice }}</p>
+                        @endif
                     </div>
                 </div>
                 {{-- Reguler --}}
@@ -353,7 +365,11 @@
                             <div class="flex items-start gap-2"><span class="text-teal-400 mt-0.5">&#10003;</span><span>Formulir &amp; upload dokumen via aplikasi digital</span></div>
                             <div class="flex items-start gap-2"><span class="text-teal-400 mt-0.5">&#10003;</span><span>Observasi kesiapan belajar + wawancara orang tua</span></div>
                         </div>
-                        <button type="button" onclick="openPortalModal('Program Reguler')" class="btn btn-primary w-full">Daftar Jalur Reguler</button>
+                        @if ($closedNotice === null)
+                            <button type="button" onclick="openPortalModal('Program Reguler')" class="btn btn-primary w-full">Daftar Jalur Reguler</button>
+                        @else
+                            <p class="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-center text-sm font-semibold text-amber-300">{{ $closedNotice }}</p>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -402,7 +418,7 @@
                     <table class="w-full text-left border-collapse landing-steps md:min-w-[640px]">
                         <thead><tr class="border-b border-white/10 text-xs uppercase tracking-wider text-[#8490AB]"><th class="py-3 px-4">Tahapan</th><th class="py-3 px-4">Unggulan</th><th class="py-3 px-4">Reguler</th><th class="py-3 px-4 text-right">Metode</th></tr></thead>
                         <tbody class="divide-y divide-white/5 text-sm">
-                            <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Akun &amp; Upload</td><td data-label="Unggulan" class="py-3 px-4 text-emerald-400">Periode Aktif</td><td data-label="Reguler" class="py-3 px-4 text-teal-400">Periode Aktif</td><td data-label="Metode" class="py-3 px-4 text-right"><span class="badge badge-primary">Online</span></td></tr>
+                            <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Akun &amp; Upload</td><td data-label="Unggulan" class="py-3 px-4 text-emerald-400">{{ $closedNotice ?? 'Periode Aktif' }}</td><td data-label="Reguler" class="py-3 px-4 text-teal-400">{{ $closedNotice ?? 'Periode Aktif' }}</td><td data-label="Metode" class="py-3 px-4 text-right"><span class="badge badge-primary">Online</span></td></tr>
                             <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Verifikasi Dokumen</td><td data-label="Unggulan" class="py-3 px-4 text-[#8892A8]">Sesuai Jadwal</td><td data-label="Reguler" class="py-3 px-4 text-[#8892A8]">Sesuai Jadwal</td><td data-label="Metode" class="py-3 px-4 text-right"><span class="badge badge-info">07-15 WIB</span></td></tr>
                             <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Wawancara/Observasi</td><td data-label="Unggulan" class="py-3 px-4 text-[#8892A8]">Kartu Peserta</td><td data-label="Reguler" class="py-3 px-4 text-[#8892A8]">Kartu Peserta</td><td data-label="Metode" class="py-3 px-4 text-right"><span class="badge badge-gray">Hadir</span></td></tr>
                             <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Wawancara Psikologi</td><td data-label="Unggulan" class="py-3 px-4 text-amber-400">Khusus Unggulan</td><td data-label="Reguler" class="py-3 px-4 text-[#8490AB]">Tidak Wajib</td><td data-label="Metode" class="py-3 px-4 text-right"><span class="badge badge-accent">Unggulan</span></td></tr>
@@ -574,7 +590,9 @@
                 </div>
                 <div class="pt-2 flex flex-col sm:flex-row justify-end gap-3">
                     <a href="{{ route('login') }}" class="btn btn-outline w-full sm:w-auto text-center">Sudah Punya Akun?</a>
-                    <a href="{{ route('register') }}" class="btn btn-accent w-full sm:w-auto text-center">Daftar Akun Baru</a>
+                    @if ($closedNotice === null)
+                        <a href="{{ route('register') }}" class="btn btn-accent w-full sm:w-auto text-center">Daftar Akun Baru</a>
+                    @endif
                 </div>
             </div>
         </div>

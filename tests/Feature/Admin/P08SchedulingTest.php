@@ -8,14 +8,20 @@ use App\Actions\Registration\ApproveAndAssignQueueNumberAction;
 use App\Actions\Registration\ChangeRegistrationProgramAction;
 use App\Actions\Registration\OpenRegistrationReopenAction;
 use App\Actions\Registration\SubmitRegistrationAction;
+use App\Data\Communication\SendMessageResult;
 use App\Enums\DocumentVerificationStatus;
+use App\Enums\OutboxStatus;
+use App\Jobs\ProcessOutboxMessageJob;
 use App\Models\AdmissionPeriod;
 use App\Models\AdmissionPeriodProgram;
+use App\Models\CommunicationConsent;
 use App\Models\InterviewBatch;
 use App\Models\InterviewRescheduleRequest;
 use App\Models\Program;
 use App\Models\Registration;
 use App\Models\User;
+use App\Services\Communication\CommunicationChannelService;
+use App\Services\Communication\ScheduleNotificationService;
 use App\Services\Interview\InterviewScheduleService;
 use App\Services\Registration\RegistrationEditService;
 use App\Services\Registration\RegistrationReviewLeaseService;
@@ -284,5 +290,35 @@ class P08SchedulingTest extends TestCase
         $this->assertTrue($version->fresh()->isOutdated());
         $this->actingAs($user)->get(route('applicant.dashboard'))->assertOk()->assertDontSee('Synthetic batch 1');
         $this->post(route('applicant.registration.pdf.final'))->assertSessionHas('error');
+    }
+
+    public function test_unggulan_batch_notification_reaches_its_registrations(): void
+    {
+        $admin = $this->staff();
+        $reg = $this->unggulanRegistration($this->staff('superadmin'));
+        $common = $this->batch($reg, 1, 1, 1, 2);
+        $psychology = $this->batch($reg, 2, 1, 1, 2, 0, 'psychology', 1, '12:00', '14:00');
+        $reg = $this->approve($reg, $admin)->fresh();
+        CommunicationConsent::query()->updateOrCreate(
+            ['user_id' => $reg->applicant->user_id, 'purpose' => CommunicationConsent::WHATSAPP_COMMUNICATION],
+            ['is_granted' => true, 'consent_version' => 'synthetic', 'statement_text' => 'Synthetic consent', 'decided_at' => now()],
+        );
+
+        $index = $this->actingAs($admin)->get(route('admin.schedule-notifications.index'))->assertOk();
+        $index->assertSeeInOrder(['Synthetic batch 2', 'data-label="Pendaftar"', '>1</td>'], false);
+        $this->get(route('admin.schedule-notifications.preview', $psychology))->assertOk()
+            ->assertSee($reg->registration_number)->assertSee('Gelombang / Sesi: Synthetic batch 2');
+
+        $service = app(ScheduleNotificationService::class);
+        $result = $service->createOutboxEntries($psychology->fresh(), $admin);
+        $this->assertSame(1, $result['sent_count']);
+        $this->assertStringContainsString('Synthetic batch 2', $result['entries'][0]->message_body);
+        $this->assertSame(0, $service->createOutboxEntries($psychology->fresh(), $admin)['sent_count']);
+        $this->assertSame(1, $service->createOutboxEntries($common->fresh(), $admin)['sent_count']);
+
+        $channel = $this->mock(CommunicationChannelService::class);
+        $channel->shouldReceive('sendMessage')->once()->andReturn(new SendMessageResult(accepted: true, providerMessageId: 'synthetic-id'));
+        (new ProcessOutboxMessageJob($result['entries'][0]))->handle($channel);
+        $this->assertSame(OutboxStatus::SENT->value, $result['entries'][0]->fresh()->status);
     }
 }

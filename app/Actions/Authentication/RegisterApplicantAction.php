@@ -204,7 +204,9 @@ class RegisterApplicantAction
             // requires a validated invitation already peeked above; the strict
             // re-check happens under lock after the registration row exists.
             if (! $isPrestasi && ! $activePeriod->isOpenForPathway('umum')) {
-                throw new InvalidArgumentException('Periode pendaftaran jalur Umum sudah ditutup. Silakan menunggu informasi resmi dari panitia PPDB.');
+                $state = $activePeriod->start_date->isFuture() ? 'belum dibuka' : 'sudah ditutup';
+
+                throw new InvalidArgumentException('Periode pendaftaran jalur Umum '.$state.'. Silakan menunggu informasi resmi dari panitia PPDB.');
             }
 
             /** @var User $user */

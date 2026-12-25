@@ -37,4 +37,33 @@ class LandingPeriodCardTest extends TestCase
             ->assertDontSee('PPDB 2026/2027 dibuka')
             ->assertDontSee('Aisyah Humaira Putri');
     }
+
+    public function test_landing_and_register_page_say_when_registration_is_not_open_yet(): void
+    {
+        $this->travelTo('2031-01-01 08:00:00');
+        AdmissionPeriod::factory()->active()->create(['start_date' => '2031-01-10 00:00:00', 'end_date' => '2031-02-15 23:59:59']);
+
+        $this->get(route('home'))->assertOk()
+            ->assertSee('Pendaftaran dibuka 10 Januari 2031')
+            ->assertDontSee('Periode Aktif')->assertDontSee('Daftar Jalur')->assertDontSee(route('register'));
+        $this->get(route('register'))->assertOk()
+            ->assertSee('Pendaftaran dibuka 10 Januari 2031')->assertSee('name="invitation_code"', false);
+    }
+
+    public function test_landing_says_registration_is_closed_after_the_end_date(): void
+    {
+        $this->travelTo('2031-03-01 08:00:00');
+        AdmissionPeriod::factory()->active()->create(['start_date' => '2031-01-10 00:00:00', 'end_date' => '2031-02-15 23:59:59']);
+
+        $this->get(route('home'))->assertOk()->assertSee('Pendaftaran sudah ditutup')->assertDontSee(route('register'));
+        $this->get(route('register'))->assertOk()->assertSee('Pendaftaran sudah ditutup');
+    }
+
+    public function test_landing_offers_registration_while_the_period_is_open(): void
+    {
+        AdmissionPeriod::factory()->active()->create();
+
+        $this->get(route('home'))->assertOk()->assertSee('Daftar Jalur Unggulan')->assertSee(route('register'))->assertSee('Periode Aktif');
+        $this->get(route('register'))->assertOk()->assertDontSee('Pendaftaran sudah ditutup')->assertDontSee('Pendaftaran dibuka');
+    }
 }

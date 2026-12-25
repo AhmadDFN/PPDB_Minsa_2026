@@ -55,6 +55,12 @@ class InterviewBatch extends Model
         return $this->hasMany(Registration::class, 'psychology_batch_id');
     }
 
+    /** Registrations placed in this batch, whichever stage it serves. */
+    public function scheduledRegistrations(): HasMany
+    {
+        return $this->schedule_kind === 'psychology' ? $this->psychologyRegistrations() : $this->registrations();
+    }
+
     public function assignedCount(): int
     {
         return (int) $this->registrations()->count() + (int) $this->psychologyRegistrations()->count();
