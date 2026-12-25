@@ -24,7 +24,8 @@ jobs:
       NIK_HMAC_KEY: ci-only-nik-hmac-key
       OTP_HMAC_KEY: ci-only-otp-hmac-key
       DB_CONNECTION: mysql_test
-      DB_DATABASE: ppdb_minsatama_cc_concurrency_test
+      # Keep the application connection distinct from the disposable test connection.
+      DB_DATABASE: ppdb_ci_application_unused
       DB_TEST_URL: ''
       DB_TEST_HOST: 127.0.0.1
       DB_TEST_PORT: 3306
