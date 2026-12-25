@@ -65,7 +65,7 @@
                         $effectiveMaxSizeKb = min($globalMaxSizeKb, (int) $requirement->max_size_kb);
                     @endphp
 
-                    <x-ui.card class="p-5 sm:p-6 border-white/10">
+                    <x-ui.card id="berkas-{{ $requirement->id }}" class="p-5 sm:p-6 border-white/10 scroll-mt-28">
                         <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                             <div>
                                 <div class="flex items-center gap-2 flex-wrap">

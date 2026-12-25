@@ -1,0 +1,556 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Applicant;
+
+use App\Enums\DocumentVerificationStatus;
+use App\Models\AdmissionPeriod;
+use App\Models\DocumentRequirement;
+use App\Models\InterviewStage;
+use App\Models\Registration;
+use App\Services\Document\DocumentRequirementService;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+/**
+ * Menentukan satu langkah berikutnya yang ditampilkan di beranda wali murid.
+ *
+ * Kelas ini hanya membaca. Aturan boleh-tidaknya mengubah data tetap ada di
+ * RegistrationEditService, dan syarat kirim tetap ada di aksi pengiriman.
+ *
+ * @phpstan-type HomeAction array{label: string, url: string, method: 'GET'|'POST'}
+ */
+class ApplicantHomeService
+{
+    public const TURN_APPLICANT = 'applicant';
+
+    public const TURN_COMMITTEE = 'committee';
+
+    public const TURN_NONE = 'none';
+
+    /** Urutan isian, sama dengan urutan halaman formulir. */
+    private const SECTIONS = [
+        'biodata' => ['Data Anak', 'applicant.biodata.edit'],
+        'address' => ['Alamat', 'applicant.address.edit'],
+        'father' => ['Data Ayah', 'applicant.parents.edit'],
+        'mother' => ['Data Ibu', 'applicant.parents.edit'],
+        'education' => ['Sekolah Asal', 'applicant.education.edit'],
+        'program' => ['Pilihan Program', 'applicant.program.edit'],
+    ];
+
+    public function __construct(
+        protected DocumentRequirementService $requirementService
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $completion  Hasil ApplicantProfileService::getCompletionSummary()
+     * @param  HomeAction|null  $proofAction  Tombol untuk membuka bukti pendaftaran yang berlaku
+     * @return array{
+     *     state: string,
+     *     turn: string,
+     *     title: string,
+     *     message: string|null,
+     *     hint: string|null,
+     *     action: HomeAction|null,
+     *     fixes: list<array{name: string, note: string|null, url: string}>,
+     *     sections: list<array{name: string, done: bool, url: string}>,
+     *     steps: list<array{name: string, note: string|null, status: 'done'|'current'|'todo'}>
+     * }
+     */
+    public function build(
+        ?Registration $registration,
+        array $completion,
+        bool $canEdit,
+        ?array $proofAction = null
+    ): array {
+        $sections = $this->sections($completion);
+        $fixes = $this->fixes($registration);
+        $card = $this->card($registration, $completion, $canEdit, $proofAction, $sections, $fixes);
+
+        return [
+            ...$card,
+            'fixes' => $fixes,
+            'sections' => $sections,
+            'steps' => $this->steps($card['state'], $registration, $completion, $sections, $fixes),
+        ];
+    }
+
+    /**
+     * @param  list<array{name: string, done: bool, url: string}>  $sections
+     * @param  list<array{name: string, code: string, note: string|null, url: string}>  $fixes
+     * @return array{state: string, turn: string, title: string, message: string|null, hint: string|null, action: HomeAction|null}
+     */
+    private function card(
+        ?Registration $registration,
+        array $completion,
+        bool $canEdit,
+        ?array $proofAction,
+        array $sections,
+        array $fixes
+    ): array {
+        if ($fixes !== []) {
+            return $this->fixCard($fixes, $canEdit);
+        }
+
+        if ($registration?->isSubmitted()) {
+            return $this->submittedCard($registration, $completion, $canEdit, $proofAction);
+        }
+
+        if (! $canEdit) {
+            return $this->closedCard($registration);
+        }
+
+        return $this->fillingCard($registration, $completion, $sections);
+    }
+
+    /**
+     * @param  list<array{name: string, code: string, note: string|null, url: string}>  $fixes
+     */
+    private function fixCard(array $fixes, bool $canEdit): array
+    {
+        $first = $fixes[0];
+        $isSingle = count($fixes) === 1;
+
+        if (! $canEdit) {
+            return $this->make(
+                'fix_locked',
+                self::TURN_APPLICANT,
+                $isSingle ? $first['name'].' perlu diperbaiki' : count($fixes).' berkas perlu diperbaiki',
+                'Waktu perbaikan di HP sudah ditutup. Datang ke loket PTSP supaya petugas membukanya lagi.',
+            );
+        }
+
+        return $this->make(
+            'fix',
+            self::TURN_APPLICANT,
+            $isSingle ? $this->verb($first['code'], true).' '.$first['name'] : 'Perbaiki '.count($fixes).' berkas',
+            null,
+            null,
+            $this->link($isSingle ? $this->shortLabel($first['code'], true) : 'Mulai perbaiki', $first['url']),
+        );
+    }
+
+    private function submittedCard(
+        Registration $registration,
+        array $completion,
+        bool $canEdit,
+        ?array $proofAction
+    ): array {
+        $missing = $canEdit ? $this->firstMissingRequirement($registration, $completion) : null;
+
+        if ($missing !== null) {
+            return $this->uploadCard($missing, 'Panitia masih memerlukan berkas ini.');
+        }
+
+        $reopenWindow = $registration->activeReopenWindow;
+
+        if ($reopenWindow !== null) {
+            return $this->make(
+                'reopened',
+                self::TURN_APPLICANT,
+                'Perbaiki data Anda',
+                $reopenWindow->reason,
+                'Akses perubahan data dibuka sampai '.$reopenWindow->expires_at->translatedFormat('j F Y, H.i').' WIB.',
+                $this->link('Buka data saya', route('applicant.registration.review')),
+            );
+        }
+
+        if (! $registration->isVerified()) {
+            return $this->make(
+                'waiting_review',
+                self::TURN_COMMITTEE,
+                'Anda tinggal menunggu',
+                'Pendaftaran sudah terkirim. Panitia sedang memeriksa berkas Anda.',
+                'Buka halaman ini lagi untuk melihat hasilnya.',
+                $proofAction,
+            );
+        }
+
+        if ($this->interviewsCompleted($registration)) {
+            return $this->make(
+                'interviewed',
+                self::TURN_NONE,
+                'Wawancara sudah selesai',
+                'Terima kasih sudah datang. Tidak ada lagi yang perlu Anda isi di sini.',
+                null,
+                $proofAction,
+            );
+        }
+
+        $batch = $registration->interviewBatch;
+
+        if ($batch?->interview_date === null) {
+            return $this->make(
+                'waiting_schedule',
+                self::TURN_COMMITTEE,
+                'Tunggu jadwal datang',
+                'Berkas Anda sudah diterima. Panitia sedang menyiapkan jadwal ke madrasah.',
+                'Buka halaman ini lagi untuk melihat jadwalnya.',
+                $proofAction,
+            );
+        }
+
+        if ($batch->interview_date->isBefore(today())) {
+            return $this->make(
+                'schedule_passed',
+                self::TURN_APPLICANT,
+                'Jadwal Anda sudah lewat',
+                'Jadwalnya '.$this->schedule($registration).'. Kalau belum datang, hubungi loket PTSP.',
+                null,
+                $proofAction,
+            );
+        }
+
+        return $this->make(
+            'come_to_school',
+            self::TURN_APPLICANT,
+            'Datang ke madrasah',
+            $this->schedule($registration).'.',
+            'Bawa bukti pendaftaran Anda.',
+            $proofAction,
+        );
+    }
+
+    private function closedCard(?Registration $registration): array
+    {
+        $upcomingPeriod = $registration === null
+            ? AdmissionPeriod::query()->active()->where('start_date', '>', now())->orderBy('start_date')->first()
+            : null;
+
+        if ($upcomingPeriod !== null) {
+            return $this->make(
+                'not_open_yet',
+                self::TURN_COMMITTEE,
+                'Pendaftaran belum dibuka',
+                'Pendaftaran dibuka '.$upcomingPeriod->start_date->translatedFormat('l, j F Y, H.i').' WIB.',
+                'Masuk lagi pada tanggal itu untuk mulai mengisi.',
+            );
+        }
+
+        return $this->make(
+            'closed',
+            self::TURN_NONE,
+            'Pendaftaran sedang ditutup',
+            $registration !== null
+                ? 'Formulir Anda belum terkirim. Hubungi loket PTSP untuk menanyakan langkah selanjutnya.'
+                : 'Belum ada pendaftaran yang dibuka saat ini.',
+        );
+    }
+
+    /**
+     * @param  list<array{name: string, done: bool, url: string}>  $sections
+     */
+    private function fillingCard(?Registration $registration, array $completion, array $sections): array
+    {
+        foreach ($sections as $index => $section) {
+            if ($section['done']) {
+                continue;
+            }
+
+            $isFirst = $index === 0;
+            $next = $sections[$index + 1] ?? null;
+            // Data Ayah dan Data Ibu berada di satu halaman dan disimpan bersama.
+            $sharesPage = $next !== null && ! $next['done'] && $next['url'] === $section['url'];
+
+            return $this->make(
+                'filling',
+                self::TURN_APPLICANT,
+                ($isFirst ? 'Mulai isi ' : 'Lanjut isi ').($sharesPage ? 'Data Ayah dan Ibu' : $section['name']),
+                match (true) {
+                    $isFirst => 'Siapkan Kartu Keluarga dan akta kelahiran anak.',
+                    $sharesPage => $sections[$index - 1]['name'].' sudah tersimpan. Siapkan KTP ayah dan ibu, karena keduanya diisi di satu halaman.',
+                    default => $sections[$index - 1]['name'].' sudah tersimpan.',
+                },
+                'Boleh berhenti setelah satu halaman disimpan. Saat masuk lagi, tombol ini membuka halaman yang belum selesai.',
+                $this->link($isFirst ? 'Mulai isi' : 'Lanjutkan', $section['url']),
+            );
+        }
+
+        $missing = $registration !== null ? $this->firstMissingRequirement($registration, $completion) : null;
+
+        if ($missing !== null) {
+            return $this->uploadCard(
+                $missing,
+                $completion['documents']['uploaded_count'] > 0
+                    ? $completion['documents']['uploaded_count'].' dari '.$completion['documents']['required_count'].' berkas wajib sudah masuk.'
+                    : 'Semua isian sudah tersimpan. Sekarang kirim foto berkasnya.',
+            );
+        }
+
+        if (! $completion['documents']['is_complete']) {
+            return $this->make(
+                'documents_unavailable',
+                self::TURN_COMMITTEE,
+                'Tunggu daftar berkas',
+                'Isian Anda sudah tersimpan. Panitia belum menyiapkan daftar berkas yang harus dikirim.',
+                'Buka halaman ini lagi nanti.',
+            );
+        }
+
+        return $this->make(
+            'ready_to_submit',
+            self::TURN_APPLICANT,
+            'Periksa, lalu kirim',
+            'Semua isian dan berkas wajib sudah lengkap, tetapi belum terkirim ke panitia.',
+            null,
+            $this->link('Periksa dan kirim', route('applicant.registration.review')),
+        );
+    }
+
+    private function uploadCard(DocumentRequirement $requirement, string $message): array
+    {
+        $code = strtoupper((string) $requirement->code);
+
+        return $this->make(
+            'upload',
+            self::TURN_APPLICANT,
+            $this->verb($code, false).' '.$this->displayName($requirement),
+            $message,
+            null,
+            $this->link($this->shortLabel($code, false), $this->documentUrl($requirement->id)),
+        );
+    }
+
+    /**
+     * @return list<array{name: string, done: bool, url: string}>
+     */
+    private function sections(array $completion): array
+    {
+        $sections = [];
+
+        foreach (self::SECTIONS as $key => [$name, $route]) {
+            $sections[] = [
+                'name' => $name,
+                'done' => (bool) $completion[$key]['is_complete'],
+                'url' => route($route),
+            ];
+        }
+
+        return $sections;
+    }
+
+    /**
+     * Berkas yang dikembalikan panitia. Berkas opsional yang ditolak tidak
+     * menahan pendaftaran, jadi tidak dijadikan tugas untuk wali.
+     *
+     * @return list<array{name: string, code: string, note: string|null, url: string}>
+     */
+    private function fixes(?Registration $registration): array
+    {
+        if ($registration === null) {
+            return [];
+        }
+
+        $requirements = $this->requirementService->forRegistration($registration)->keyBy('id');
+
+        return $registration->documents()
+            ->whereIn('document_requirement_id', $requirements->keys())
+            ->whereIn('verification_status', [
+                DocumentVerificationStatus::REVISION_REQUIRED,
+                DocumentVerificationStatus::REJECTED,
+            ])
+            ->get()
+            ->filter(fn ($document): bool => $requirements[$document->document_requirement_id]->is_required
+                || $document->verification_status === DocumentVerificationStatus::REVISION_REQUIRED)
+            ->sortBy(fn ($document): int => $requirements->keys()->search($document->document_requirement_id))
+            ->map(function ($document) use ($requirements): array {
+                $requirement = $requirements[$document->document_requirement_id];
+
+                return [
+                    'name' => $this->displayName($requirement),
+                    'code' => strtoupper((string) $requirement->code),
+                    'note' => $document->verification_reason,
+                    'url' => $this->documentUrl($requirement->id),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  list<array{name: string, done: bool, url: string}>  $sections
+     * @param  list<array{name: string, code: string, note: string|null, url: string}>  $fixes
+     * @return list<array{name: string, note: string|null, status: string}>
+     */
+    private function steps(
+        string $state,
+        ?Registration $registration,
+        array $completion,
+        array $sections,
+        array $fixes
+    ): array {
+        $current = match ($state) {
+            'filling', 'reopened', 'not_open_yet' => 1,
+            'upload', 'documents_unavailable', 'fix', 'fix_locked' => 2,
+            'ready_to_submit' => 3,
+            'waiting_review', 'waiting_schedule' => 4,
+            'come_to_school', 'schedule_passed' => 5,
+            default => 0,
+        };
+
+        $submitted = (bool) $registration?->isSubmitted();
+        $verified = (bool) $registration?->isVerified();
+        $doneSections = count(array_filter($sections, fn (array $section): bool => $section['done']));
+        $documents = $completion['documents'];
+        $uploaded = $documents['uploaded_count'].' dari '.$documents['required_count'];
+
+        $done = [
+            1 => $doneSections === count($sections),
+            2 => (bool) $documents['is_complete'] && $fixes === [],
+            3 => $submitted,
+            4 => $verified,
+            5 => $state === 'interviewed',
+        ];
+
+        $notes = [
+            1 => $done[1] ? 'Selesai' : $doneSections.' dari '.count($sections).' selesai',
+            2 => match (true) {
+                $fixes !== [] => count($fixes).' perlu diperbaiki',
+                $done[2] => 'Selesai',
+                $documents['uploaded_count'] > 0 => $uploaded.' masuk',
+                default => null,
+            },
+            3 => $done[3] ? 'Sudah dikirim' : null,
+            4 => match (true) {
+                $state === 'waiting_schedule' => 'Menyiapkan jadwal',
+                $verified => 'Diterima',
+                $state === 'waiting_review' => 'Sedang diperiksa',
+                default => null,
+            },
+            5 => match (true) {
+                $done[5] => 'Selesai',
+                $registration?->interviewBatch?->interview_date !== null => $registration->interviewBatch->interview_date->translatedFormat('j M'),
+                default => null,
+            },
+        ];
+
+        if ($state === 'reopened') {
+            $notes[1] = 'Dibuka lagi';
+        }
+
+        $names = [1 => 'Isi data', 'Foto berkas', 'Periksa dan kirim', 'Tunggu panitia', 'Datang ke madrasah'];
+
+        return array_values(array_map(fn (int $number): array => [
+            'name' => $names[$number],
+            'note' => $notes[$number],
+            'status' => match (true) {
+                $number === $current => 'current',
+                $done[$number] => 'done',
+                default => 'todo',
+            },
+        ], array_keys($names)));
+    }
+
+    private function firstMissingRequirement(Registration $registration, array $completion): ?DocumentRequirement
+    {
+        $missingName = $completion['documents']['missing'][0] ?? null;
+
+        if ($missingName === null) {
+            return null;
+        }
+
+        return $this->requirementService->requiredForRegistration($registration)->firstWhere('name', $missingName);
+    }
+
+    /**
+     * Aturan tahap mengikuti rekap wawancara: program unggulan menjalani semua
+     * tahap aktif, program lain hanya tahap dengan cakupan ALL.
+     */
+    private function interviewsCompleted(Registration $registration): bool
+    {
+        $isUnggulan = str_contains(
+            strtoupper((string) $registration->admissionPeriodProgram?->program?->code),
+            'UNGGULAN',
+        );
+
+        /** @var Collection<int, int> $stageIds */
+        $stageIds = InterviewStage::query()
+            ->where('admission_period_id', $registration->admission_period_id)
+            ->where('is_active', true)
+            ->when(! $isUnggulan, fn ($query) => $query->where('program_scope', 'ALL'))
+            ->pluck('id');
+
+        if ($stageIds->isEmpty()) {
+            return false;
+        }
+
+        return $registration->interviewSessions()
+            ->whereIn('interview_stage_id', $stageIds)
+            ->where('status', 'COMPLETED')
+            ->distinct()
+            ->count('interview_stage_id') === $stageIds->count();
+    }
+
+    private function schedule(Registration $registration): string
+    {
+        $batch = $registration->interviewBatch;
+        $text = $batch->interview_date->translatedFormat('l, j F Y');
+
+        if (filled($batch->start_time)) {
+            $text .= ', pukul '.$this->clock($batch->start_time);
+
+            if (filled($batch->end_time)) {
+                $text .= ' sampai '.$this->clock($batch->end_time);
+            }
+
+            $text .= ' WIB';
+        }
+
+        return $text;
+    }
+
+    private function clock(string $time): string
+    {
+        return str_replace(':', '.', substr($time, 0, 5));
+    }
+
+    private function documentUrl(int $requirementId): string
+    {
+        return route('applicant.documents.index').'#berkas-'.$requirementId;
+    }
+
+    /** Keterangan dalam kurung, misalnya "(3x4)", tetap ada di halaman berkas. */
+    private function displayName(DocumentRequirement $requirement): string
+    {
+        return Str::of($requirement->name)->replaceMatches('/\s*\([^)]*\)/u', '')->trim()->toString();
+    }
+
+    private function verb(string $code, bool $again): string
+    {
+        $verb = $code === 'FOTO' ? 'Kirim' : 'Foto';
+
+        return $again ? $verb.' ulang' : $verb;
+    }
+
+    private function shortLabel(string $code, bool $again): string
+    {
+        return match ($code) {
+            'KK' => $this->verb($code, $again).' KK',
+            'AKTA' => $this->verb($code, $again).' akta',
+            default => $again ? 'Kirim ulang' : 'Kirim berkas',
+        };
+    }
+
+    /**
+     * @return HomeAction
+     */
+    private function link(string $label, string $url): array
+    {
+        return ['label' => $label, 'url' => $url, 'method' => 'GET'];
+    }
+
+    /**
+     * @param  HomeAction|null  $action
+     */
+    private function make(
+        string $state,
+        string $turn,
+        string $title,
+        ?string $message = null,
+        ?string $hint = null,
+        ?array $action = null
+    ): array {
+        return compact('state', 'turn', 'title', 'message', 'hint', 'action');
+    }
+}

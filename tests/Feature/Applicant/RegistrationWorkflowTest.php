@@ -318,8 +318,9 @@ class RegistrationWorkflowTest extends TestCase
         $this->actingAs($data['user'])
             ->get(route('applicant.dashboard'))
             ->assertOk()
-            ->assertSee('Menunggu Pengesahan Berkas')
-            ->assertSee('Terkirim (Resmi)');
+            ->assertSee('Anda tinggal menunggu')
+            ->assertSee('Muncul setelah berkas diterima panitia')
+            ->assertSee('Sudah dikirim');
     }
 
     public function test_repeated_submission_is_idempotent_and_does_not_issue_another_number(): void

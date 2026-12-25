@@ -6,21 +6,25 @@ namespace App\Http\Controllers\Applicant;
 
 use App\Enums\PdfDocumentType;
 use App\Http\Controllers\Controller;
+use App\Models\Registration;
+use App\Services\Applicant\ApplicantHomeService;
 use App\Services\Applicant\ApplicantProfileService;
 use App\Services\Registration\RegistrationEditService;
 use App\Support\NikManager;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
     public function __construct(
         protected ApplicantProfileService $profileService,
-        protected RegistrationEditService $registrationEditService
+        protected RegistrationEditService $registrationEditService,
+        protected ApplicantHomeService $homeService
     ) {}
 
     /**
-     * Display applicant dashboard with dynamic completion progress and admission status.
+     * Display the applicant home: one next step first, then the five registration stages.
      */
     public function index(Request $request): View
     {
@@ -57,19 +61,58 @@ class DashboardController extends Controller
             return [$version->id => $status];
         });
 
+        $canEdit = $this->registrationEditService->canEdit($registration);
+        $proofAction = $this->proofAction($registration, $pdfVersions, $pdfVersionStatuses);
+
         return view('applicant.dashboard', [
+            'home' => $this->homeService->build($registration, $completion, $canEdit, $proofAction),
+            'proofAction' => $proofAction,
             'user' => $user,
             'applicant' => $applicant,
             'maskedNik' => $maskedNik,
-            'activePeriod' => $activePeriod,
             'completion' => $completion,
             'age' => $age,
             'registration' => $registration,
             'pdfVersions' => $pdfVersions,
             'pdfVersionStatuses' => $pdfVersionStatuses,
-            'canEdit' => $this->registrationEditService->canEdit($registration),
+            'canEdit' => $canEdit,
             'canEditProgram' => ($activePeriod?->isOpen() ?? false)
                 && ($registration === null || $registration->isDraft()),
         ]);
+    }
+
+    /**
+     * Tombol bukti yang berlaku: bukti pengiriman sebelum disahkan, bukti
+     * pendaftaran bernomor sesudahnya. Dibuat ulang bila datanya berubah.
+     *
+     * @param  Collection<int, mixed>  $pdfVersions
+     * @param  Collection<int, string>  $statuses
+     * @return array{label: string, url: string, method: 'GET'|'POST'}|null
+     */
+    private function proofAction(?Registration $registration, Collection $pdfVersions, Collection $statuses): ?array
+    {
+        if (! $registration?->isSubmitted()) {
+            return null;
+        }
+
+        [$type, $name, $route] = $registration->registration_number !== null
+            ? [PdfDocumentType::FINAL, 'bukti pendaftaran', 'applicant.registration.pdf.final']
+            : [PdfDocumentType::SUBMISSION_RECEIPT, 'bukti pengiriman', 'applicant.registration.pdf.submission-receipt'];
+
+        $latest = $pdfVersions->first(fn ($version): bool => $version->document_type === $type);
+
+        if ($latest !== null && $statuses->get($latest->id) === 'current') {
+            return [
+                'label' => 'Unduh '.$name,
+                'url' => route('applicant.registration.pdf.download', $latest),
+                'method' => 'GET',
+            ];
+        }
+
+        return [
+            'label' => ($latest === null ? 'Buat ' : 'Perbarui ').$name,
+            'url' => route($route),
+            'method' => 'POST',
+        ];
     }
 }

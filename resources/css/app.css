@@ -502,6 +502,16 @@
         box-shadow: 0 0 40px -8px rgba(242, 201, 76, 0.3);
     }
 
+    /* Pemberitahuan di beranda wali murid: latar terang, teks gelap, ukuran terbaca. */
+    .applicant-home .alert {
+        font-size: 1rem;
+        line-height: 1.5rem;
+    }
+    .applicant-home .alert-success { color: #166534; }
+    .applicant-home .alert-warning { color: #92400e; }
+    .applicant-home .alert-danger { color: #991b1b; }
+    .applicant-home .alert-info { color: var(--color-primary-800); }
+
     /* Komponen bersama di panel petugas: latar terang, teks gelap. */
     .staff-panel .card {
         background-color: #ffffff;
