@@ -57,7 +57,7 @@ class RoleAndPermissionSeeder extends Seeder
 
         // Role 2: admin_ppdb (operational admission staff)
         $adminPpdb = Role::firstOrCreate(['name' => 'admin_ppdb', 'guard_name' => 'web']);
-        $adminPpdb->syncPermissions([
+        $adminPpdb->givePermissionTo([
             'view_dashboard',
             'view_applicants',
             'export_reports',

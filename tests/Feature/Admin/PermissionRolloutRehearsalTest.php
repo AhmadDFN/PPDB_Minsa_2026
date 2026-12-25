@@ -74,6 +74,16 @@ class PermissionRolloutRehearsalTest extends TestCase
         ];
     }
 
+    public function test_rbac_reseed_preserves_existing_custom_admin_grants(): void
+    {
+        $before = $this->names($this->adminRole);
+        $before[] = 'regenerate_initial_password';
+        sort($before);
+        $this->seed(RoleAndPermissionSeeder::class);
+        $this->seed(RoleAndPermissionSeeder::class);
+        $this->assertSame($before, $this->names($this->adminRole->refresh()));
+    }
+
     private function rehearse(bool $fail = false): void
     {
         try {

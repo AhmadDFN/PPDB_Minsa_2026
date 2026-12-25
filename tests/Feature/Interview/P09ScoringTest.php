@@ -17,7 +17,10 @@ use App\Models\InterviewSession;
 use App\Models\InterviewStage;
 use App\Models\Program;
 use App\Models\User;
+use App\Services\Interview\InterviewAssignmentService;
 use App\Services\Interview\InterviewAttendanceService;
+use App\Services\Interview\InterviewScheduleService;
+use App\Services\Registration\RegistrationEditService;
 use App\Services\Registration\RegistrationReviewLeaseService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -188,8 +191,16 @@ class P09ScoringTest extends TestCase
         $bounds = ['membaca' => ['min' => 1, 'max' => 5], 'menulis' => ['min' => 1, 'max' => 5], 'berhitung' => ['min' => 1, 'max' => 5]];
         $this->actingAs($super)->putJson(route('admin.interview-assessment.rubric', $stages[2]), ['bounds' => $bounds, 'expected_version' => 0, 'reason' => 'Synthetic scale'])->assertOk();
         $this->actingAs($actor)->postJson(route('interview.assessment.final', $second), $this->payload($reg, 0, ['membaca' => 4, 'menulis' => 2, 'berhitung' => 3]))->assertOk()->assertJsonPath('total', 9);
+        $schedule = app(InterviewScheduleService::class);
+        $this->actingAs($super);
+        $schedule->publish($reg, $super, 'psychology', false, $reg->schedule_revision, 'Synthetic unpublish psychology');
+        $reg->refresh();
+        $schedule->publish($reg, $super, 'psychology', true, $reg->schedule_revision, 'Synthetic republish psychology');
+        $reg->refresh();
+        $attendance->checkIn($admin, $reg, $psych, $reg->data_revision, $reg->schedule_revision);
+        $attendance->recordPhysical($admin, $reg, $psych, $reg->data_revision, $reg->schedule_revision, 0, 'matched', 'Synthetic originals checked again');
         $third = $this->start([$reg, $psych, $stages[3], $actor, $assignments[3]]);
-        $this->getJson(route('interview.assessment.current', $third))->assertOk()->assertJsonPath('rubric.bounds.kecerdasan.max', 5);
+        $this->actingAs($actor)->getJson(route('interview.assessment.current', $third))->assertOk()->assertJsonPath('rubric.bounds.kecerdasan.max', 5);
         $this->postJson(route('interview.assessment.final', $third), $this->payload($reg, 0, ['kecerdasan' => 6, 'kesiapan' => 4]))->assertUnprocessable();
         $this->postJson(route('interview.assessment.final', $third), $this->payload($reg, 0, ['kecerdasan' => 4, 'kesiapan' => 5], 'Synthetic readiness'))->assertOk()->assertJsonPath('total', 9);
         $this->getJson(route('interview.assessment.current', $third))->assertOk()->assertJsonPath('assessment.status', 'final');
@@ -274,7 +285,7 @@ class P09ScoringTest extends TestCase
         [$reg, $batch, $stage, $actor, $assignment, $admin] = $context;
         $super = $this->manager();
         $stage2 = InterviewStage::factory()->create(['admission_period_id' => $reg->admission_period_id, 'code' => 'STAGE_2', 'stage_order' => 2]);
-        $assignment2 = app(\App\Services\Interview\InterviewAssignmentService::class)->setAssignment($super, $actor, $stage2, $batch, true, false, 'Synthetic assignment');
+        $assignment2 = app(InterviewAssignmentService::class)->setAssignment($super, $actor, $stage2, $batch, true, false, 'Synthetic assignment');
         $number = $reg->registration_number;
         $this->actingAs($actor)->postJson(route('interview.lookup'), ['identifier' => $number, 'assignment_id' => $assignment2->id])->assertForbidden();
         $this->post(route('interview.lookup'), ['identifier' => $number, 'assignment_id' => $assignment->id])->assertRedirect();
@@ -285,7 +296,7 @@ class P09ScoringTest extends TestCase
         $this->actingAs($actor)->get(route('interview.session', $session))->assertForbidden();
         $this->postJson(route('interview.assessment.final', $session), $stale)->assertForbidden();
         $applicant = $reg->applicant;
-        app(\App\Services\Registration\RegistrationEditService::class)->run($applicant, $applicant->user, null, null, fn () => $applicant->address()->update(['address_line' => 'Synthetic updated address']), section: 'address', expectedDataRevision: $reg->data_revision, expectedRegistrationId: $reg->id);
+        app(RegistrationEditService::class)->run($applicant, $applicant->user, null, null, fn () => $applicant->address()->update(['address_line' => 'Synthetic updated address']), section: 'address', expectedDataRevision: $reg->data_revision, expectedRegistrationId: $reg->id);
         $reg->refresh();
         $this->assertFalse($reg->isVerified());
         $this->assertSame($number, $reg->registration_number);
@@ -299,19 +310,19 @@ class P09ScoringTest extends TestCase
         $this->assertSame($number, $reg->registration_number);
         $this->actingAs($actor)->get(route('interview.session', $session))->assertStatus(409);
         $data = ['data_revision' => $reg->data_revision, 'schedule_revision' => $reg->schedule_revision];
-        $this->actingAs($admin)->postJson(route('admin.interview-attendance.check-in', [$reg,$batch]), $data)->assertOk();
-        $this->postJson(route('admin.interview-attendance.physical', [$reg,$batch]), $data + ['expected_revision' => 0, 'physical' => 'matched', 'reason' => 'Synthetic recheck'])->assertOk();
+        $this->actingAs($admin)->postJson(route('admin.interview-attendance.check-in', [$reg, $batch]), $data)->assertOk();
+        $this->postJson(route('admin.interview-attendance.physical', [$reg, $batch]), $data + ['expected_revision' => 0, 'physical' => 'matched', 'reason' => 'Synthetic recheck'])->assertOk();
         $this->actingAs($actor)->postJson(route('interview.assessment.final', $session), $stale)->assertStatus(409);
         $this->postJson(route('interview.assessment.final', $session), $this->payload($reg, 1, ['jilid' => 'Jilid 2']))->assertOk();
         $this->assertDatabaseCount('interview_assessment_revisions', 2);
-        $schedule = app(\App\Services\Interview\InterviewScheduleService::class);
+        $schedule = app(InterviewScheduleService::class);
         $schedule->publish($reg, $admin, 'common', false, $reg->schedule_revision, 'Synthetic schedule withdrawal');
         $reg->refresh();
         $schedule->publish($reg, $admin, 'common', true, $reg->schedule_revision, 'Synthetic republish');
         $reg->refresh();
         $data = ['data_revision' => $reg->data_revision, 'schedule_revision' => $reg->schedule_revision];
-        $this->actingAs($admin)->postJson(route('admin.interview-attendance.check-in', [$reg,$batch]), $data)->assertOk();
-        $this->postJson(route('admin.interview-attendance.physical', [$reg,$batch]), $data + ['expected_revision' => 0, 'physical' => 'matched', 'reason' => 'Synthetic recheck after republish'])->assertOk();
+        $this->actingAs($admin)->postJson(route('admin.interview-attendance.check-in', [$reg, $batch]), $data)->assertOk();
+        $this->postJson(route('admin.interview-attendance.physical', [$reg, $batch]), $data + ['expected_revision' => 0, 'physical' => 'matched', 'reason' => 'Synthetic recheck after republish'])->assertOk();
         $this->actingAs($actor)->postJson(route('interview.lookup'), ['identifier' => $number, 'assignment_id' => $assignment2->id])->assertForbidden();
         $this->assertDatabaseCount('interview_sessions', 1);
         $this->actingAs($super)->getJson(route('admin.interview-recaps.index'))->assertOk()->assertJsonPath('data.0.stages.STAGE_1.status', 'revision_review');
@@ -320,5 +331,4 @@ class P09ScoringTest extends TestCase
         $this->post(route('interview.lookup'), ['identifier' => $number, 'assignment_id' => $assignment2->id])->assertRedirect();
         $this->assertDatabaseCount('interview_sessions', 2);
     }
-
 }

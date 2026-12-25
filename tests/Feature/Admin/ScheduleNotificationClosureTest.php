@@ -137,6 +137,18 @@ class ScheduleNotificationClosureTest extends TestCase
         Queue::assertNothingPushed();
     }
 
+    public function test_schedule_version_preserves_equivalent_mysql_times_but_detects_changed_seconds(): void
+    {
+        $batch = $this->createBatchWithRegistrations(1, consentCount: 1);
+        $service = app(ScheduleNotificationService::class);
+        $batch->start_time = '08:00';
+        $version = $service->scheduleVersion($batch);
+        $batch->start_time = '08:00:00';
+        $this->assertSame($version, $service->scheduleVersion($batch));
+        $batch->start_time = '08:00:01';
+        $this->assertNotSame($version, $service->scheduleVersion($batch));
+    }
+
     // Item 5b: Worker crash after provider call → exception handler marks FAILED.
     public function test_worker_exception_marks_failed_not_unknown(): void
     {
