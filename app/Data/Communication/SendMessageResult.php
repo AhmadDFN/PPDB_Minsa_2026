@@ -11,5 +11,6 @@ final readonly class SendMessageResult
         public ?string $status = null,
         public ?string $providerMessageId = null,
         public ?string $errorCode = null,
+        public bool $outboundAttempted = true,
     ) {}
 }

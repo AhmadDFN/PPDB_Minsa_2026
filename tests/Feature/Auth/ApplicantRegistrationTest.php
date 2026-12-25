@@ -52,6 +52,7 @@ class ApplicantRegistrationTest extends TestCase
     public function test_gateway_timeout_keeps_activation_otp_valid_and_shows_uncertain_warning(): void
     {
         Config::set('ppdb.otp.delivery_driver', 'fonnte');
+        Config::set('services.fonnte.token', 'synthetic-test-only');
         Http::fake([
             'https://api.fonnte.com/send' => fn () => throw new ConnectionException('Operation timed out'),
         ]);

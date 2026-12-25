@@ -9,6 +9,7 @@ use App\Enums\AccountStatus;
 use App\Enums\OtpPurpose;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\VerifyOtpRequest;
+use App\Models\OtpWaitlistEntry;
 use App\Models\User;
 use App\Services\Authentication\OtpDeliveryService;
 use App\Services\Authentication\OtpService;
@@ -229,8 +230,12 @@ class ApplicantActivationController extends Controller
         }
 
         try {
-            $result = $otpService->generateAndSend($user, OtpPurpose::ACTIVATION);
+            $result = $otpService->sendActivationOrWait($user);
             $otpService->hitSendRateLimiter($throttleKey, 300);
+
+            if ($result['wait_minutes'] !== null) {
+                return back()->with('warning', OtpWaitlistEntry::notice($result['wait_minutes']));
+            }
 
             if ($result['delivery_uncertain']) {
                 return back()->with('warning', 'Pengiriman kode OTP belum dapat dipastikan. Jika pesan masuk, gunakan kode tersebut. Jika belum, tunggu sebentar sebelum meminta kode baru.');

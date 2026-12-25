@@ -31,15 +31,40 @@
         </div>
 
         <div class="bg-white rounded-xl border border-gray-200 shadow-xs p-6">
-            <h2 class="text-base font-bold text-gray-900">Tambah Channel Fonnte</h2>
-            <p class="text-xs text-gray-500 mt-1">Gunakan Device Token. Account Token dan manajemen perangkat berada di luar scope.</p>
-            <form method="POST" action="{{ route('admin.communication.channels.store') }}" class="mt-5 grid gap-4 md:grid-cols-3">
+            <h2 class="text-base font-bold text-gray-900">Tambah Kanal WhatsApp</h2>
+            <p class="mt-1 text-sm text-gray-600">Salin data dari dashboard provider, lalu klik Validasi &amp; Simpan. Setelah tersimpan, klik Aktifkan pada daftar di bawah.</p>
+            @if ($errors->hasAny(['channel_name', 'device_token', 'api_key', 'number_key', 'daily_message_limit']))
+                <ul role="alert" class="mt-3 text-sm text-red-700">@foreach ($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
+            @endif
+            @php($selectedProvider = old('provider_code', 'watzap'))
+            <form id="channel-form" method="POST" action="{{ route('admin.communication.channels.store') }}" class="mt-5 space-y-5">
                 @csrf
-                <input type="hidden" name="provider_code" value="fonnte" />
-                <label class="text-xs font-semibold text-gray-700">Nama konfigurasi<input name="channel_name" required placeholder="Fonnte Utama" class="mt-1 w-full rounded-lg border-gray-300 text-sm" /></label>
-                <label class="text-xs font-semibold text-gray-700">Device Token<input name="device_token" type="password" required autocomplete="new-password" class="mt-1 w-full rounded-lg border-gray-300 text-sm" /></label>
-                <div class="flex items-end"><button class="w-full rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-700">Validasi &amp; Simpan</button></div>
+                <fieldset class="text-sm text-gray-700">
+                    <legend class="text-xs font-semibold text-gray-700">Provider</legend>
+                    <div class="mt-1 flex gap-4">
+                        <label><input type="radio" name="provider_code" value="watzap" @checked($selectedProvider === 'watzap')> WatZap</label>
+                        <label><input type="radio" name="provider_code" value="fonnte" @checked($selectedProvider === 'fonnte')> Fonnte</label>
+                    </div>
+                </fieldset>
+                <label class="block text-xs font-semibold text-gray-700">Nama konfigurasi<input name="channel_name" required maxlength="120" value="{{ old('channel_name', 'WhatsApp Utama') }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm" /></label>
+                <fieldset data-provider="watzap" class="grid gap-4 md:grid-cols-3" @if ($selectedProvider !== 'watzap') hidden disabled @endif>
+                    <label class="text-xs font-semibold text-gray-700">API Key<input name="api_key" type="password" required autocomplete="new-password" class="mt-1 w-full rounded-lg border-gray-300 text-sm" /><span class="mt-1 block font-normal text-gray-600">Dari panel kredensial WatZap.</span></label>
+                    <label class="text-xs font-semibold text-gray-700">Number Key<input name="number_key" type="password" required autocomplete="new-password" class="mt-1 w-full rounded-lg border-gray-300 text-sm" /><span class="mt-1 block font-normal text-gray-600">Dari baris nomor yang berstatus Terhubung.</span></label>
+                    <label class="text-xs font-semibold text-gray-700">Batas pesan per hari<input name="daily_message_limit" type="number" min="1" max="10000" required value="{{ old('daily_message_limit', $dailyMessageLimit ?? 200) }}" class="mt-1 w-full rounded-lg border-gray-300 text-sm" /><span class="mt-1 block font-normal text-gray-600">Pengiriman berhenti setelah batas ini tercapai.</span></label>
+                </fieldset>
+                <fieldset data-provider="fonnte" @if ($selectedProvider !== 'fonnte') hidden disabled @endif>
+                    <label class="block text-xs font-semibold text-gray-700">Device Token<input name="device_token" type="password" required autocomplete="new-password" class="mt-1 w-full rounded-lg border-gray-300 text-sm" /></label>
+                </fieldset>
+                <button class="rounded-lg bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-700">Validasi &amp; Simpan</button>
             </form>
+            <script>
+                document.getElementById('channel-form').addEventListener('change', function (event) {
+                    if (event.target.name !== 'provider_code') return;
+                    this.querySelectorAll('[data-provider]').forEach(function (group) {
+                        group.hidden = group.disabled = group.dataset.provider !== event.target.value;
+                    });
+                });
+            </script>
         </div>
 
         <div class="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
@@ -66,12 +91,17 @@
                         @endif
                     </div>
                     <details class="rounded-lg border border-gray-200 p-4">
-                        <summary class="cursor-pointer text-xs font-semibold text-gray-700">Perbarui nama atau Device Token</summary>
+                        <summary class="cursor-pointer text-xs font-semibold text-gray-700">Perbarui nama atau kredensial</summary>
                         <form method="POST" action="{{ route('admin.communication.channels.update', $channel) }}" class="mt-4 grid gap-4 md:grid-cols-3">
                             @csrf @method('PATCH')
                             <input type="hidden" name="credential_version" value="{{ $channel->credential?->credential_version ?? 0 }}" />
                             <label class="text-xs font-semibold text-gray-700">Nama konfigurasi<input name="channel_name" value="{{ $channel->channel_name }}" required class="mt-1 w-full rounded-lg border-gray-300 text-sm" /></label>
-                            <label class="text-xs font-semibold text-gray-700">Device Token baru<input name="device_token" type="password" autocomplete="new-password" placeholder="Kosongkan jika tidak diganti" class="mt-1 w-full rounded-lg border-gray-300 text-sm" /></label>
+                            @if ($channel->provider_code === 'watzap')
+                                <label class="text-xs font-semibold text-gray-700">API Key baru<input name="api_key" type="password" autocomplete="new-password" placeholder="Kosongkan jika tidak diganti" class="mt-1 w-full rounded-lg border-gray-300 text-sm" /></label>
+                                <label class="text-xs font-semibold text-gray-700">Number Key baru<input name="number_key" type="password" autocomplete="new-password" placeholder="Kosongkan jika tidak diganti" class="mt-1 w-full rounded-lg border-gray-300 text-sm" /></label>
+                            @else
+                                <label class="text-xs font-semibold text-gray-700">Device Token baru<input name="device_token" type="password" autocomplete="new-password" placeholder="Kosongkan jika tidak diganti" class="mt-1 w-full rounded-lg border-gray-300 text-sm" /></label>
+                            @endif
                             <div class="flex items-end"><button class="w-full rounded-lg border border-primary-300 px-4 py-2.5 text-xs font-semibold text-primary-700 hover:bg-primary-50">Simpan perubahan</button></div>
                         </form>
                     </details>

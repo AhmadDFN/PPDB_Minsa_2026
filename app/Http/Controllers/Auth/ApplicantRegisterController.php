@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Authentication\RegisterApplicantAction;
+use App\Exceptions\OtpPhoneLimitException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ApplicantRegisterRequest;
+use App\Models\OtpWaitlistEntry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -33,11 +36,26 @@ class ApplicantRegisterController extends Controller
         ApplicantRegisterRequest $request,
         RegisterApplicantAction $action
     ): RedirectResponse {
+        // Loose per-IP limit: many families may share the school WiFi.
+        $throttleKey = 'register:ip:'.$request->ip();
+        if (RateLimiter::tooManyAttempts($throttleKey, 30)) {
+            $minutes = max(1, (int) ceil(RateLimiter::availableIn($throttleKey) / 60));
+
+            return back()
+                ->withInput($request->except(['consent', 'invitation_code']))
+                ->withErrors(['nik' => "Terlalu banyak pendaftaran dari jaringan ini. Silakan coba lagi dalam {$minutes} menit."]);
+        }
+        RateLimiter::hit($throttleKey, 600);
+
         try {
             $result = $action->execute($request->validated());
 
             // Store user id in session to facilitate multi-step activation
             session(['activation_user_id' => $result['user']->id]);
+
+            if ($result['otp_wait_minutes'] !== null) {
+                return redirect()->route('activation.form')->with('warning', OtpWaitlistEntry::notice($result['otp_wait_minutes']));
+            }
 
             if ($result['otp_delivery_uncertain']) {
                 return redirect()->route('activation.form')->with(
@@ -48,7 +66,7 @@ class ApplicantRegisterController extends Controller
 
             if (! $result['otp_dispatched']) {
                 $message = $request->boolean('whatsapp_consent')
-                    ? 'Permintaan pendaftaran sudah diterima, tetapi kode verifikasi belum berhasil dikirim. Silakan periksa nomor WhatsApp atau hubungi panitia PPDBM.'
+                    ? 'Permintaan pendaftaran sudah diterima, tetapi kode verifikasi belum berhasil dikirim. '.$result['otp_error']
                     : 'Permintaan pendaftaran sudah diterima tanpa persetujuan WhatsApp. Aktivasi akun dibantu di loket PTSP pada hari kerja pukul 07.00 - 15.00 WIB.';
 
                 return redirect()->route('activation.form')->with('warning', $message);
@@ -59,6 +77,10 @@ class ApplicantRegisterController extends Controller
                 : 'Pendaftaran akun awal berhasil. Kode OTP verifikasi 6 digit telah dikirimkan ke nomor WhatsApp orang tua/wali.';
 
             return redirect()->route('activation.form')->with('success', $successMessage);
+        } catch (OtpPhoneLimitException $e) {
+            return back()
+                ->withInput($request->except(['consent', 'invitation_code']))
+                ->withErrors(['phone' => $e->getMessage()]);
         } catch (InvalidArgumentException $e) {
             return back()
                 ->withInput($request->except(['consent']))

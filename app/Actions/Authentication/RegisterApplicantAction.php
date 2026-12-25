@@ -10,6 +10,7 @@ use App\Enums\AdmissionPeriodStatus;
 use App\Enums\Gender;
 use App\Enums\OtpPurpose;
 use App\Enums\RegistrationStatus;
+use App\Exceptions\OtpPhoneLimitException;
 use App\Models\AdmissionPeriod;
 use App\Models\Applicant;
 use App\Models\CommunicationConsent;
@@ -17,6 +18,7 @@ use App\Models\Registration;
 use App\Models\User;
 use App\Services\Authentication\OtpService;
 use App\Support\NikManager;
+use App\Support\PhoneNumber;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -36,19 +38,24 @@ class RegisterApplicantAction
      * database row locks are held.
      *
      * @param  array{nik: string, full_name: string, phone: string, consent?: mixed, gender?: string|Gender|null, birth_place?: string|null, birth_date?: string|null}  $data
-     * @return array{user: User, applicant: Applicant, plain_otp: string, is_recovery: bool, otp_dispatched: bool, otp_delivery_uncertain: bool, registration_number: ?string}
+     * @return array{user: User, applicant: Applicant, plain_otp: string, is_recovery: bool, otp_dispatched: bool, otp_delivery_uncertain: bool, otp_wait_minutes: ?int, otp_error: ?string, registration_number: ?string}
      *
      * @throws InvalidArgumentException
+     * @throws OtpPhoneLimitException
      */
     public function execute(array $data): array
     {
         $normalizedNik = NikManager::normalize($data['nik']);
         $nikHash = NikManager::hash($normalizedNik);
         $encryptedNik = NikManager::encrypt($normalizedNik);
-        $normalizedPhone = preg_replace('/\D/', '', $data['phone']) ?? '';
+        $normalizedPhone = PhoneNumber::canonical($data['phone']);
         $whatsappConsentGranted = ($data['whatsapp_consent'] ?? null) === '1'
             || ($data['whatsapp_consent'] ?? null) === 1
             || ($data['whatsapp_consent'] ?? null) === true;
+
+        if ($whatsappConsentGranted) {
+            $this->otpService->ensurePhoneAvailable($normalizedPhone);
+        }
 
         $result = DB::transaction(function () use ($data, $nikHash, $encryptedNik, $normalizedPhone, $whatsappConsentGranted) {
             /** @var User|null $existingUser */
@@ -95,7 +102,7 @@ class RegisterApplicantAction
                 // Sprint 1 #1: Recovery must only target the stored WhatsApp number.
                 // Phone changes require verified PTSP assistance
                 // (POST /admin/applicants/{applicant}/change-phone).
-                if ($normalizedPhone !== $existingUser->phone) {
+                if (! PhoneNumber::same($normalizedPhone, $existingUser->phone)) {
                     throw new InvalidArgumentException('Nomor WhatsApp tidak sesuai dengan nomor terdaftar. Pergantian nomor hanya dapat dilakukan melalui verifikasi di loket PTSP pada hari kerja pukul 07.00 - 15.00 WIB.');
                 }
 
@@ -204,16 +211,19 @@ class RegisterApplicantAction
         // Sprint 1 #8: dispatch OTP after the transaction commits.
         $otpDispatched = false;
         $otpDeliveryUncertain = false;
+        $otpWaitMinutes = null;
+        $otpError = null;
         $plainOtp = '';
 
         if ($whatsappConsentGranted) {
             try {
-                $otpData = $this->otpService->generateAndSend($result['user'], OtpPurpose::ACTIVATION, $normalizedPhone);
+                $otpData = $this->otpService->sendActivationOrWait($result['user']);
                 $plainOtp = $otpData['plain_otp'];
-                $otpDispatched = true;
+                $otpWaitMinutes = $otpData['wait_minutes'];
+                $otpDispatched = $otpWaitMinutes === null;
                 $otpDeliveryUncertain = $otpData['delivery_uncertain'];
-            } catch (RuntimeException) {
-                $otpDispatched = false;
+            } catch (RuntimeException $exception) {
+                $otpError = $exception->getMessage();
             }
         }
 
@@ -224,6 +234,8 @@ class RegisterApplicantAction
             'is_recovery' => $result['is_recovery'],
             'otp_dispatched' => $otpDispatched,
             'otp_delivery_uncertain' => $otpDeliveryUncertain,
+            'otp_wait_minutes' => $otpWaitMinutes,
+            'otp_error' => $otpError,
             'registration_number' => $result['registration_number'],
         ];
     }

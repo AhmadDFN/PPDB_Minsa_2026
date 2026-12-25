@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Data\Communication\WatzapCredential;
 use App\Http\Requests\Admin\SendTestWhatsAppRequest;
 use App\Models\CommunicationChannel;
 use App\Models\CommunicationSetting;
@@ -20,6 +21,8 @@ use RuntimeException;
 
 class CommunicationChannelController
 {
+    private const SECRET_FIELDS = ['device_token', 'api_key', 'number_key'];
+
     public function __construct(
         private readonly WhatsAppProviderRegistry $registry,
         private readonly CommunicationCredentialService $credentials,
@@ -37,6 +40,7 @@ class CommunicationChannelController
             'channels' => CommunicationChannel::query()->with('credential')->latest()->get(),
             'activeChannelId' => ($activeChannelId = CommunicationSetting::query()->value('active_channel_id')) !== null ? (int) $activeChannelId : null,
             'providers' => $this->registry->all(),
+            'dailyMessageLimit' => CommunicationSetting::query()->value('daily_message_limit'),
             'databaseModeEnabled' => (bool) CommunicationSetting::query()->value('database_provider_mode_enabled'),
             'legacyConfigured' => is_string(config('services.fonnte.token')) && config('services.fonnte.token') !== '',
             'messageTemplates' => $this->templates->all(),
@@ -115,15 +119,21 @@ class CommunicationChannelController
         $this->authorizeSuperadmin($request);
 
         $data = $request->validate([
-            'provider_code' => ['required', 'string', 'in:fonnte'],
+            'provider_code' => ['required', 'string', 'in:fonnte,watzap'],
             'channel_name' => ['required', 'string', 'max:120'],
-            'device_token' => ['required', 'string', 'min:8', 'max:500'],
-        ]);
+            'device_token' => ['exclude_unless:provider_code,fonnte', 'required', 'string', 'min:8', 'max:500'],
+            'api_key' => ['exclude_unless:provider_code,watzap', 'required', 'string', 'max:200'],
+            'number_key' => ['exclude_unless:provider_code,watzap', 'required', 'string', 'max:200'],
+            'daily_message_limit' => ['exclude_unless:provider_code,watzap', 'required', 'integer', 'min:1', 'max:10000'],
+        ], $this->credentialMessages());
 
         $provider = $this->registry->get($data['provider_code']);
-        $result = $provider->validateConnection($data['device_token']);
+        $credential = $data['provider_code'] === 'watzap'
+            ? WatzapCredential::toPlaintext($data['api_key'], $data['number_key'])
+            : $data['device_token'];
+        $result = $provider->validateConnection($credential);
         if (! $result->connected || ! $result->deviceProfile) {
-            return back()->withInput($request->except('device_token'))->with('error', 'Token valid tetapi perangkat belum terhubung atau tidak dapat diverifikasi.');
+            return back()->withInput($request->except(self::SECRET_FIELDS))->with('error', $this->connectionError($result->errorCode));
         }
 
         $channel = CommunicationChannel::query()->create([
@@ -137,7 +147,10 @@ class CommunicationChannelController
             'created_by' => $request->user()->id,
             'updated_by' => $request->user()->id,
         ]);
-        $this->credentials->store($channel, $data['device_token']);
+        $this->credentials->store($channel, $credential);
+        if (isset($data['daily_message_limit'])) {
+            CommunicationSetting::singleton()->forceFill(['daily_message_limit' => (int) $data['daily_message_limit']])->save();
+        }
         $this->audit->record('channel_created', $channel, $request->user(), ['provider_code' => $provider->code()]);
 
         return back()->with('success', 'Konfigurasi provider berhasil disimpan. Token tidak ditampilkan kembali.');
@@ -150,16 +163,22 @@ class CommunicationChannelController
         $data = $request->validate([
             'channel_name' => ['required', 'string', 'max:120'],
             'device_token' => ['nullable', 'string', 'min:8', 'max:500'],
+            'api_key' => ['nullable', 'required_with:number_key', 'string', 'max:200'],
+            'number_key' => ['nullable', 'required_with:api_key', 'string', 'max:200'],
             'credential_version' => ['nullable', 'integer', 'min:0'],
-        ]);
+        ], $this->credentialMessages());
 
-        if (! empty($data['device_token'])) {
-            $result = $this->registry->get($channel->provider_code)->validateConnection($data['device_token']);
+        $credential = $channel->provider_code === 'watzap' && ! empty($data['api_key'])
+            ? WatzapCredential::toPlaintext($data['api_key'], $data['number_key'])
+            : ($data['device_token'] ?? null);
+
+        if (! empty($credential)) {
+            $result = $this->registry->get($channel->provider_code)->validateConnection($credential);
             if (! $result->connected || ! $result->deviceProfile) {
-                return back()->withInput($request->except('device_token'))->with('error', 'Credential baru gagal divalidasi; credential lama tetap dipertahankan.');
+                return back()->withInput($request->except(self::SECRET_FIELDS))->with('error', 'Credential baru gagal divalidasi; credential lama tetap dipertahankan.');
             }
             try {
-                $this->credentials->updateValidated($channel, $data['device_token'], (int) ($data['credential_version'] ?? 0), [
+                $this->credentials->updateValidated($channel, $credential, (int) ($data['credential_version'] ?? 0), [
                     'sender_identifier' => $result->deviceProfile->senderIdentifier,
                     'sender_name' => $result->deviceProfile->senderName,
                     'safe_metadata' => $result->deviceProfile->safeMetadata,
@@ -168,7 +187,7 @@ class CommunicationChannelController
                 ], $request->user());
             } catch (RuntimeException $e) {
                 if ($e->getMessage() === 'credential_version_conflict') {
-                    return back()->withInput($request->except('device_token'))->with('error', 'Credential sudah diperbarui oleh proses lain. Muat ulang halaman sebelum mencoba lagi.');
+                    return back()->withInput($request->except(self::SECRET_FIELDS))->with('error', 'Credential sudah diperbarui oleh proses lain. Muat ulang halaman sebelum mencoba lagi.');
                 }
 
                 throw $e;
@@ -207,6 +226,33 @@ class CommunicationChannelController
         $this->connections->deactivate($channel, $request->user());
 
         return back()->with('success', 'Channel dinonaktifkan. Pengiriman tidak berpindah otomatis ke provider lain.');
+    }
+
+    /** @return array<string, string> */
+    private function credentialMessages(): array
+    {
+        return [
+            'channel_name.required' => 'Nama konfigurasi wajib diisi.',
+            'device_token.required' => 'Device Token wajib diisi.',
+            'device_token.min' => 'Device Token terlalu pendek.',
+            'api_key.required' => 'API Key wajib diisi.',
+            'api_key.required_with' => 'API Key wajib diisi bersama Number Key.',
+            'number_key.required' => 'Number Key wajib diisi.',
+            'number_key.required_with' => 'Number Key wajib diisi bersama API Key.',
+            'daily_message_limit.required' => 'Batas pesan per hari wajib diisi.',
+            'daily_message_limit.*' => 'Batas pesan per hari harus berupa angka 1 sampai 10000.',
+        ];
+    }
+
+    private function connectionError(?string $code): string
+    {
+        return match ($code) {
+            'sender_key_mismatch' => 'Number Key tidak cocok dengan nomor yang terhubung di akun WatZap ini.',
+            'sender_disconnected' => 'Nomor WhatsApp belum terhubung. Scan ulang QR di dashboard WatZap.',
+            'sender_missing' => 'Akun WatZap ini tidak memiliki nomor WA Unofficial.',
+            'connection_timeout' => 'Provider tidak merespons. Coba lagi beberapa saat.',
+            default => 'Validasi gagal. Periksa pilihan provider, kredensial, dan status perangkat.',
+        };
     }
 
     private function authorizeSuperadmin(Request $request): void

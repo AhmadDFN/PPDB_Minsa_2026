@@ -18,7 +18,10 @@
         </include>
     </source>
     <php>
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
+        <env name="FONNTE_URL" value="https://api.fonnte.com/send" force="true"/>
+        <env name="FONNTE_TOKEN" value="" force="true"/>
         <env name="APP_NAME" value="PPDB Minsatama"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

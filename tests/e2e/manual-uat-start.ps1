@@ -18,6 +18,7 @@ New-Item -ItemType File -Force -Path $db | Out-Null
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
 function New-Hex([int]$length) { $b = New-Object byte[] $length; $rng.GetBytes($b); [BitConverter]::ToString($b).Replace('-', '') }
 $staffPassword = New-Hex 18
+$applicantPassword = New-Hex 18
 $keyBytes = New-Object byte[] 32; $rng.GetBytes($keyBytes)
 
 $env:APP_ENV = 'testing'
@@ -37,6 +38,7 @@ $env:OTP_DRIVER = '"null"'
 $env:FONNTE_TOKEN = ''
 $env:SUPERADMIN_PASSWORD = $staffPassword
 $env:DEFAULT_ADMIN_PASSWORD = $staffPassword
+$env:LIVETEST_APPLICANT_PASSWORD = $applicantPassword
 
 $server = $null
 Push-Location $repo
@@ -81,7 +83,7 @@ try {
         "Dibuat: $ts",
         "",
         "Staff password (superadmin/admin/pewawancara): $staffPassword",
-        "Applicant password: Pendaftar2026!",
+        "Applicant password: $applicantPassword",
         "",
         "--- Superadmin ---",
         "URL: http://127.0.0.1:$port/admin/login",
@@ -110,9 +112,9 @@ try {
         "",
         "--- Pendaftar (sudah aktif, login via NIK) ---",
         "URL: http://127.0.0.1:$port/login",
-        "NIK 3577022003990001 - Budi Santoso (DRAFT) - Password: Pendaftar2026!",
-        "NIK 3577022003990002 - Siti Rahmawati (SUBMITTED) - Password: Pendaftar2026!",
-        "NIK 3577022003990003 - Ahmad Dany Pratama (VERIFIED, no.270001) - Password: Pendaftar2026!"
+        "NIK 3577022003990001 - Budi Santoso (DRAFT) - Password: $applicantPassword",
+        "NIK 3577022003990002 - Siti Rahmawati (SUBMITTED) - Password: $applicantPassword",
+        "NIK 3577022003990003 - Ahmad Dany Pratama (VERIFIED, no.270001) - Password: $applicantPassword"
     )
     $credLines -join "`r`n" | Set-Content -Encoding UTF8 $credentialFile
     $acl = Get-Acl $credentialFile

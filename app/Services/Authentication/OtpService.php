@@ -5,10 +5,19 @@ declare(strict_types=1);
 namespace App\Services\Authentication;
 
 use App\Contracts\OtpDeliveryInterface;
+use App\Enums\AccountStatus;
 use App\Enums\OtpPurpose;
+use App\Exceptions\OtpCapacityException;
+use App\Exceptions\OtpDailyLimitException;
 use App\Exceptions\OtpDeliveryUncertainException;
+use App\Exceptions\OtpPhoneLimitException;
+use App\Jobs\SendWaitlistedOtpJob;
+use App\Models\CommunicationConsent;
+use App\Models\OtpWaitlistEntry;
 use App\Models\User;
 use App\Models\UserOtpToken;
+use App\Services\Communication\CommunicationCapacityService;
+use App\Support\PhoneNumber;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -17,6 +26,12 @@ use RuntimeException;
 
 class OtpService
 {
+    public const WAITLIST_MINUTES = 60;
+
+    private const PHONE_MAX_PER_HOUR = 3;
+
+    private const WAITLIST_MAX_FAILURES = 3;
+
     public function __construct(
         protected OtpDeliveryInterface $delivery
     ) {}
@@ -68,15 +83,174 @@ class OtpService
             throw new InvalidArgumentException('Nomor telepon tujuan pengiriman OTP tidak boleh kosong.');
         }
 
+        $this->claimPhone($targetPhone);
+
+        try {
+            return $this->dispatchOtp($user, $purpose, $targetPhone);
+        } catch (RuntimeException $exception) {
+            $this->releasePhone($targetPhone);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * Send an activation OTP, or join the waitlist when capacity is full.
+     *
+     * @return array{plain_otp: string, delivery_uncertain: bool, wait_minutes: ?int}
+     *
+     * @throws RuntimeException
+     */
+    public function sendActivationOrWait(User $user): array
+    {
+        // Drop expired entries and claims abandoned by a worker that died mid-send.
+        OtpWaitlistEntry::query()
+            ->where('user_id', $user->id)
+            ->where(fn ($query) => $query
+                ->where('expires_at', '<=', now())
+                ->orWhere('claimed_at', '<=', now()->subMinutes(5)))
+            ->delete();
+
+        $waiting = OtpWaitlistEntry::query()->where('user_id', $user->id)->first();
+        if ($waiting !== null) {
+            return $this->waitlisted($waiting, 0);
+        }
+
+        try {
+            return [...$this->generateAndSend($user, OtpPurpose::ACTIVATION), 'wait_minutes' => null];
+        } catch (OtpCapacityException $exception) {
+            // The sync driver cannot retry later, so never promise an automatic send there.
+            if (config('queue.connections.'.config('queue.default').'.driver') === 'sync'
+                || ! $user->hasCommunicationConsent(CommunicationConsent::WHATSAPP_COMMUNICATION)) {
+                throw $exception;
+            }
+
+            $this->claimPhone((string) $user->phone);
+            $entry = OtpWaitlistEntry::query()->createOrFirst(['user_id' => $user->id], [
+                'phone' => $user->phone,
+                'expires_at' => now()->addMinutes(self::WAITLIST_MINUTES),
+            ]);
+
+            if ($entry->wasRecentlyCreated) {
+                SendWaitlistedOtpJob::dispatch($entry->id)->delay($exception->waitSeconds);
+            } else {
+                $this->releasePhone((string) $user->phone);
+            }
+
+            return $this->waitlisted($entry, $exception->waitSeconds);
+        }
+    }
+
+    /**
+     * Send one waitlisted OTP. Returns seconds until the next try, or null when finished.
+     */
+    public function sendWaitlisted(int $entryId): ?int
+    {
+        // Atomic claim: a duplicated job can never send a second message.
+        $claimed = OtpWaitlistEntry::query()->whereKey($entryId)->whereNull('claimed_at')->update(['claimed_at' => now()]);
+        $entry = $claimed === 1 ? OtpWaitlistEntry::query()->with('user')->find($entryId) : null;
+        if ($entry === null) {
+            return null;
+        }
+
+        $user = $entry->user;
+        if ($entry->expires_at->isPast()
+            || $user === null
+            || $user->account_status !== AccountStatus::PENDING_ACTIVATION
+            || ! PhoneNumber::same($user->phone, $entry->phone)
+            || ! $user->hasCommunicationConsent(CommunicationConsent::WHATSAPP_COMMUNICATION)) {
+            $entry->delete();
+
+            return null;
+        }
+
+        try {
+            $this->dispatchOtp($user, OtpPurpose::ACTIVATION, $entry->phone);
+        } catch (OtpCapacityException $exception) {
+            $entry->update(['claimed_at' => null]);
+
+            return max(1, $exception->waitSeconds);
+        } catch (RuntimeException $exception) {
+            if (! $exception instanceof OtpDailyLimitException && $entry->failures + 1 < self::WAITLIST_MAX_FAILURES) {
+                $entry->update(['claimed_at' => null, 'failures' => $entry->failures + 1]);
+
+                return 60;
+            }
+
+            $this->releasePhone($entry->phone);
+        }
+
+        $entry->delete();
+
+        return null;
+    }
+
+    /**
+     * @throws OtpPhoneLimitException
+     */
+    public function ensurePhoneAvailable(string $phone): void
+    {
+        $key = $this->phoneKey($phone);
+        if (RateLimiter::tooManyAttempts($key, self::PHONE_MAX_PER_HOUR)) {
+            throw new OtpPhoneLimitException(RateLimiter::availableIn($key));
+        }
+    }
+
+    private function claimPhone(string $phone): void
+    {
+        $this->ensurePhoneAvailable($phone);
+
+        // hit() is atomic; the count check closes the race between parallel requests.
+        if (RateLimiter::hit($this->phoneKey($phone), 3600) > self::PHONE_MAX_PER_HOUR) {
+            $this->releasePhone($phone);
+
+            throw new OtpPhoneLimitException(RateLimiter::availableIn($this->phoneKey($phone)));
+        }
+    }
+
+    private function releasePhone(string $phone): void
+    {
+        RateLimiter::decrement($this->phoneKey($phone), 3600);
+    }
+
+    private function phoneKey(string $phone): string
+    {
+        return 'otp-phone:'.hash_hmac('sha256', PhoneNumber::canonical($phone), (string) config('app.key'));
+    }
+
+    /**
+     * @return array{plain_otp: string, delivery_uncertain: bool, wait_minutes: int}
+     */
+    private function waitlisted(OtpWaitlistEntry $entry, int $waitSeconds): array
+    {
+        $ahead = OtpWaitlistEntry::query()->where('id', '<', $entry->id)->where('expires_at', '>', now())->count();
+        $windowMax = max(1, (int) config('ppdb.otp.global_max_per_window', 10));
+        $windowSeconds = max(1, (int) config('ppdb.otp.global_decay_seconds', 5));
+        $perMinute = max(1, min(
+            intdiv($windowMax * 60, $windowSeconds),
+            app(CommunicationCapacityService::class)->limits()['total'],
+        ));
+
+        // One extra minute covers the cron worker, which starts once per minute.
+        return [
+            'plain_otp' => '',
+            'delivery_uncertain' => false,
+            'wait_minutes' => (int) ceil($waitSeconds / 60) + intdiv($ahead, $perMinute) + 1,
+        ];
+    }
+
+    /**
+     * @return array{token: UserOtpToken, plain_otp: string, delivery_uncertain: bool}
+     */
+    private function dispatchOtp(User $user, OtpPurpose|string $purpose, string $targetPhone): array
+    {
         $purposeValue = $purpose instanceof OtpPurpose ? $purpose->value : $purpose;
 
         // Global cross-sender limiter: 10 messages per 5 seconds (configurable).
         $globalMax = max(1, (int) config('ppdb.otp.global_max_per_window', 10));
         $globalDecay = max(1, (int) config('ppdb.otp.global_decay_seconds', 5));
         if (RateLimiter::tooManyAttempts('otp-send:global', $globalMax)) {
-            $waitSeconds = RateLimiter::availableIn('otp-send:global');
-
-            throw new RuntimeException("Kapasitas pengiriman OTP sedang penuh. Silakan coba lagi dalam {$waitSeconds} detik.");
+            throw new OtpCapacityException(RateLimiter::availableIn('otp-send:global'));
         }
 
         // Invalidate previous unconsumed tokens for this user and purpose

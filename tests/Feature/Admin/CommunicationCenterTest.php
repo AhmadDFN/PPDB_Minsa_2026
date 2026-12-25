@@ -292,6 +292,101 @@ class CommunicationCenterTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_watzap_form_has_separate_fields_for_each_credential(): void
+    {
+        $this->actingAs($this->admin('superadmin'))->get(route('admin.communication.index'))
+            ->assertOk()
+            ->assertSee('name="provider_code" value="watzap"', false)
+            ->assertSee('name="api_key"', false)
+            ->assertSee('name="number_key"', false)
+            ->assertSee('name="daily_message_limit"', false);
+    }
+
+    public function test_watzap_store_combines_fields_encrypts_them_and_saves_daily_limit(): void
+    {
+        $this->fakeWatzap();
+
+        $this->actingAs($this->admin('superadmin'))->post(route('admin.communication.channels.store'), $this->watzapInput())
+            ->assertRedirect()->assertSessionHas('success');
+
+        $channel = CommunicationChannel::query()->with('credential')->firstOrFail();
+        $this->assertSame('watzap', $channel->provider_code);
+        $this->assertSame('628111111111', $channel->sender_identifier);
+        $this->assertSame(
+            ['api_key' => 'synthetic-api-key', 'number_key' => 'synthetic-number-key'],
+            json_decode(Crypt::decryptString($channel->credential->credential_ciphertext), true),
+        );
+        $this->assertSame(200, (int) CommunicationSetting::singleton()->daily_message_limit);
+        $this->assertStringNotContainsString('synthetic-number-key', json_encode($channel->safe_metadata));
+    }
+
+    public function test_watzap_store_requires_every_field_without_flashing_secrets(): void
+    {
+        Http::fake();
+
+        $this->actingAs($this->admin('superadmin'))->post(route('admin.communication.channels.store'), [
+            'provider_code' => 'watzap', 'channel_name' => 'WatZap Utama', 'api_key' => 'synthetic-api-key',
+        ])->assertSessionHasErrors(['number_key', 'daily_message_limit']);
+
+        $this->assertNull(session()->getOldInput('api_key'));
+        Http::assertNothingSent();
+        $this->assertSame(0, CommunicationChannel::query()->count());
+    }
+
+    public function test_watzap_store_explains_wrong_number_key_and_saves_nothing(): void
+    {
+        $this->fakeWatzap();
+
+        $this->actingAs($this->admin('superadmin'))->post(
+            route('admin.communication.channels.store'),
+            ['number_key' => 'wrong-number-key'] + $this->watzapInput(),
+        )->assertRedirect()->assertSessionHas('error', 'Number Key tidak cocok dengan nomor yang terhubung di akun WatZap ini.');
+
+        $this->assertNull(session()->getOldInput('api_key'));
+        $this->assertNull(session()->getOldInput('number_key'));
+        $this->assertSame(0, CommunicationChannel::query()->count());
+        $this->assertNull(CommunicationSetting::singleton()->daily_message_limit);
+    }
+
+    public function test_watzap_channel_update_uses_separate_fields_and_requires_both(): void
+    {
+        $this->fakeWatzap();
+        $channel = $this->channel('{"api_key":"old-api-key","number_key":"old-number-key"}');
+        $channel->update(['provider_code' => 'watzap']);
+        $admin = $this->admin('superadmin');
+        $url = route('admin.communication.channels.update', $channel);
+
+        $this->actingAs($admin)->patch($url, ['channel_name' => 'Baru', 'api_key' => 'synthetic-api-key'])
+            ->assertSessionHasErrors('number_key');
+
+        $this->actingAs($admin)->patch($url, [
+            'channel_name' => 'Baru', 'credential_version' => 1,
+            'api_key' => 'synthetic-api-key', 'number_key' => 'synthetic-number-key',
+        ])->assertRedirect()->assertSessionHas('success');
+
+        $this->assertSame(
+            ['api_key' => 'synthetic-api-key', 'number_key' => 'synthetic-number-key'],
+            json_decode(Crypt::decryptString($channel->fresh()->credential->credential_ciphertext), true),
+        );
+    }
+
+    private function watzapInput(): array
+    {
+        return [
+            'provider_code' => 'watzap', 'channel_name' => 'WatZap Utama',
+            'api_key' => 'synthetic-api-key', 'number_key' => 'synthetic-number-key', 'daily_message_limit' => 200,
+        ];
+    }
+
+    private function fakeWatzap(): void
+    {
+        Http::fake(['https://api.watzap.id/v1/checking_key' => Http::response(['status' => true, 'data' => [
+            'licenses_key' => [[
+                'key' => 'synthetic-number-key', 'type' => 'unofficial', 'is_connected' => true, 'wa_number' => '628111111111',
+            ]],
+        ]])]);
+    }
+
     private function admin(string $role): User
     {
         $user = User::factory()->admin()->create(['email' => $role.'@example.test']);
