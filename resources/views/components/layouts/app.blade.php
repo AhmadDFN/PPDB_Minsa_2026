@@ -131,7 +131,7 @@
                             <span>Jumat</span>
                             <span class="font-bold text-white font-mono">07.00 - 15.00 WIB</span>
                         </div>
-                        <div class="pt-1.5 border-t border-white/10 text-[11px] text-[#4A5378]">
+                        <div class="pt-1.5 border-t border-white/10 text-[11px] text-[#8490AB]">
                             Khusus Jumat istirahat Sholat Jumat &bull; Sabtu &amp; Minggu Tutup
                         </div>
                     </div>
@@ -139,9 +139,9 @@
             </div>
 
             {{-- Bottom Legal Bar --}}
-            <div class="border-t border-white/5 mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#4A5378]">
+            <div class="border-t border-white/5 mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#8490AB]">
                 <p>&copy; {{ date('Y') }} MIN 1 Kota Madiun. Hak Cipta Dilindungi Undang-Undang.</p>
-                <div class="flex items-center gap-4 text-[11px] text-[#4A5378]">
+                <div class="flex items-center gap-4 text-[11px] text-[#8490AB]">
                     <span>Sistem Informasi PPDBM Minsatama</span>
                     <span>&bull;</span>
                     <span>Keamanan Data Terenkripsi</span>

@@ -7,10 +7,6 @@
     </x-slot>
 
     <div class="space-y-6">
-        @if (session('success'))
-            <x-ui.alert type="success">{{ session('success') }}</x-ui.alert>
-        @endif
-
         {{-- Summary cards --}}
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
             @foreach (['pending' => 'Menunggu', 'processing' => 'Memproses', 'sent' => 'Terkirim', 'failed' => 'Gagal', 'unknown' => 'Tidak Pasti'] as $status => $label)

@@ -13,18 +13,6 @@
             </div>
 
             {{-- Flash Alerts --}}
-            @if (session('warning'))
-                <div class="mb-5">
-                    <x-ui.alert type="warning" dismissible>{{ session('warning') }}</x-ui.alert>
-                </div>
-            @endif
-
-            @if (session('error'))
-                <div class="mb-5">
-                    <x-ui.alert type="danger" dismissible>{{ session('error') }}</x-ui.alert>
-                </div>
-            @endif
-
             @if ($errors->any())
                 <div class="mb-5">
                     <x-ui.alert type="danger" dismissible>
@@ -50,12 +38,12 @@
                             type="password"
                             name="password"
                             id="password"
-                            class="w-full px-4 py-2.5 rounded-xl border bg-[#131829] text-[#F0F4F8] placeholder-[#4A5378] text-sm focus:ring-2 focus:ring-[#0F7FA3]/30 focus:border-[#0F7FA3] transition border-white/10 @error('password') border-red-500/60 ring-1 ring-red-500/40 @enderror"
+                            class="w-full px-4 py-2.5 rounded-xl border bg-[#131829] text-[#F0F4F8] placeholder-[#8490AB] text-sm focus:ring-2 focus:ring-[#0F7FA3]/30 focus:border-[#0F7FA3] transition border-white/10 @error('password') border-red-500/60 ring-1 ring-red-500/40 @enderror"
                             placeholder="Minimal 8 karakter"
                             required
                             autocomplete="new-password"
                         >
-                        <p class="mt-1 text-xs text-[#4A5378]">Gunakan kombinasi huruf dan angka agar lebih aman.</p>
+                        <p class="mt-1 text-xs text-[#8490AB]">Gunakan kombinasi huruf dan angka agar lebih aman.</p>
                     </div>
 
                     <div>
@@ -66,7 +54,7 @@
                             type="password"
                             name="password_confirmation"
                             id="password_confirmation"
-                            class="w-full px-4 py-2.5 rounded-xl border bg-[#131829] text-[#F0F4F8] placeholder-[#4A5378] text-sm focus:ring-2 focus:ring-[#0F7FA3]/30 focus:border-[#0F7FA3] transition border-white/10"
+                            class="w-full px-4 py-2.5 rounded-xl border bg-[#131829] text-[#F0F4F8] placeholder-[#8490AB] text-sm focus:ring-2 focus:ring-[#0F7FA3]/30 focus:border-[#0F7FA3] transition border-white/10"
                             placeholder="Ketik ulang kata sandi baru"
                             required
                             autocomplete="new-password"

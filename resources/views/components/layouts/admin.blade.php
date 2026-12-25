@@ -87,12 +87,12 @@
         </div>
     </header>
 
-    <div class="flex flex-1 overflow-hidden">
+    <div class="flex flex-1">
         {{-- Sidebar --}}
         <x-navigation.admin-sidebar />
 
         {{-- Main Content Area --}}
-        <main class="flex-1 p-6 lg:p-8 overflow-y-auto">
+        <main class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
             {{-- Breadcrumb Placeholder --}}
             @isset($breadcrumbs)
                 <nav class="mb-4 flex items-center text-xs text-gray-500 gap-2" aria-label="Breadcrumb">

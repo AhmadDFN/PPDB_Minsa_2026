@@ -18,18 +18,6 @@
         </div>
 
         {{-- Flash Alerts --}}
-        @if (session('success'))
-            <x-ui.alert type="success" dismissible>
-                {{ session('success') }}
-            </x-ui.alert>
-        @endif
-
-        @if (session('error'))
-            <x-ui.alert type="danger" dismissible>
-                {{ session('error') }}
-            </x-ui.alert>
-        @endif
-
         {{-- Form Card --}}
         <div class="bg-white rounded-2xl shadow-xs border border-gray-200 overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">

@@ -79,6 +79,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Menu punya gulungan sendiri, jadi menu halaman aktif digeser agar langsung terlihat.
+    const adminSidebarNav = document.querySelector('[data-sidebar-nav]');
+    const adminSidebarActiveLink = adminSidebarNav?.querySelector('[aria-current="page"]');
+    if (adminSidebarActiveLink) {
+        const overflowBelow = adminSidebarActiveLink.getBoundingClientRect().bottom - adminSidebarNav.getBoundingClientRect().bottom;
+        if (overflowBelow > 0) {
+            adminSidebarNav.scrollTop += overflowBelow + 24;
+        }
+    }
+
     if (adminSidebarToggle) {
         adminSidebarToggle.addEventListener('click', openAdminSidebar);
     }

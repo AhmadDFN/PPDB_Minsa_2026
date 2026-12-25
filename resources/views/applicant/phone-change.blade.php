@@ -7,13 +7,6 @@
             </p>
         </div>
 
-        @if (session('success'))
-            <div class="mb-4"><x-ui.alert type="success" dismissible>{{ session('success') }}</x-ui.alert></div>
-        @endif
-        @if (session('error'))
-            <div class="mb-4"><x-ui.alert type="danger" dismissible>{{ session('error') }}</x-ui.alert></div>
-        @endif
-
         @if ($stage === 'initiate')
             <x-ui.card class="p-6 sm:p-8">
                 <form method="POST" action="{{ route('applicant.phone_change.initiate') }}" class="space-y-5">
@@ -24,7 +17,7 @@
                             class="w-full py-3 px-4 border rounded-xl bg-[#131829] text-[#F0F4F8] border-white/10 focus:border-[#0F7FA3] focus:ring-[#0F7FA3]/30"
                             placeholder="Masukkan kata sandi Anda" />
                         <x-forms.error name="current_password" />
-                        <p class="mt-1 text-xs text-[#4A5378]">Verifikasi keamanan untuk melanjutkan.</p>
+                        <p class="mt-1 text-xs text-[#8490AB]">Verifikasi keamanan untuk melanjutkan.</p>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-[#F0F4F8] mb-2">Nomor Telepon Baru</label>

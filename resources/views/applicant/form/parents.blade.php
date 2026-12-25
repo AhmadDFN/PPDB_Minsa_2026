@@ -174,7 +174,8 @@
                         <x-forms.select
                             name="father_status_label"
                             label="Status Ayah"
-                            :selected="old('father_status_label', $father?->status_label ?? (($father?->is_alive ?? true) ? 'Masih Hidup' : 'Sudah Meninggal'))"
+                            placeholder="-- Pilih Status --"
+                            :selected="old('father_status_label', $father ? ($father->status_label ?? ($father->is_alive ? 'Masih Hidup' : 'Sudah Meninggal')) : null)"
                             :options="['Masih Hidup' => 'Masih Hidup', 'Sudah Meninggal' => 'Sudah Meninggal', 'Tidak di ketahui' => 'Tidak diketahui']"
                             required
                         />
@@ -200,6 +201,7 @@
                         <x-forms.select
                             name="father_occupation"
                             label="Pekerjaan Utama Ayah"
+                            placeholder="-- Pilih Pekerjaan --"
                             :options="$occupations"
                             :selected="old('father_occupation', $father?->occupation)"
                         />
@@ -215,7 +217,7 @@
                     <h3 class="pt-4 border-t border-white/10 text-sm font-bold text-[#F0F4F8]">Alamat dan tempat tinggal ayah</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         @include('applicant.form.partials.parent-address-fields', ['prefix' => 'father', 'record' => $father, 'required' => false, 'studentAddress' => $studentAddress])
-                        <x-forms.select name="father_residence_status" label="Status tempat tinggal ayah" :options="$residenceStatuses" :selected="old('father_residence_status', $father?->residence_status)" />
+                        <x-forms.select name="father_residence_status" label="Status tempat tinggal ayah" placeholder="-- Pilih Status --" :options="$residenceStatuses" :selected="old('father_residence_status', $father?->residence_status)" />
                     </div>
                 </div>
             </x-ui.card>
@@ -257,7 +259,8 @@
                         <x-forms.select
                             name="mother_status_label"
                             label="Status Ibu"
-                            :selected="old('mother_status_label', $mother?->status_label ?? (($mother?->is_alive ?? true) ? 'Masih Hidup' : 'Sudah Meninggal'))"
+                            placeholder="-- Pilih Status --"
+                            :selected="old('mother_status_label', $mother ? ($mother->status_label ?? ($mother->is_alive ? 'Masih Hidup' : 'Sudah Meninggal')) : null)"
                             :options="['Masih Hidup' => 'Masih Hidup', 'Sudah Meninggal' => 'Sudah Meninggal', 'Tidak di ketahui' => 'Tidak diketahui']"
                             required
                         />
@@ -283,6 +286,7 @@
                         <x-forms.select
                             name="mother_occupation"
                             label="Pekerjaan Utama Ibu"
+                            placeholder="-- Pilih Pekerjaan --"
                             :options="$occupations"
                             :selected="old('mother_occupation', $mother?->occupation)"
                         />
@@ -298,7 +302,7 @@
                     <h3 class="pt-4 border-t border-white/10 text-sm font-bold text-[#F0F4F8]">Alamat dan tempat tinggal ibu</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         @include('applicant.form.partials.parent-address-fields', ['prefix' => 'mother', 'record' => $mother, 'required' => false, 'studentAddress' => $studentAddress])
-                        <x-forms.select name="mother_residence_status" label="Status tempat tinggal ibu" :options="$residenceStatuses" :selected="old('mother_residence_status', $mother?->residence_status)" />
+                        <x-forms.select name="mother_residence_status" label="Status tempat tinggal ibu" placeholder="-- Pilih Status --" :options="$residenceStatuses" :selected="old('mother_residence_status', $mother?->residence_status)" />
                     </div>
                 </div>
             </x-ui.card>
@@ -358,20 +362,21 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <x-forms.input name="guardian_birth_place" label="Tempat Lahir Wali" type="text" :value="old('guardian_birth_place', $guardian?->birth_place)" />
                         <x-forms.input name="guardian_birth_date" label="Tanggal Lahir Wali" type="date" :value="old('guardian_birth_date', $guardian?->birth_date?->format('Y-m-d'))" />
-                        <x-forms.select name="guardian_status_label" label="Status Wali" :selected="old('guardian_status_label', $guardian?->status_label ?? (($guardian?->is_alive ?? true) ? 'Masih Hidup' : 'Sudah Meninggal'))" :options="['Masih Hidup'=>'Masih Hidup','Sudah Meninggal'=>'Sudah Meninggal','Tidak di ketahui'=>'Tidak diketahui']" />
-                        <x-forms.select name="guardian_education" label="Pendidikan Terakhir Wali" :options="$educations" :selected="old('guardian_education', $guardian?->education)" />
-                        <x-forms.select name="guardian_monthly_income" label="Penghasilan Rata-rata Wali" :options="$incomes" :selected="old('guardian_monthly_income', $guardian?->monthly_income)" />
+                        <x-forms.select name="guardian_status_label" label="Status Wali" placeholder="-- Pilih Status --" :selected="old('guardian_status_label', $guardian ? ($guardian->status_label ?? ($guardian->is_alive ? 'Masih Hidup' : 'Sudah Meninggal')) : null)" :options="['Masih Hidup'=>'Masih Hidup','Sudah Meninggal'=>'Sudah Meninggal','Tidak di ketahui'=>'Tidak diketahui']" />
+                        <x-forms.select name="guardian_education" label="Pendidikan Terakhir Wali" placeholder="-- Pilih Pendidikan --" :options="$educations" :selected="old('guardian_education', $guardian?->education)" />
+                        <x-forms.select name="guardian_monthly_income" label="Penghasilan Rata-rata Wali" placeholder="-- Pilih Rentang --" :options="$incomes" :selected="old('guardian_monthly_income', $guardian?->monthly_income)" />
                     </div>
                     <h3 class="pt-4 border-t border-white/10 text-sm font-bold text-[#F0F4F8]">Alamat dan tempat tinggal wali</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         @include('applicant.form.partials.parent-address-fields', ['prefix' => 'guardian', 'record' => $guardian, 'required' => false, 'studentAddress' => $studentAddress])
-                        <x-forms.select name="guardian_residence_status" label="Status tempat tinggal wali" :options="$residenceStatuses" :selected="old('guardian_residence_status', $guardian?->residence_status)" />
+                        <x-forms.select name="guardian_residence_status" label="Status tempat tinggal wali" placeholder="-- Pilih Status --" :options="$residenceStatuses" :selected="old('guardian_residence_status', $guardian?->residence_status)" />
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <x-forms.select
                             name="guardian_occupation"
                             label="Pekerjaan Utama Wali"
+                            placeholder="-- Pilih Pekerjaan --"
                             :options="$occupations"
                             :selected="old('guardian_occupation', $guardian?->occupation)"
                         />

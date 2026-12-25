@@ -11,8 +11,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                     </svg>
                 </a>
-                <div>
-                    <div class="flex items-center gap-2">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
                             {{ $applicant?->full_name ?? 'Calon Siswa' }}
                         </h1>
@@ -39,7 +39,7 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 @can('verify_documents')
                     @if ($registration->isSubmitted() && ! $registration->isVerified())
                         <a href="{{ route('admin.document-verification.index', ['period_id' => $registration->admission_period_id, 'registration_id' => $registration->id]) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-primary-700">

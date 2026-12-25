@@ -544,7 +544,7 @@
     line-height: 1.55;
 }
 
-.ap-form :is(.text-\[\#4A5378\], .text-\[\#8892A8\]) {
+.ap-form :is(.text-\[\#8490AB\], .text-\[\#8892A8\]) {
     color: var(--soft);
 }
 

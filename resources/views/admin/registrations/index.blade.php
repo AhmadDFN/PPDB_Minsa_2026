@@ -6,15 +6,9 @@
         </div>
     </x-slot:header>
 
-    @if (session('success'))
-        <div class="mb-6">
-            <x-ui.alert type="success" dismissible>{{ session('success') }}</x-ui.alert>
-        </div>
-    @endif
-
     <x-ui.card class="overflow-hidden p-0">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200 text-sm">
+            <table class="table-cards min-w-full divide-y divide-gray-200 text-sm">
                 <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
                     <tr>
                         <th class="px-5 py-3">Nomor pendaftaran</th>
@@ -27,13 +21,13 @@
                 <tbody class="divide-y divide-gray-100 bg-white">
                     @forelse ($registrations as $registration)
                         <tr>
-                            <td class="whitespace-nowrap px-5 py-4 font-mono text-xs font-semibold text-gray-800">{{ $registration->registration_number }}</td>
-                            <td class="px-5 py-4 font-medium text-gray-800">{{ $registration->applicant?->full_name }}</td>
-                            <td class="px-5 py-4 text-gray-600">
+                            <td data-label="Nomor pendaftaran" class="whitespace-nowrap px-5 py-4 font-mono text-xs font-semibold text-gray-800">{{ $registration->registration_number ?? 'Belum terbit' }}</td>
+                            <td data-label="Calon siswa" class="px-5 py-4 font-medium text-gray-800">{{ $registration->applicant?->full_name }}</td>
+                            <td data-label="Periode / program" class="px-5 py-4 text-gray-600">
                                 <span class="block">{{ $registration->admissionPeriod?->academic_year }}</span>
                                 <span class="text-xs">{{ $registration->admissionPeriodProgram?->program?->name }}</span>
                             </td>
-                            <td class="px-5 py-4">
+                            <td data-label="Akses edit ulang" class="px-5 py-4">
                                 @if ($registration->activeReopenWindow)
                                     <span class="font-semibold text-amber-700">Aktif sampai {{ $registration->activeReopenWindow->expires_at->format('d-m-Y H:i') }}</span>
                                     <p class="mt-1 max-w-xs text-xs text-gray-500">{{ $registration->activeReopenWindow->reason }}</p>
@@ -41,7 +35,7 @@
                                     <span class="text-gray-500">Tidak aktif</span>
                                 @endif
                             </td>
-                            <td class="whitespace-nowrap px-5 py-4">
+                            <td data-actions class="whitespace-nowrap px-5 py-4">
                                 <a href="{{ route('admin.registrations.reopen.create', $registration) }}" class="font-semibold text-primary-700 hover:underline">
                                     {{ $registration->activeReopenWindow ? 'Kelola / lihat riwayat' : 'Buka akses' }}
                                 </a>

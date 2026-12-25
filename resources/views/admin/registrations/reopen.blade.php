@@ -9,12 +9,6 @@
         </div>
     </x-slot:header>
 
-    @if (session('success'))
-        <div class="mb-6">
-            <x-ui.alert type="success" dismissible>{{ session('success') }}</x-ui.alert>
-        </div>
-    @endif
-
     @if ($errors->any())
         <div class="mb-6">
             <x-ui.alert type="danger">

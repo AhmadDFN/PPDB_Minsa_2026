@@ -1,8 +1,10 @@
 # Status Proyek PPDB MIN 1 Kota Madiun
 
 > Keputusan aktif: backend V2 P09 adalah PPDBM. LiveTest Senin memakai UI Blade; migrasi penuh Svelte dilanjutkan setelah Senin. WatZap adalah provider target aktif, tetapi kredensial dan aktivasi operasional menunggu Owner. D12 mewajibkan rekomendasi dan piagam terpisah pada Prestasi. Tahap wawancara: BTA, Calistung, Psikologi (khusus Unggulan). Pengumuman di luar aplikasi. Deployment tetap HOLD.
+**25 Des 2026 — perbaikan tampilan (13 temuan tinjauan UI), belum deploy:** pilihan formulir wali tidak lagi terisi otomatis, pesan sistem berbahasa Indonesia (`lang/id`), tabel panel petugas menjadi kartu di HP, sidebar lengket di laptop, dan daftar berkas verifikasi dilipat. PHPUnit SQLite 954 lulus/29 dilewati; tes khusus MySQL tidak dijalankan.
 
 - Stabilisasi pasca PR #4: `a297579` memublikasikan pembaruan Composer. R1 diuji lokal melalui buka ulang terotorisasi, konfirmasi data, kirim ulang dan verifikasi ulang; nomor tetap dan PDF final pulih, tanpa backfill revisi historis. R1–R4 lokal: 935 PASS, 0 FAIL, 29 SKIPPED, 5.446 assertion (SQLite). Validasi MySQL dan review ulang masih HOLD.
+
 **Rekonsiliasi lokal 3f791dc dengan PR #3 (0d385a8), belum commit/deploy:** UI dan tes PR diadaptasi; pertahankan izin tersembunyi, lease verifikasi, PDF jadwal terbit, serta P09. Worker diuji dalam proses terpisah (exit 12 saat berbagi memori suite). SQLite 935 tes: 906 PASS, 29 SKIPPED, 0 FAIL, 5.080 assertion; Chromium panel verifikasi 390/1366 px. Belum validasi MySQL.
 
 **25 Des 2026 — kandidat lokal 3f791dc, belum deploy:** Pratinjau Unicode/persen, panduan pin, peringatan kontak setelah simpan draf. Khusus uji terawasi, `PPDB_REGISTRATION_IP_LIMIT=0` menonaktifkan batas IP daftar; default 30/10 menit. OTP, login, kuota tetap. PHPUnit SQLite 902 PASS, 29 SKIPPED (28 MySQL, 1 PDF), 0 FAIL, 5.059 assertion; Chromium HTML lokal 390/1366 px. Uji 50 pendaftaran satu IP berurutan dengan pengiriman fake, bukan uji beban. Cron LiveTest setiap menit, batas 200/hari; akun staf perlu audit operasional. GitHub 0d385a8 berbeda; jangan timpa kandidat LiveTest.

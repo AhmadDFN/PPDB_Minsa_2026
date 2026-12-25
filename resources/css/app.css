@@ -68,7 +68,7 @@
     --color-border-strong: rgba(255, 255, 255, 0.15);
     --color-text-primary: #F0F4F8;
     --color-text-secondary: #8892A8;
-    --color-text-muted: #4A5378;
+    --color-text-muted: #8490AB;
 
     /* Brand Body Text & Neutral (kept for component compatibility) */
     --color-brand-text: #F0F4F8;
@@ -128,6 +128,10 @@
     input[type="number"],
     input[type="tel"],
     input[type="date"],
+    input[type="time"],
+    input[type="datetime-local"],
+    input[type="search"],
+    input:not([type]),
     input[type="url"],
     select,
     textarea {
@@ -153,6 +157,10 @@
     input[type="number"]:focus,
     input[type="tel"]:focus,
     input[type="date"]:focus,
+    input[type="time"]:focus,
+    input[type="datetime-local"]:focus,
+    input[type="search"]:focus,
+    input:not([type]):focus,
     input[type="url"]:focus,
     select:focus,
     textarea:focus {
@@ -178,6 +186,11 @@
         color: var(--color-text-secondary);
         margin-bottom: 0.5rem;
         letter-spacing: 0.01em;
+    }
+
+    /* clip, bukan hidden: hidden menjadikan body wadah gulir sehingga header dan sidebar sticky ikut tergulung. */
+    body.staff-panel {
+        overflow-x: clip;
     }
 
     /* Panel petugas (admin & pewawancara) memakai kanvas terang. */
@@ -768,5 +781,105 @@
     }
     .float-slow, .pulse-glow, .shimmer, .animated-gradient {
         animation: none !important;
+    }
+}
+
+/* Tabel alur di beranda: di HP setiap tahapan ditumpuk. */
+@media (max-width: 767px) {
+    .landing-steps,
+    .landing-steps tbody,
+    .landing-steps tr,
+    .landing-steps td {
+        display: block;
+    }
+
+    .landing-steps thead {
+        display: none;
+    }
+
+    .landing-steps tr {
+        padding-block: 0.75rem;
+    }
+
+    .landing-steps td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.375rem 0;
+        text-align: right;
+    }
+
+    .landing-steps td::before {
+        content: attr(data-label);
+        color: var(--color-text-secondary);
+        font-size: 0.8125rem;
+    }
+
+    .landing-steps td:first-child::before {
+        content: none;
+    }
+}
+
+/* ===================================================
+   Tabel panel petugas: di HP setiap baris menjadi kartu.
+   Sengaja di luar @layer agar menang atas utility padding,
+   perataan, dan nowrap milik sel tabel di layar lebar.
+   =================================================== */
+@media (max-width: 767px) {
+    .table-cards,
+    .table-cards tbody,
+    .table-cards tr,
+    .table-cards td {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .table-cards thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .table-cards tr {
+        padding-block: 0.75rem;
+    }
+
+    .table-cards td {
+        padding: 0.375rem 1rem;
+        overflow-wrap: anywhere;
+        text-align: left;
+        white-space: normal;
+    }
+
+    .table-cards td[data-label] {
+        display: flow-root;
+        padding-left: 8.5rem;
+    }
+
+    .table-cards td[data-label]::before {
+        content: attr(data-label);
+        float: left;
+        width: 7rem;
+        margin-left: -7.5rem;
+        color: #4b5563;
+        font-family: var(--font-sans);
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.25rem;
+    }
+
+    .table-cards td[data-actions] {
+        padding-top: 0.625rem;
+    }
+
+    .table-cards td[data-actions] :is(a, button) {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
     }
 }

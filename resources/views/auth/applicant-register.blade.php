@@ -9,10 +9,6 @@
                 <p class="mt-2 text-sm text-[#8892A8]">{{ \App\Models\SystemSetting::getInstitutionName() }}</p>
             </div>
 
-            @if (session('error'))<div class="mb-6"><x-ui.alert type="danger" dismissible>{{ session('error') }}</x-ui.alert></div>@endif
-            @if (session('warning'))<div class="mb-6"><x-ui.alert type="warning" dismissible>{{ session('warning') }}</x-ui.alert></div>@endif
-            @if (session('info'))<div class="mb-6"><x-ui.alert type="info" dismissible>{{ session('info') }}</x-ui.alert></div>@endif
-
             <x-ui.card class="p-6 sm:p-8">
                 <div class="bg-emerald-600/10 border border-emerald-600/30 rounded-xl p-4 mb-6">
                     <div class="flex items-start gap-3">
@@ -43,12 +39,12 @@
                             autocapitalize="characters"
                             spellcheck="false"
                             placeholder="Kode 32 karakter bila Anda menerima undangan"
-                            class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none {{ $errors->has('invitation_code') ? 'border-red-500/60 text-red-300 placeholder-red-400/70 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 bg-red-500/10' : 'border-white/10 text-[#F0F4F8] placeholder-[#4A5378] focus:border-[#0F7FA3] focus:ring-2 focus:ring-[#0F7FA3]/30 bg-[#131829]' }}"
+                            class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none {{ $errors->has('invitation_code') ? 'border-red-500/60 text-red-300 placeholder-red-400/70 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 bg-red-500/10' : 'border-white/10 text-[#F0F4F8] placeholder-[#8490AB] focus:border-[#0F7FA3] focus:ring-2 focus:ring-[#0F7FA3]/30 bg-[#131829]' }}"
                         >
                         @if ($errors->has('invitation_code'))
                             <p class="mt-1 text-xs text-red-400">Kode undangan tidak dapat digunakan. Periksa kembali atau hubungi panitia.</p>
                         @endif
-                        <p class="mt-1 text-xs text-[#4A5378]">Hanya untuk pendaftaran Jalur Prestasi. Biarkan kosong bila tidak memiliki kode undangan.</p>
+                        <p class="mt-1 text-xs text-[#8490AB]">Hanya untuk pendaftaran Jalur Prestasi. Biarkan kosong bila tidak memiliki kode undangan.</p>
                     </div>
                     <div class="pt-2">
                         <label class="flex items-start gap-3 cursor-pointer">

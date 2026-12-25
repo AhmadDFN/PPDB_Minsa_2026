@@ -32,8 +32,8 @@
                         <div class="wide">
                             <x-forms.input name="full_name" label="Nama Lengkap Calon Siswa" type="text" autocomplete="off" :value="old('full_name', $applicant->full_name)" required help="Tulis sama persis dengan akta kelahiran." />
                         </div>
-                        <x-forms.select name="gender" label="Jenis Kelamin" :selected="old('gender', $applicant->gender?->value ?? $applicant->gender)" :options="['L' => 'Laki-laki', 'P' => 'Perempuan']" required />
-                        <x-forms.select name="religion" label="Agama" :selected="old('religion', $applicant->religion)" :options="['Islam'=>'Islam','Kristen Protestan'=>'Kristen Protestan','Katolik'=>'Katolik','Hindu'=>'Hindu','Buddha'=>'Buddha','Konghucu'=>'Konghucu']" required />
+                        <x-forms.select name="gender" label="Jenis Kelamin" placeholder="Pilih jenis kelamin" :selected="old('gender', $applicant->gender?->value ?? $applicant->gender)" :options="['L' => 'Laki-laki', 'P' => 'Perempuan']" required />
+                        <x-forms.select name="religion" label="Agama" placeholder="Pilih agama" :selected="old('religion', $applicant->religion)" :options="['Islam'=>'Islam','Kristen Protestan'=>'Kristen Protestan','Katolik'=>'Katolik','Hindu'=>'Hindu','Buddha'=>'Buddha','Konghucu'=>'Konghucu']" required />
                         <x-forms.input name="birth_place" label="Tempat Lahir" type="text" :value="old('birth_place', $applicant->birth_place)" required />
                         <x-forms.input name="birth_date" label="Tanggal Lahir" type="date" :value="old('birth_date', $applicant->birth_date?->format('Y-m-d'))" required />
                     </div>
@@ -71,16 +71,16 @@
                         <x-forms.input name="height_cm" label="Tinggi Badan (cm)" type="number" step="0.1" min="1" max="300" inputmode="decimal" placeholder="Contoh: 115" :value="old('height_cm', $applicant->height_cm)" :required="!($historicalBiodata ?? false)" />
                         <x-forms.input name="weight_kg" label="Berat Badan (kg)" type="number" step="0.1" min="1" max="500" inputmode="decimal" placeholder="Contoh: 22" :value="old('weight_kg', $applicant->weight_kg)" :required="!($historicalBiodata ?? false)" />
                         <div class="ap-pair">
-                            <x-forms.select name="hobby" label="Hobi" :selected="old('hobby', $applicant->hobby)" :options="['Olahraga'=>'Olahraga','Kesenian'=>'Kesenian','Membaca'=>'Membaca','Menulis'=>'Menulis','Jalan-jalan'=>'Jalan-jalan','Lainnya'=>'Lainnya']" required data-other="hobby_other" />
+                            <x-forms.select name="hobby" label="Hobi" placeholder="Pilih hobi" :selected="old('hobby', $applicant->hobby)" :options="['Olahraga'=>'Olahraga','Kesenian'=>'Kesenian','Membaca'=>'Membaca','Menulis'=>'Menulis','Jalan-jalan'=>'Jalan-jalan','Lainnya'=>'Lainnya']" required data-other="hobby_other" />
                             <x-forms.input name="hobby_other" label="Hobi lainnya" type="text" :value="old('hobby_other', $applicant->hobby_other)" />
                         </div>
                         <div class="ap-pair">
-                            <x-forms.select name="aspiration" label="Cita-cita" :selected="old('aspiration', $applicant->aspiration)" :options="['PNS'=>'PNS','TNI/POLRI'=>'TNI/POLRI','Guru/Dosen'=>'Guru/Dosen','Dokter'=>'Dokter','Politikus'=>'Politikus','Wiraswasta'=>'Wiraswasta','Seniman/Artis'=>'Seniman/Artis','Ilmuwan'=>'Ilmuwan','Agamawan'=>'Agamawan','Lainnya'=>'Lainnya']" required data-other="aspiration_other" />
+                            <x-forms.select name="aspiration" label="Cita-cita" placeholder="Pilih cita-cita" :selected="old('aspiration', $applicant->aspiration)" :options="['PNS'=>'PNS','TNI/POLRI'=>'TNI/POLRI','Guru/Dosen'=>'Guru/Dosen','Dokter'=>'Dokter','Politikus'=>'Politikus','Wiraswasta'=>'Wiraswasta','Seniman/Artis'=>'Seniman/Artis','Ilmuwan'=>'Ilmuwan','Agamawan'=>'Agamawan','Lainnya'=>'Lainnya']" required data-other="aspiration_other" />
                             <x-forms.input name="aspiration_other" label="Cita-cita lainnya" type="text" :value="old('aspiration_other', $applicant->aspiration_other)" />
                         </div>
-                        <x-forms.select name="residence_status" label="Status Tempat Tinggal" :selected="old('residence_status', $applicant->residence_status)" :options="['Rumah orang tua'=>'Rumah orang tua','Rumah Saudara/ kerabat'=>'Rumah Saudara/kerabat','Rumah Dinas'=>'Rumah Dinas','Rumah Sewa / kontrak'=>'Rumah Sewa/kontrak','Lainnya'=>'Lainnya']" required />
-                        <x-forms.select name="transportation" label="Transportasi ke Sekolah" :selected="old('transportation', $applicant->transportation)" :options="['Jalan Kaki'=>'Jalan Kaki','Sepeda'=>'Sepeda','Antar Jemput Sekolah'=>'Antar Jemput Sekolah']" required />
-                        <x-forms.select name="travel_time" label="Waktu Tempuh" :selected="old('travel_time', $applicant->travel_time)" :options="['1 - 10 menit'=>'1 - 10 menit','10 - 19 menit'=>'10 - 19 menit','20 - 29 menit'=>'20 - 29 menit','30 - 39 menit'=>'30 - 39 menit','> 1 jam'=>'> 1 jam']" required />
+                        <x-forms.select name="residence_status" label="Status Tempat Tinggal" placeholder="Pilih status tempat tinggal" :selected="old('residence_status', $applicant->residence_status)" :options="['Rumah orang tua'=>'Rumah orang tua','Rumah Saudara/ kerabat'=>'Rumah Saudara/kerabat','Rumah Dinas'=>'Rumah Dinas','Rumah Sewa / kontrak'=>'Rumah Sewa/kontrak','Lainnya'=>'Lainnya']" required />
+                        <x-forms.select name="transportation" label="Transportasi ke Sekolah" placeholder="Pilih transportasi" :selected="old('transportation', $applicant->transportation)" :options="['Jalan Kaki'=>'Jalan Kaki','Sepeda'=>'Sepeda','Antar Jemput Sekolah'=>'Antar Jemput Sekolah']" required />
+                        <x-forms.select name="travel_time" label="Waktu Tempuh" placeholder="Pilih waktu tempuh" :selected="old('travel_time', $applicant->travel_time)" :options="['1 - 10 menit'=>'1 - 10 menit','10 - 19 menit'=>'10 - 19 menit','20 - 29 menit'=>'20 - 29 menit','30 - 39 menit'=>'30 - 39 menit','> 1 jam'=>'> 1 jam']" required />
                     </div>
                 </section>
 

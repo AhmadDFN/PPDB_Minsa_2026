@@ -8,7 +8,7 @@
                     {{ \Carbon\Carbon::now('Asia/Jakarta')->translatedFormat('l, d F Y') }} &bull; {{ auth()->user()?->name }} &bull; Admin PPDBM
                 </p>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
                 @if ($activePeriod)
                     <x-ui.badge variant="success" dot>Periode Aktif</x-ui.badge>
                     <span class="text-xs font-semibold text-gray-600 bg-gray-100 px-2.5 py-1 rounded-md border border-gray-200">
@@ -238,7 +238,7 @@
 
                     @if ($latestSubmissions->isNotEmpty())
                         <div class="overflow-x-auto">
-                            <table class="w-full text-left text-sm">
+                            <table class="table-cards w-full text-left text-sm">
                                 <thead class="bg-gray-50 text-[11px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100">
                                     <tr>
                                         <th scope="col" class="py-3 px-4 sm:px-6">No. Pendaftaran</th>
@@ -252,13 +252,13 @@
                                 <tbody class="divide-y divide-gray-100">
                                     @foreach ($latestSubmissions as $submission)
                                         <tr class="hover:bg-gray-50/70 transition-colors">
-                                            <td class="py-3.5 px-4 sm:px-6 font-mono text-xs font-semibold text-gray-800">
+                                            <td data-label="No. Pendaftaran" class="py-3.5 px-4 sm:px-6 font-mono text-xs font-semibold text-gray-800">
                                                 {{ $submission->registration_number ?? '-' }}
                                             </td>
-                                            <td class="py-3.5 px-4 font-medium text-gray-900">
+                                            <td data-label="Nama Calon Siswa" class="py-3.5 px-4 font-medium text-gray-900">
                                                 {{ $submission->applicant?->full_name ?? '-' }}
                                             </td>
-                                            <td class="py-3.5 px-4">
+                                            <td data-label="Program" class="py-3.5 px-4">
                                                 @php
                                                     $programCode = strtoupper($submission->admissionPeriodProgram?->program?->code ?? '');
                                                     $programName = $submission->admissionPeriodProgram?->program?->name ?? '-';
@@ -273,13 +273,13 @@
                                                     </span>
                                                 @endif
                                             </td>
-                                            <td class="py-3.5 px-4 text-xs text-gray-500 whitespace-nowrap">
+                                            <td data-label="Waktu Kirim" class="py-3.5 px-4 text-xs text-gray-500 whitespace-nowrap">
                                                 {{ $submission->submitted_at ? $submission->submitted_at->setTimezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') . ' WIB' : '-' }}
                                             </td>
-                                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                            <td data-label="Status" class="py-3.5 px-4 whitespace-nowrap">
                                                 <x-ui.badge variant="success" dot>Terkirim</x-ui.badge>
                                             </td>
-                                            <td class="py-3.5 px-4 sm:px-6 text-right whitespace-nowrap">
+                                            <td data-actions class="py-3.5 px-4 sm:px-6 text-right whitespace-nowrap">
                                                 @can('view_applicants')
                                                     <a
                                                         href="{{ route('admin.applicants.show', $submission) }}"

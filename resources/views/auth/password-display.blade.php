@@ -13,18 +13,6 @@
             </div>
 
             <!-- Flash alerts -->
-            @if (session('success'))
-                <div class="mb-5">
-                    <x-ui.alert type="success" dismissible>{{ session('success') }}</x-ui.alert>
-                </div>
-            @endif
-
-            @if (session('warning'))
-                <div class="mb-5">
-                    <x-ui.alert type="warning" dismissible>{{ session('warning') }}</x-ui.alert>
-                </div>
-            @endif
-
             <x-ui.card class="p-6 sm:p-8">
                 <!-- Warning banner -->
                 <div class="mb-6 rounded-xl bg-amber-500/10 border border-amber-500/30 px-4 py-3">
@@ -112,7 +100,7 @@
             </x-ui.card>
 
             <div class="mt-6 text-center">
-                <p class="text-xs text-[#4A5378]">
+                <p class="text-xs text-[#8490AB]">
                     Gunakan NIK sebagai nama pengguna saat login.
                 </p>
             </div>
