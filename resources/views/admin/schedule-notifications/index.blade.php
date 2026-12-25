@@ -37,7 +37,8 @@
                                 <td class="px-4 py-3 text-sm text-gray-600">{{ $batch->interview_date?->format('d M Y') ?? '—' }}</td>
                                 <td class="px-4 py-3 text-sm text-gray-600">{{ $batch->start_time }} - {{ $batch->end_time }}</td>
                                 <td class="px-4 py-3 text-sm text-gray-600">{{ $batch->registrations_count }}</td>
-                                <td class="px-4 py-3 text-right">
+                                <td class="px-4 py-3 text-right whitespace-nowrap">
+                                    <a href="{{ route('admin.schedule-notifications.status', $batch) }}" class="inline-flex items-center px-3 py-1.5 mr-1 text-xs font-semibold text-primary-700 bg-primary-50 rounded-md hover:bg-primary-100">Status Kirim</a>
                                     <a href="{{ route('admin.schedule-notifications.preview', $batch) }}" class="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-white bg-primary-600 rounded-md hover:bg-primary-700">Preview & Kirim</a>
                                 </td>
                             </tr>

@@ -16,7 +16,7 @@ use Throwable;
 
 class RolePermissionController
 {
-    private const ADMIN_ALLOWLIST = ['view_dashboard', 'view_applicants', 'export_reports', 'verify_documents', 'reopen_registration', 'manage_admission_periods', 'manage_programs', 'manage_document_requirements'];
+    private const ADMIN_ALLOWLIST = ['view_dashboard', 'view_applicants', 'export_reports', 'verify_documents', 'verify_applicant_identity', 'approve_registration_queue', 'view_interview_recaps', 'override_interview_scores', 'reopen_registration', 'manage_admission_periods', 'manage_programs', 'manage_document_requirements'];
 
     public function __construct(private readonly AdminConfigurationAuditService $audit) {}
 

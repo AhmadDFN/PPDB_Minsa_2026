@@ -14,7 +14,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="bg-gray-100 text-gray-800 antialiased min-h-screen flex flex-col">
+<body class="staff-panel bg-gray-100 text-gray-800 antialiased min-h-screen flex flex-col">
 
     {{-- Top Navigation Bar --}}
     <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-xs">

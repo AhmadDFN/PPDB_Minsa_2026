@@ -9,6 +9,7 @@ use App\Enums\DocumentVerificationStatus;
 use App\Models\AdmissionPeriod;
 use App\Models\AdmissionPeriodProgram;
 use App\Models\DocumentRequirement;
+use App\Models\InterviewBatch;
 use App\Models\Registration;
 use App\Models\RegistrationDocument;
 use App\Models\User;
@@ -96,6 +97,43 @@ class DocumentVerificationTest extends TestCase
         $this->assertStringNotContainsString('UNIQUE constraint', $errorMessage);
         $this->assertStringNotContainsString('registration_number', $errorMessage);
         $this->assertSame('Gagal mengesahkan berkas. Silakan coba lagi atau hubungi administrator sistem.', $errorMessage);
+    }
+
+    public function test_queue_shows_interview_batch_title_and_every_document_form_has_csrf_token(): void
+    {
+        $registration = Registration::factory()->submitted()->create();
+        $batch = InterviewBatch::factory()->create([
+            'admission_period_id' => $registration->admission_period_id,
+            'title' => 'Hari 1 - Gelombang Pagi',
+        ]);
+        $registration->update(['interview_batch_id' => $batch->id]);
+        $document = $this->documentFor($registration);
+
+        $response = $this->actingAs($this->admin())
+            ->get(route('admin.document-verification.index'))
+            ->assertOk()
+            ->assertSee('Hari 1 - Gelombang Pagi');
+
+        foreach (['approve', 'revision', 'reject'] as $action) {
+            $url = preg_quote(e(route('admin.document-verification.'.$action, [$registration, $document])), '/');
+            $this->assertMatchesRegularExpression('/action="'.$url.'"[^>]*>\s*<input type="hidden" name="_token"/', $response->getContent());
+        }
+    }
+
+    public function test_applicant_detail_shows_interview_batch_title(): void
+    {
+        $registration = Registration::factory()->submitted()->create(['verified_at' => now()]);
+        $batch = InterviewBatch::factory()->create([
+            'admission_period_id' => $registration->admission_period_id,
+            'title' => 'Hari 1 - Gelombang Pagi',
+        ]);
+        $registration->update(['interview_batch_id' => $batch->id]);
+
+        $this->actingAs($this->admin())
+            ->get(route('admin.applicants.show', $registration))
+            ->assertOk()
+            ->assertSee('Hari 1 - Gelombang Pagi')
+            ->assertDontSee('Belum Ditentukan');
     }
 
     private function admin(): User

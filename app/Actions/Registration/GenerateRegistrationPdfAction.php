@@ -258,7 +258,7 @@ class GenerateRegistrationPdfAction
             'queue_sequence' => $registration->queue_sequence,
             'verified_at' => $registration->verified_at ? $registration->verified_at->copy()->locale('id')->translatedFormat('d F Y, H:i').' WIB' : null,
             'interview_batch' => $registration->interviewBatch ? [
-                'name' => $registration->interviewBatch->name,
+                'name' => $registration->interviewBatch->title,
                 'interview_date' => $registration->interviewBatch->interview_date?->copy()->locale('id')->translatedFormat('l, d F Y'),
                 'start_time' => $registration->interviewBatch->start_time ? substr((string) $registration->interviewBatch->start_time, 0, 5).' WIB' : '-',
                 'end_time' => $registration->interviewBatch->end_time ? substr((string) $registration->interviewBatch->end_time, 0, 5).' WIB' : '-',

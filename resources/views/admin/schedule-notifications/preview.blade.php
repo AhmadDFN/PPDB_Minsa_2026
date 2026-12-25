@@ -64,7 +64,7 @@
         {{-- Send confirmation --}}
         @if ($recipients->where('has_whatsapp_consent', true)->isNotEmpty())
             <x-ui.card class="p-5">
-                <form method="POST" action="{{ route('admin.schedule-notifications.send', $batch) }}">
+                <form method="POST" action="{{ route('admin.schedule-notifications.send', $batch) }}" onsubmit="return confirm('Kirim jadwal wawancara lewat WhatsApp kepada {{ $recipients->where('has_whatsapp_consent', true)->count() }} wali sekarang? Pesan yang sudah terkirim tidak bisa ditarik.');">
                     @csrf
                     <p class="text-sm text-gray-600 mb-3">Pesan akan dikirim kepada <strong>{{ $recipients->where('has_whatsapp_consent', true)->count() }}</strong> wali yang telah memberikan consent WhatsApp. Wali tanpa consent dapat dihubungi melalui telepon.</p>
                     <x-ui.button type="submit" variant="accent">Kirim Notifikasi Jadwal</x-ui.button>

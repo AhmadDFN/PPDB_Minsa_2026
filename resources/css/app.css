@@ -178,6 +178,51 @@
         letter-spacing: 0.01em;
     }
 
+    /* Panel petugas (admin & pewawancara) memakai kanvas terang. */
+    .staff-panel input[type="text"],
+    .staff-panel input[type="email"],
+    .staff-panel input[type="password"],
+    .staff-panel input[type="number"],
+    .staff-panel input[type="tel"],
+    .staff-panel input[type="date"],
+    .staff-panel input[type="url"],
+    .staff-panel input[type="time"],
+    .staff-panel input[type="datetime-local"],
+    .staff-panel input[type="search"],
+    .staff-panel input:not([type]),
+    .staff-panel select,
+    .staff-panel textarea {
+        color: #111827;
+        background-color: #ffffff;
+        border: 1px solid #d1d5db;
+    }
+
+    .staff-panel input::placeholder,
+    .staff-panel textarea::placeholder {
+        color: #6b7280;
+    }
+
+    .staff-panel input[type="text"]:focus,
+    .staff-panel input[type="email"]:focus,
+    .staff-panel input[type="password"]:focus,
+    .staff-panel input[type="number"]:focus,
+    .staff-panel input[type="tel"]:focus,
+    .staff-panel input[type="date"]:focus,
+    .staff-panel input[type="url"]:focus,
+    .staff-panel input[type="time"]:focus,
+    .staff-panel input[type="datetime-local"]:focus,
+    .staff-panel input[type="search"]:focus,
+    .staff-panel input:not([type]):focus,
+    .staff-panel select:focus,
+    .staff-panel textarea:focus {
+        border-color: var(--color-primary-600);
+        background-color: #ffffff;
+    }
+
+    .staff-panel label {
+        color: #374151;
+    }
+
     a, button {
         cursor: pointer;
     }
@@ -456,6 +501,44 @@
     .glow-accent {
         box-shadow: 0 0 40px -8px rgba(242, 201, 76, 0.3);
     }
+
+    /* Komponen bersama di panel petugas: latar terang, teks gelap. */
+    .staff-panel .card {
+        background-color: #ffffff;
+        border-color: #e5e7eb;
+        box-shadow: 0 1px 3px rgba(17, 24, 39, 0.08);
+    }
+    .staff-panel .card-header {
+        border-color: #e5e7eb;
+    }
+    .staff-panel .card-footer {
+        background-color: #f9fafb;
+        border-color: #e5e7eb;
+    }
+    .staff-panel .badge-primary { color: var(--color-primary-800); }
+    .staff-panel .badge-secondary { color: var(--color-secondary-800); }
+    .staff-panel .badge-accent { color: var(--color-accent-900); }
+    .staff-panel .badge-success { color: #166534; }
+    .staff-panel .badge-warning { color: #92400e; }
+    .staff-panel .badge-danger { color: #991b1b; }
+    .staff-panel .badge-info { color: #1e40af; }
+    .staff-panel .badge-gray {
+        color: #374151;
+        border-color: #d1d5db;
+    }
+    .staff-panel .alert-success { color: #166534; }
+    .staff-panel .alert-warning { color: #92400e; }
+    .staff-panel .alert-danger { color: #991b1b; }
+    .staff-panel .alert-info { color: var(--color-primary-800); }
+    .staff-panel .btn-outline {
+        border-color: #d1d5db;
+        color: #374151;
+    }
+    .staff-panel .btn-ghost { color: #374151; }
+    .staff-panel .btn-ghost:hover:not(:disabled) {
+        background-color: #f3f4f6;
+        color: #111827;
+    }
 }
 
 /* ===================================================
@@ -463,6 +546,21 @@
    =================================================== */
 
 @layer utilities {
+    /* Warna yang ditulis langsung di komponen card/alert, khusus panel petugas */
+    .staff-panel .card-header h3 {
+        color: #111827;
+    }
+    .staff-panel .card-header h3 + p {
+        color: #4b5563;
+    }
+    .staff-panel .alert button[data-dismiss="alert"] {
+        color: #4b5563;
+    }
+    .staff-panel .alert button[data-dismiss="alert"]:hover {
+        color: #111827;
+        background-color: rgba(17, 24, 39, 0.06);
+    }
+
     /* Reveal on scroll */
     .reveal {
         opacity: 0;

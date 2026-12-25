@@ -65,7 +65,7 @@
                                 @endif
                                 &bull; {{ $registration->admissionPeriodProgram?->program?->name ?? '-' }}
                                 @if ($registration->interviewBatch)
-                                    &bull; <span class="text-primary-700 font-semibold">{{ $registration->interviewBatch->name }}</span>
+                                    &bull; <span class="text-primary-700 font-semibold">{{ $registration->interviewBatch->title }}</span>
                                 @endif
                             </p>
                         </div>
@@ -96,8 +96,8 @@
                                     <a class="text-xs font-semibold text-primary-700 hover:underline" target="_blank" rel="noopener" href="{{ route('admin.document-verification.preview', [$registration, $document]) }}">Pratinjau</a>
                                     <a class="text-xs font-semibold text-gray-700 hover:underline" href="{{ route('admin.document-verification.history', [$registration, $document]) }}">Riwayat</a>
                                     <form method="POST" action="{{ route('admin.document-verification.approve', [$registration, $document]) }}">@csrf <button class="rounded-md bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white">Setujui</button></form>
-                                    <form method="POST" action="{{ route('admin.document-verification.revision', [$registration, $document]) }}" class="flex gap-1"><input name="reason" required maxlength="255" placeholder="Alasan revisi" class="w-32 rounded-md border-gray-300 text-xs"><button class="rounded-md bg-amber-600 px-2.5 py-1.5 text-xs font-semibold text-white">Revisi</button></form>
-                                    <form method="POST" action="{{ route('admin.document-verification.reject', [$registration, $document]) }}" class="flex gap-1"><input name="reason" required maxlength="255" placeholder="Alasan penolakan" class="w-32 rounded-md border-gray-300 text-xs"><button class="rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white">Tolak</button></form>
+                                    <form method="POST" action="{{ route('admin.document-verification.revision', [$registration, $document]) }}" class="flex gap-1">@csrf <input name="reason" required maxlength="255" placeholder="Alasan revisi" class="w-32 rounded-md border-gray-300 text-xs"><button class="rounded-md bg-amber-600 px-2.5 py-1.5 text-xs font-semibold text-white">Revisi</button></form>
+                                    <form method="POST" action="{{ route('admin.document-verification.reject', [$registration, $document]) }}" class="flex gap-1">@csrf <input name="reason" required maxlength="255" placeholder="Alasan penolakan" class="w-32 rounded-md border-gray-300 text-xs"><button class="rounded-md bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white">Tolak</button></form>
                                 </div>
                             </div>
                         @empty
