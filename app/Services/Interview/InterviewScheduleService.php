@@ -163,7 +163,7 @@ class InterviewScheduleService
                 return;
             }
             $this->assertSlot($batch, $locked->id, $kind, false);
-            $this->assertDistinctDay($locked, $batch, $kind);
+            $this->assertCompatibleSchedule($locked, $batch, $kind);
             $this->setAssignment($locked, $kind, $batch);
             $this->incrementRevision($locked, $kind);
             $this->audit->record('registration_schedule', $locked->id, 'manual_assign', $actor, null, ['kind' => $kind, 'batch_id' => $batch->id, 'reason' => trim($reason)]);
@@ -204,8 +204,8 @@ class InterviewScheduleService
             $bBatch = $batches->get($bBatchId);
             $this->assertBatch($aBatch, $period, $kind);
             $this->assertBatch($bBatch, $period, $kind);
-            $this->assertDistinctDay($a, $bBatch, $kind);
-            $this->assertDistinctDay($b, $aBatch, $kind);
+            $this->assertCompatibleSchedule($a, $bBatch, $kind);
+            $this->assertCompatibleSchedule($b, $aBatch, $kind);
             if ($this->assignedCountLocked($aBatch) > $aBatch->quota || $this->assignedCountLocked($bBatch) > $bBatch->quota) {
                 throw ValidationException::withMessages(['batch_id' => 'Okupansi melebihi kuota.']);
             }
@@ -234,7 +234,7 @@ class InterviewScheduleService
             }
             $field = $kind === 'common' ? 'interview_batch_id' : 'psychology_batch_id';
             $batch = $locked->{$field} ? InterviewBatch::query()->whereKey($locked->{$field})->lockForUpdate()->first() : null;
-            if ($published && (! $batch || ! $this->batchEligible($batch, $locked, $kind) || ! $this->datesDoNotOverlap($locked, $batch, $kind))) {
+            if ($published && (! $batch || ! $this->batchEligible($batch, $locked, $kind) || ! $this->schedulesAreCompatible($locked, $batch, $kind))) {
                 throw ValidationException::withMessages(['batch_id' => 'Jadwal yang valid belum ditetapkan.']);
             }
             $period = AdmissionPeriod::query()->whereKey($locked->admission_period_id)->firstOrFail();
@@ -266,7 +266,7 @@ class InterviewScheduleService
             $this->assertBatch($target, $period, $kind);
             $this->assertSlot($target, $locked->id, $kind, false);
             $oldId = $kind === 'common' ? $locked->interview_batch_id : $locked->psychology_batch_id;
-            $this->assertDistinctDay($locked, $target, $kind);
+            $this->assertCompatibleSchedule($locked, $target, $kind);
             if (! $oldId || $oldId === $target->id || ! $this->publishedSchedule($locked)[$kind]
                 || ! collect($this->applicantOptions($locked)[$kind])->contains('id', $target->id)) {
                 throw ValidationException::withMessages(['target_batch_id' => 'Pilihan jadwal ulang tidak tersedia.']);
@@ -303,7 +303,7 @@ class InterviewScheduleService
                 $target = InterviewBatch::query()->whereKey($lockedRequest->target_batch_id)->lockForUpdate()->firstOrFail();
                 $this->assertBatch($target, $period, $lockedRequest->kind);
                 $this->assertSlot($target, $registration->id, $lockedRequest->kind, false);
-                $this->assertDistinctDay($registration, $target, $lockedRequest->kind);
+                $this->assertCompatibleSchedule($registration, $target, $lockedRequest->kind);
                 $this->setAssignment($registration, $lockedRequest->kind, $target);
                 $this->incrementRevision($registration, $lockedRequest->kind);
             }
@@ -345,7 +345,7 @@ class InterviewScheduleService
                 ->whereIn('id', Registration::query()->where('admission_period_id', $registration->admission_period_id)
                     ->whereNotNull('verified_at')->whereNotNull('registration_number')->whereColumn('submitted_data_revision', 'data_revision')->whereDoesntHave('activeReopenWindow')->whereNotNull($publication)->where($publication, '<=', now())->select($field))
                 ->orderBy('interview_date')->orderBy('start_time')->get()
-                ->filter(fn (InterviewBatch $batch): bool => $this->datesDoNotOverlap($registration, $batch, $kind) && $this->slotAvailable($batch, $registration->id, $kind, false))
+                ->filter(fn (InterviewBatch $batch): bool => $this->schedulesAreCompatible($registration, $batch, $kind) && $this->slotAvailable($batch, $registration->id, $kind, false))
                 ->map(fn (InterviewBatch $batch): array => ['id' => $batch->id, 'title' => $batch->title, 'date' => $batch->interview_date->toDateString(), 'start_time' => substr((string) $batch->start_time, 0, 5), 'end_time' => substr((string) $batch->end_time, 0, 5)])->values()->all();
         }
 
@@ -390,7 +390,7 @@ class InterviewScheduleService
                 if (! $this->slotAvailable($lockedBatch, $registration->id, $lockedBatch->schedule_kind, true)) {
                     break;
                 }
-                if ($registration->needsResubmission() || $this->hasActiveReopen($registration) || ! $this->datesDoNotOverlap($registration, $lockedBatch, $lockedBatch->schedule_kind)) {
+                if ($registration->needsResubmission() || $this->hasActiveReopen($registration) || ! $this->schedulesAreCompatible($registration, $lockedBatch, $lockedBatch->schedule_kind)) {
                     continue;
                 }
                 $this->setAssignment($registration, $lockedBatch->schedule_kind, $lockedBatch);
@@ -423,7 +423,7 @@ class InterviewScheduleService
         }
         $batches = InterviewBatch::query()->where('admission_period_id', $period->id)->where('schedule_kind', $kind)->where('is_active', true)->where('sequence_start', '<=', $registration->queue_sequence)->where('sequence_end', '>=', $registration->queue_sequence)->orderBy('id')->lockForUpdate()->get();
         foreach ($batches as $batch) {
-            if (! $this->slotAvailable($batch, $registration->id, $kind, true) || ! $this->datesDoNotOverlap($registration, $batch, $kind)) {
+            if (! $this->slotAvailable($batch, $registration->id, $kind, true) || ! $this->schedulesAreCompatible($registration, $batch, $kind)) {
                 continue;
             }
             $this->setAssignment($registration, $kind, $batch);
@@ -550,7 +550,7 @@ class InterviewScheduleService
             return null;
         }
         $value = $publishedAt instanceof \DateTimeInterface ? $publishedAt : Carbon::parse($publishedAt);
-        if (Carbon::parse($value)->isFuture() || ! $this->datesDoNotOverlap($registration, $batch, $psychology ? 'psychology' : 'common')) {
+        if (Carbon::parse($value)->isFuture() || ! $this->schedulesAreCompatible($registration, $batch, $psychology ? 'psychology' : 'common')) {
             return null;
         }
 
@@ -562,10 +562,10 @@ class InterviewScheduleService
         return $batch->is_active && $batch->admission_period_id === $registration->admission_period_id && $batch->schedule_kind === $kind;
     }
 
-    private function assertDistinctDay(Registration $registration, InterviewBatch $batch, string $kind): void
+    private function assertCompatibleSchedule(Registration $registration, InterviewBatch $batch, string $kind): void
     {
-        if (! $this->datesDoNotOverlap($registration, $batch, $kind)) {
-            throw ValidationException::withMessages(['batch_id' => 'Jadwal Psikologi harus berbeda hari dari BTA dan Calistung.']);
+        if (! $this->schedulesAreCompatible($registration, $batch, $kind)) {
+            throw ValidationException::withMessages(['batch_id' => 'Jadwal khusus Unggulan di hari yang sama harus dimulai setelah BTA dan Calistung selesai.']);
         }
     }
 
@@ -591,13 +591,19 @@ class InterviewScheduleService
         });
     }
 
-    private function datesDoNotOverlap(Registration $registration, InterviewBatch $candidate, string $kind): bool
+    /**
+     * The Unggulan stage may share a day with BTA and Calistung only when it starts after they end.
+     */
+    private function schedulesAreCompatible(Registration $registration, InterviewBatch $candidate, string $kind): bool
     {
-        $otherKind = $kind === 'common' ? 'psychology' : 'common';
-        $field = $otherKind === 'common' ? 'interview_batch_id' : 'psychology_batch_id';
+        $field = $kind === 'common' ? 'psychology_batch_id' : 'interview_batch_id';
         $other = $registration->{$field} ? InterviewBatch::find($registration->{$field}) : null;
+        if (! $other || $other->interview_date->toDateString() !== $candidate->interview_date->toDateString()) {
+            return true;
+        }
+        [$common, $psychology] = $kind === 'common' ? [$candidate, $other] : [$other, $candidate];
 
-        return ! $other || $other->interview_date->toDateString() !== $candidate->interview_date->toDateString();
+        return substr((string) $psychology->start_time, 0, 5) >= substr((string) $common->end_time, 0, 5);
     }
 
     private function hasActiveReopen(Registration $registration): bool

@@ -44,9 +44,20 @@ class P08SchedulingTest extends TestCase
         return $user;
     }
 
-    private function batch(Registration $reg, int $num, int $start, int $end, int $quota, int $reserved = 0, string $kind = 'common', int $day = 1): InterviewBatch
+    private function batch(Registration $reg, int $num, int $start, int $end, int $quota, int $reserved = 0, string $kind = 'common', int $day = 1, string $startTime = '08:00', string $endTime = '12:00'): InterviewBatch
     {
-        return InterviewBatch::factory()->create(['admission_period_id' => $reg->admission_period_id, 'batch_number' => $num, 'sequence_start' => $start, 'sequence_end' => $end, 'quota' => $quota, 'reserved_slots' => $reserved, 'schedule_kind' => $kind, 'title' => 'Synthetic batch '.$num, 'interview_date' => now()->addDays($day)->toDateString()]);
+        return InterviewBatch::factory()->create(['admission_period_id' => $reg->admission_period_id, 'batch_number' => $num, 'sequence_start' => $start, 'sequence_end' => $end, 'quota' => $quota, 'reserved_slots' => $reserved, 'schedule_kind' => $kind, 'title' => 'Synthetic batch '.$num, 'interview_date' => now()->addDays($day)->toDateString(), 'start_time' => $startTime, 'end_time' => $endTime]);
+    }
+
+    private function unggulanRegistration(User $super): Registration
+    {
+        $reg = $this->readyRegistration();
+        $target = AdmissionPeriodProgram::factory()->create(['admission_period_id' => $reg->admission_period_id, 'program_id' => Program::factory()->create(['code' => 'UNGGULAN', 'is_active' => true])->id, 'is_active' => true]);
+        // Change program via actual approved workflow, then resubmit.
+        app(OpenRegistrationReopenAction::class)->execute($reg, $super, 'Synthetic program correction', now()->addHour()->toDateTimeString(), ['program']);
+        $reg = app(ChangeRegistrationProgramAction::class)->execute($reg, $reg->applicant->user, $target->id, $reg->data_revision);
+
+        return app(SubmitRegistrationAction::class)->execute($reg->applicant->user, 'Synthetic guardian', null, null, $reg->id, $reg->data_revision);
     }
 
     private function approve(Registration $reg, User $admin): Registration
@@ -168,12 +179,7 @@ class P08SchedulingTest extends TestCase
     {
         $admin = $this->staff();
         $super = $this->staff('superadmin');
-        $reg = $this->readyRegistration();
-        $target = AdmissionPeriodProgram::factory()->create(['admission_period_id' => $reg->admission_period_id, 'program_id' => Program::factory()->create(['code' => 'UNGGULAN', 'is_active' => true])->id, 'is_active' => true]);
-        // Change program via actual approved workflow, then resubmit.
-        app(OpenRegistrationReopenAction::class)->execute($reg, $super, 'Synthetic program correction', now()->addHour()->toDateTimeString(), ['program']);
-        $reg = app(ChangeRegistrationProgramAction::class)->execute($reg, $reg->applicant->user, $target->id, $reg->data_revision);
-        $reg = app(SubmitRegistrationAction::class)->execute($reg->applicant->user, 'Synthetic guardian', null, null, $reg->id, $reg->data_revision);
+        $reg = $this->unggulanRegistration($super);
         $service = app(InterviewScheduleService::class);
         $service->setPublicationMode($reg->admissionPeriod, $super, 'scheduled', now()->addMinutes(5));
         $common = $this->batch($reg, 1, 1, 2, 2);
@@ -190,6 +196,57 @@ class P08SchedulingTest extends TestCase
         $this->assertTrue($service->allRequiredPublished($reg));
         $this->actingAs($reg->applicant->user)->get(route('applicant.dashboard'))->assertOk()->assertSee('Synthetic batch 1')->assertSee('Synthetic batch 3')->assertDontSee('Synthetic batch 2');
         $this->assertSame('270001', $reg->registration_number);
+    }
+
+    public function test_unggulan_same_day_after_common_stage_is_assigned_and_published(): void
+    {
+        $admin = $this->staff();
+        $super = $this->staff('superadmin');
+        $reg = $this->unggulanRegistration($super);
+        $service = app(InterviewScheduleService::class);
+        $service->setPublicationMode($reg->admissionPeriod, $super, 'scheduled', now()->addMinutes(5));
+        $common = $this->batch($reg, 1, 1, 1, 2);
+        $psychology = $this->batch($reg, 2, 1, 1, 2, 0, 'psychology', 1, '12:00', '14:00');
+
+        $reg = $this->approve($reg, $admin)->fresh();
+
+        $this->assertSame($common->id, $reg->interview_batch_id);
+        $this->assertSame($psychology->id, $reg->psychology_batch_id);
+        $this->travel(6)->minutes();
+        $this->assertSame($psychology->id, $service->publishedSchedule($reg)['psychology']['batch_id']);
+        $this->assertTrue($service->allRequiredPublished($reg));
+    }
+
+    public function test_unggulan_same_day_overlapping_or_before_common_stage_is_rejected(): void
+    {
+        $admin = $this->staff();
+        $reg = $this->unggulanRegistration($this->staff('superadmin'));
+        $this->batch($reg, 1, 1, 1, 2);
+        $overlapping = $this->batch($reg, 2, 1, 1, 2, 0, 'psychology', 1, '11:59', '13:00');
+        $earlier = $this->batch($reg, 3, 1, 1, 2, 0, 'psychology', 1, '06:00', '08:00');
+
+        $reg = $this->approve($reg, $admin)->fresh();
+
+        $this->assertNull($reg->psychology_batch_id);
+        foreach ([$overlapping, $earlier] as $batch) {
+            $this->actingAs($admin)->postJson(route('admin.interview-scheduling.assign', $reg), ['kind' => 'psychology', 'batch_id' => $batch->id, 'expected_schedule_revision' => $reg->schedule_revision, 'reason' => 'Synthetic conflict'])
+                ->assertStatus(422)->assertJsonValidationErrors(['batch_id' => 'harus dimulai setelah BTA dan Calistung selesai']);
+        }
+        $this->assertNull($reg->fresh()->psychology_batch_id);
+    }
+
+    public function test_common_stage_cannot_move_past_same_day_unggulan_start(): void
+    {
+        $admin = $this->staff();
+        $reg = $this->unggulanRegistration($this->staff('superadmin'));
+        $common = $this->batch($reg, 1, 1, 1, 2);
+        $this->batch($reg, 2, 1, 1, 2, 0, 'psychology', 1, '12:00', '14:00');
+        $later = $this->batch($reg, 3, 2, 2, 2, 0, 'common', 1, '12:00', '15:00');
+        $reg = $this->approve($reg, $admin)->fresh();
+
+        $this->actingAs($admin)->postJson(route('admin.interview-scheduling.assign', $reg), ['kind' => 'common', 'batch_id' => $later->id, 'expected_schedule_revision' => $reg->schedule_revision, 'reason' => 'Synthetic conflict'])
+            ->assertStatus(422)->assertJsonValidationErrors(['batch_id' => 'harus dimulai setelah BTA dan Calistung selesai']);
+        $this->assertSame($common->id, $reg->fresh()->interview_batch_id);
     }
 
     public function test_scope_cancel_reject_withdraw_and_batch_master(): void
