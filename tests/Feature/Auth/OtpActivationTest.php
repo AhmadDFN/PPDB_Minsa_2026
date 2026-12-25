@@ -63,6 +63,8 @@ class OtpActivationTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Verifikasi Nomor WhatsApp');
         $response->assertSee('0812*****890');
+        $response->assertSee('Pesan WhatsApp mungkin tidak langsung tiba.');
+        $this->get(route('register'))->assertSee('Memproses pendaftaran');
     }
 
     public function test_otp_sent_message_is_shown_once(): void

@@ -47,6 +47,7 @@ class Registration extends Model
             'data_revision' => 'integer',
             'submitted_data_revision' => 'integer',
             'schedule_revision' => 'integer',
+            'common_schedule_revision' => 'integer',
             'common_published_at' => 'datetime',
             'psychology_published_at' => 'datetime',
             'review_returned_at' => 'datetime',

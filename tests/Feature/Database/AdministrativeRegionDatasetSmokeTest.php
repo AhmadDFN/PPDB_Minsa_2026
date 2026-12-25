@@ -18,6 +18,11 @@ class AdministrativeRegionDatasetSmokeTest extends TestCase
         parent::setUp();
 
         $this->assertSame('testing', app()->environment());
+
+        // These tests own a private in-memory SQLite database, whatever the suite's default connection is.
+        config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
+        DB::purge('sqlite');
+
         $this->assertSame('sqlite', config('database.default'));
         $this->assertSame(':memory:', config('database.connections.sqlite.database'));
         $this->assertSame('sqlite', DB::connection('sqlite')->getPdo()->getAttribute(PDO::ATTR_DRIVER_NAME));

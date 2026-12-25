@@ -57,7 +57,7 @@
 
                 <!-- Resend OTP Section -->
                 <div class="mt-6 pt-6 border-t border-white/10 text-center">
-                    <p class="text-xs text-[#8490AB] mb-2">Belum menerima kode OTP?</p>
+                    <p class="text-xs text-[#8490AB] mb-2">Pesan WhatsApp mungkin tidak langsung tiba. Periksa nomor di atas dan tunggu sebelum meminta kode baru.</p>
                     <form method="POST" action="{{ route('activation.resend') }}">
                         @csrf
                         <button

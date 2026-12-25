@@ -165,7 +165,7 @@ class InterviewScheduleService
             $this->assertSlot($batch, $locked->id, $kind, false);
             $this->assertDistinctDay($locked, $batch, $kind);
             $this->setAssignment($locked, $kind, $batch);
-            $this->incrementRevision($locked);
+            $this->incrementRevision($locked, $kind);
             $this->audit->record('registration_schedule', $locked->id, 'manual_assign', $actor, null, ['kind' => $kind, 'batch_id' => $batch->id, 'reason' => trim($reason)]);
         });
     }
@@ -211,8 +211,8 @@ class InterviewScheduleService
             }
             $this->setAssignment($a, $kind, $bBatch);
             $this->setAssignment($b, $kind, $aBatch);
-            $this->incrementRevision($a);
-            $this->incrementRevision($b);
+            $this->incrementRevision($a, $kind);
+            $this->incrementRevision($b, $kind);
             $this->audit->record('registration_schedule', $a->id, 'swap', $actor, ['batch_id' => $aBatchId], ['batch_id' => $bBatchId, 'other_registration_id' => $b->id, 'reason' => trim($reason)]);
             $this->audit->record('registration_schedule', $b->id, 'swap', $actor, ['batch_id' => $bBatchId], ['batch_id' => $aBatchId, 'other_registration_id' => $a->id, 'reason' => trim($reason)]);
         });
@@ -244,7 +244,7 @@ class InterviewScheduleService
             if ((! $published && $old === null) || ($published && $old !== null && $old->lte(now()))) {
                 return;
             }
-            DB::table('registrations')->where('id', $locked->id)->update([$publishField => $timestamp, 'schedule_revision' => DB::raw('schedule_revision + 1'), 'updated_at' => now()]);
+            DB::table('registrations')->where('id', $locked->id)->update([$publishField => $timestamp, ...$this->nextRevision($locked, $kind)]);
             $this->audit->record('registration_schedule', $locked->id, $published ? 'published' : 'unpublished', $actor, ['kind' => $kind, 'published_at' => $old], ['kind' => $kind, 'published_at' => $timestamp, 'reason' => trim($reason)]);
         });
     }
@@ -305,7 +305,7 @@ class InterviewScheduleService
                 $this->assertSlot($target, $registration->id, $lockedRequest->kind, false);
                 $this->assertDistinctDay($registration, $target, $lockedRequest->kind);
                 $this->setAssignment($registration, $lockedRequest->kind, $target);
-                DB::table('registrations')->where('id', $registration->id)->update(['schedule_revision' => DB::raw('schedule_revision + 1'), 'updated_at' => now()]);
+                $this->incrementRevision($registration, $lockedRequest->kind);
             }
             $lockedRequest->forceFill(['status' => $decision === 'approve' ? 'approved' : 'rejected', 'decided_by' => $actor->id, 'decided_at' => now(), 'decision_reason' => trim($reason)])->save();
             $this->audit->record('interview_reschedule_request', $lockedRequest->id, $lockedRequest->status, $actor, ['status' => 'pending'], ['kind' => $lockedRequest->kind, 'reason' => trim($reason)]);
@@ -394,7 +394,7 @@ class InterviewScheduleService
                     continue;
                 }
                 $this->setAssignment($registration, $lockedBatch->schedule_kind, $lockedBatch);
-                DB::table('registrations')->where('id', $registration->id)->update(['schedule_revision' => DB::raw('schedule_revision + 1'), 'updated_at' => now()]);
+                $this->incrementRevision($registration, $lockedBatch->schedule_kind);
                 $assigned++;
             }
             $this->audit->record('interview_batch', $lockedBatch->id, 'fill_waiting', $actor, null, ['assigned_count' => $assigned, 'reason' => trim($reason)]);
@@ -427,7 +427,7 @@ class InterviewScheduleService
                 continue;
             }
             $this->setAssignment($registration, $kind, $batch);
-            $this->incrementRevision($registration);
+            $this->incrementRevision($registration, $kind);
             $registration->refresh();
             $this->audit->record('registration_schedule', $registration->id, 'auto_assign', $actor, null, ['kind' => $kind, 'batch_id' => $batch->id]);
 
@@ -515,9 +515,18 @@ class InterviewScheduleService
         ]);
     }
 
-    private function incrementRevision(Registration $registration): void
+    private function nextRevision(Registration $registration, string $kind): array
     {
-        DB::table('registrations')->where('id', $registration->id)->update(['schedule_revision' => DB::raw('schedule_revision + 1'), 'updated_at' => now()]);
+        $revision = $registration->schedule_revision + 1;
+
+        return ['schedule_revision' => $revision, 'updated_at' => now()]
+            + ($kind === 'common' ? ['common_schedule_revision' => $revision] : []);
+    }
+
+    private function incrementRevision(Registration $registration, string $kind): void
+    {
+        DB::table('registrations')->where('id', $registration->id)->update($this->nextRevision($registration, $kind));
+        $registration->refresh();
     }
 
     private function publicationTime(AdmissionPeriod $period): ?Carbon

@@ -79,8 +79,11 @@ class ScheduleNotificationService
 
     public function scheduleVersion(InterviewBatch $batch, ?Registration $registration = null): string
     {
+        // Match MySQL TIME on reload without discarding non-zero seconds.
+        $time = static fn ($value) => strlen((string) $value) === 5 ? $value.':00' : $value;
+
         return hash('sha256', implode('|', [$batch->id, $batch->updated_at?->toIso8601String(), $batch->interview_date?->toDateString(),
-            $batch->start_time, $batch->end_time, $batch->title, $registration?->schedule_revision]));
+            $time($batch->start_time), $time($batch->end_time), $batch->title, $registration?->schedule_revision]));
     }
 
     /**
@@ -107,6 +110,9 @@ class ScheduleNotificationService
         $nonConsent = 0;
 
         DB::transaction(function () use ($registrations, $batch, $type, $version, $templateKey, &$created, &$nonConsent): void {
+            // Serialize dispatches per batch; locking before the first read keeps the snapshot current under REPEATABLE READ.
+            InterviewBatch::query()->whereKey($batch->id)->lockForUpdate()->first();
+
             foreach ($registrations as $registration) {
                 /** @var Registration $registration */
                 if (! $this->isCurrentPublishedBatch($registration, $batch)) {

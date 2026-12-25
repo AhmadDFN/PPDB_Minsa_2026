@@ -63,7 +63,23 @@
                     <div class="pt-3">
                         <x-ui.button type="submit" variant="accent" class="w-full justify-center py-3 text-base shadow-md font-semibold">Daftar &amp; Kirim Kode OTP</x-ui.button>
                     </div>
+                    <p role="status" aria-live="polite" hidden>Memproses pendaftaran… Tunggu hasilnya dan jangan tutup halaman.</p>
                 </form>
+                <script>
+                    const registrationForm = document.currentScript.previousElementSibling;
+                    const sendButton = registrationForm.querySelector('button[type="submit"]');
+                    const progressText = registrationForm.querySelector('p[role="status"]');
+                    registrationForm.addEventListener('submit', event => {
+                        if (event.defaultPrevented) return;
+                        if (sendButton.disabled) return event.preventDefault();
+                        sendButton.disabled = true;
+                        progressText.hidden = false;
+                    });
+                    window.addEventListener('pageshow', () => {
+                        sendButton.disabled = false;
+                        progressText.hidden = true;
+                    });
+                </script>
                 <div class="mt-6 pt-6 border-t border-white/10 text-center">
                     <p class="text-sm text-[#8892A8]">Sudah pernah mendaftar?
                         <a href="{{ route('login') }}" class="font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">Masuk di sini</a>

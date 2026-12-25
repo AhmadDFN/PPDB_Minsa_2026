@@ -67,6 +67,15 @@ class AdminAuthenticationService
             ];
         }
 
+        if (! $user->hasAnyRole(['superadmin', 'admin_ppdb']) && $user->getRoleNames()->all() !== ['interviewer']) {
+            return [
+                'success' => false,
+                'user' => null,
+                'message' => 'Akun pewawancara belum dimigrasikan. Hubungi Superadmin.',
+                'code' => 'INTERVIEWER_MIGRATION_REQUIRED',
+            ];
+        }
+
         $this->throttle->clearAccount('admin', $identifier, $ipAddress);
 
         return [
