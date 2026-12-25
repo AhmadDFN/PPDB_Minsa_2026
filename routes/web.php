@@ -70,6 +70,7 @@ Route::get('/', function () {
 
     return view('welcome', [
         'activePeriod' => $activePeriod,
+        'closedNotice' => $activePeriod ? $activePeriod->publicRegistrationNotice() : 'Pendaftaran belum dibuka',
     ]);
 })->name('home');
 

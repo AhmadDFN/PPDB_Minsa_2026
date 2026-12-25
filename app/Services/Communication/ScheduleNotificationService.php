@@ -27,7 +27,7 @@ class ScheduleNotificationService
      */
     private function eligibleRegistrations(InterviewBatch $batch): Collection
     {
-        return $batch->registrations()
+        return $batch->scheduledRegistrations()
             ->whereNotNull('verified_at')
             ->with(['applicant.user', 'admissionPeriodProgram.program'])
             ->orderBy('queue_sequence')
@@ -74,7 +74,9 @@ class ScheduleNotificationService
      */
     public function isCurrentPublishedBatch(Registration $registration, InterviewBatch $batch): bool
     {
-        return (app(InterviewScheduleService::class)->publishedSchedule($registration)['common']['batch_id'] ?? null) === $batch->id;
+        $kind = $batch->schedule_kind === 'psychology' ? 'psychology' : 'common';
+
+        return (app(InterviewScheduleService::class)->publishedSchedule($registration)[$kind]['batch_id'] ?? null) === $batch->id;
     }
 
     public function scheduleVersion(InterviewBatch $batch, ?Registration $registration = null): string

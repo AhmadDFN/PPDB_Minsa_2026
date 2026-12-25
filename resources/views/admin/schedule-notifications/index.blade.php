@@ -29,7 +29,7 @@
                                 <td data-label="Gelombang" class="px-4 py-3 text-sm font-medium text-gray-900">{{ $batch->title }}</td>
                                 <td data-label="Tanggal" class="px-4 py-3 text-sm text-gray-600">{{ $batch->interview_date?->translatedFormat('d M Y') ?? '—' }}</td>
                                 <td data-label="Waktu" class="px-4 py-3 text-sm text-gray-600">{{ $batch->start_time }} - {{ $batch->end_time }}</td>
-                                <td data-label="Pendaftar" class="px-4 py-3 text-sm text-gray-600">{{ $batch->registrations_count }}</td>
+                                <td data-label="Pendaftar" class="px-4 py-3 text-sm text-gray-600">{{ $batch->schedule_kind === 'psychology' ? $batch->psychology_registrations_count : $batch->registrations_count }}</td>
                                 <td data-actions class="px-4 py-3 text-right whitespace-nowrap">
                                     <a href="{{ route('admin.schedule-notifications.status', $batch) }}" class="inline-flex items-center px-3 py-1.5 mr-1 text-xs font-semibold text-primary-700 bg-primary-50 rounded-md hover:bg-primary-100">Status Kirim</a>
                                     <a href="{{ route('admin.schedule-notifications.preview', $batch) }}" class="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-white bg-primary-600 rounded-md hover:bg-primary-700">Pratinjau & Kirim</a>

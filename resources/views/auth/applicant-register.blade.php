@@ -10,6 +10,12 @@
             </div>
 
             <x-ui.card class="p-6 sm:p-8">
+                @if ($closedNotice !== null)
+                    <div role="status" class="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300">
+                        <p class="font-semibold">{{ $closedNotice }}.</p>
+                        <p class="mt-1">Saat ini formulir hanya menerima pendaftar dengan kode undangan Prestasi yang masih berlaku.</p>
+                    </div>
+                @endif
                 <div class="bg-emerald-600/10 border border-emerald-600/30 rounded-xl p-4 mb-6">
                     <div class="flex items-start gap-3">
                         <svg class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">

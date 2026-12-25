@@ -8,6 +8,7 @@ use App\Actions\Authentication\RegisterApplicantAction;
 use App\Exceptions\OtpPhoneLimitException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ApplicantRegisterRequest;
+use App\Models\AdmissionPeriod;
 use App\Models\OtpWaitlistEntry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -26,7 +27,11 @@ class ApplicantRegisterController extends Controller
             return redirect()->route('applicant.dashboard');
         }
 
-        return view('auth.applicant-register');
+        $period = AdmissionPeriod::query()->active()->first();
+
+        return view('auth.applicant-register', [
+            'closedNotice' => $period ? $period->publicRegistrationNotice() : 'Pendaftaran belum dibuka',
+        ]);
     }
 
     /**

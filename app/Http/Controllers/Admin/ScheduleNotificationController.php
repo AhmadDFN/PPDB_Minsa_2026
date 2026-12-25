@@ -35,6 +35,7 @@ class ScheduleNotificationController
                 ->where('admission_period_id', $period->id)
                 ->withCount([
                     'registrations',
+                    'psychologyRegistrations',
                     'registrations as verified_registrations_count' => fn (Builder $q): Builder => $q->whereNotNull('verified_at'),
                 ])
                 ->orderBy('batch_number')
@@ -53,7 +54,7 @@ class ScheduleNotificationController
 
         // ponytail: re-fetches one eligible registration for the sample render instead of exposing
         // a private service helper. Read-only duplicate of the eligible query; fine for a preview screen.
-        $sampleRegistration = $interviewBatch->registrations()
+        $sampleRegistration = $interviewBatch->scheduledRegistrations()
             ->whereNotNull('verified_at')
             ->with(['applicant.user', 'admissionPeriodProgram.program'])
             ->orderBy('queue_sequence')

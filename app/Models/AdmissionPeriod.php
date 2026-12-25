@@ -113,6 +113,18 @@ class AdmissionPeriod extends Model
         return $now->between($this->start_date, $this->end_date);
     }
 
+    /** Why public registration is unavailable, or null while it is open. Never mentions the private Prestasi window. */
+    public function publicRegistrationNotice(): ?string
+    {
+        if ($this->isOpen()) {
+            return null;
+        }
+
+        return $this->start_date->isFuture()
+            ? 'Pendaftaran dibuka '.$this->start_date->translatedFormat('d F Y')
+            : 'Pendaftaran sudah ditutup';
+    }
+
     /** Public calendar remains isOpen(). Private dates are never public countdown input. */
     public function isOpenForPathway(string $pathway): bool
     {
