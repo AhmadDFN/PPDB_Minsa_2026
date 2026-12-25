@@ -106,7 +106,7 @@
                 </div>
 
                 <div data-hero-anim class="mb-6">
-                    <img src="{{ asset('images/logo-minsatama.png') }}" alt="Logo MIN 1 Kota Madiun" class="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-2xl bg-white/5 border border-white/10 p-2 object-contain" width="80" height="80" loading="eager" fetchpriority="high">
+                    <img src="{{ asset('images/logo-minsatama.png') }}" alt="Logo MIN 1 Kota Madiun" class="w-20 h-20 sm:w-24 sm:h-24 mx-auto lg:mx-0 rounded-2xl bg-white/5 border border-white/10 p-2 object-contain" width="80" height="80" loading="eager" fetchpriority="high">
                 </div>
 
                 <h1 data-hero-anim class="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.05] text-white">
@@ -128,7 +128,7 @@
                     <button type="button" onclick="openDocModal()" class="btn btn-outline btn-lg w-full sm:w-auto">Checklist Dokumen</button>
                 </div>
 
-                <article data-hero-anim class="mt-6 max-w-lg mx-auto rounded-2xl border border-emerald-600/20 bg-white/5 p-4 sm:p-5 text-left">
+                <article data-hero-anim class="mt-6 max-w-lg mx-auto lg:mx-0 rounded-2xl border border-emerald-600/20 bg-white/5 p-4 sm:p-5 text-left">
                     @if ($activePeriod)
                         <h2 class="text-lg font-bold text-white">{{ $activePeriod->name }}</h2>
                         <p class="mt-1 text-sm text-[#F0F4F8]">Tahun ajaran {{ $activePeriod->academic_year }}</p>
@@ -140,21 +140,21 @@
                 </article>
 
                 @if ($activePeriod?->isOpen())
-                <div data-hero-anim class="mt-8 max-w-lg mx-auto" data-countdown-target="{{ $activePeriod->end_date->format('Y-m-d\\TH:i:sP') }}">
-                    <div class="flex items-center justify-between text-xs text-[#4A5378] mb-3 px-1">
+                <div data-hero-anim class="mt-8 max-w-lg mx-auto lg:mx-0" data-countdown-target="{{ $activePeriod->end_date->format('Y-m-d\\TH:i:sP') }}">
+                    <div class="flex items-center justify-between text-xs text-[#8490AB] mb-3 px-1">
                         <span class="uppercase tracking-wider font-semibold text-amber-400">Batas Pendaftaran</span>
                         <span class="font-mono text-[#8892A8]">{{ $activePeriod->end_date->translatedFormat('d M Y') }}</span>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-                        <div class="rounded-2xl p-3 sm:p-4 text-center bg-white/5 border border-emerald-600/20"><div id="cd-days" class="font-mono text-2xl sm:text-3xl font-bold text-emerald-400">00</div><div class="text-[10px] uppercase tracking-wider text-[#4A5378] mt-0.5">Hari</div></div>
-                        <div class="rounded-2xl p-3 sm:p-4 text-center bg-white/5 border border-amber-500/20"><div id="cd-hours" class="font-mono text-2xl sm:text-3xl font-bold text-amber-400">00</div><div class="text-[10px] uppercase tracking-wider text-[#4A5378] mt-0.5">Jam</div></div>
-                        <div class="rounded-2xl p-3 sm:p-4 text-center bg-white/5 border border-emerald-600/20"><div id="cd-minutes" class="font-mono text-2xl sm:text-3xl font-bold text-emerald-400">00</div><div class="text-[10px] uppercase tracking-wider text-[#4A5378] mt-0.5">Menit</div></div>
-                        <div class="rounded-2xl p-3 sm:p-4 text-center bg-white/5 border border-amber-500/20"><div id="cd-seconds" class="font-mono text-2xl sm:text-3xl font-bold text-amber-400">00</div><div class="text-[10px] uppercase tracking-wider text-[#4A5378] mt-0.5">Detik</div></div>
+                        <div class="rounded-2xl p-3 sm:p-4 text-center bg-white/5 border border-emerald-600/20"><div id="cd-days" class="font-mono text-2xl sm:text-3xl font-bold text-emerald-400">00</div><div class="text-[10px] uppercase tracking-wider text-[#8490AB] mt-0.5">Hari</div></div>
+                        <div class="rounded-2xl p-3 sm:p-4 text-center bg-white/5 border border-amber-500/20"><div id="cd-hours" class="font-mono text-2xl sm:text-3xl font-bold text-amber-400">00</div><div class="text-[10px] uppercase tracking-wider text-[#8490AB] mt-0.5">Jam</div></div>
+                        <div class="rounded-2xl p-3 sm:p-4 text-center bg-white/5 border border-emerald-600/20"><div id="cd-minutes" class="font-mono text-2xl sm:text-3xl font-bold text-emerald-400">00</div><div class="text-[10px] uppercase tracking-wider text-[#8490AB] mt-0.5">Menit</div></div>
+                        <div class="rounded-2xl p-3 sm:p-4 text-center bg-white/5 border border-amber-500/20"><div id="cd-seconds" class="font-mono text-2xl sm:text-3xl font-bold text-amber-400">00</div><div class="text-[10px] uppercase tracking-wider text-[#8490AB] mt-0.5">Detik</div></div>
                     </div>
                 </div>
                 @endif
 
-                <div data-hero-anim class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs text-[#4A5378]">
+                <div data-hero-anim class="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs text-[#8490AB]">
                     <span class="inline-flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Gratis tanpa biaya pendaftaran</span>
                     <span class="inline-flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Verifikasi 1&times;24 jam</span>
                 </div>
@@ -172,7 +172,7 @@
                                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-glow"></span>
                                 <span class="text-xs font-bold tracking-wide text-emerald-400 uppercase">Konsol PPDBM</span>
                             </div>
-                            <span class="font-mono text-[10px] text-[#4A5378]">{{ $activePeriod?->academic_year ?? date('Y') }}</span>
+                            <span class="font-mono text-[10px] text-[#8490AB]">{{ $activePeriod?->academic_year ?? date('Y') }}</span>
                         </div>
 
                         <ol class="space-y-3" data-console-steps>
@@ -189,18 +189,18 @@
                             <li class="console-step flex items-center gap-3">
                                 <span class="step-dot step-dot--idle"></span>
                                 <span class="flex-1 text-sm text-[#8892A8]">Unggah dokumen</span>
-                                <span class="text-[10px] text-[#4A5378] uppercase tracking-wide">Menunggu</span>
+                                <span class="text-[10px] text-[#8490AB] uppercase tracking-wide">Menunggu</span>
                             </li>
                             <li class="console-step flex items-center gap-3">
                                 <span class="step-dot step-dot--idle"></span>
                                 <span class="flex-1 text-sm text-[#8892A8]">Verifikasi &amp; wawancara</span>
-                                <span class="text-[10px] text-[#4A5378] uppercase tracking-wide">Menunggu</span>
+                                <span class="text-[10px] text-[#8490AB] uppercase tracking-wide">Menunggu</span>
                             </li>
                         </ol>
 
                         <div class="mt-5 pt-5 border-t border-white/5 flex items-center justify-between">
                             <div>
-                                <div class="text-[10px] uppercase tracking-wider text-[#4A5378] mb-1">Progres pendaftaran</div>
+                                <div class="text-[10px] uppercase tracking-wider text-[#8490AB] mb-1">Progres pendaftaran</div>
                                 <div class="font-mono text-2xl font-bold text-white"><span data-console-progress>50</span>%</div>
                             </div>
                             <div class="h-10 w-10 rounded-xl bg-emerald-600/15 border border-emerald-600/25 grid place-items-center">
@@ -232,24 +232,24 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div data-reveal-stagger class="grid grid-cols-2 lg:grid-cols-4 gap-6">
                 <div class="text-center">
-                    <div class="text-4xl sm:text-5xl font-extrabold text-emerald-400" data-count="1948">0</div>
+                    <div class="text-4xl sm:text-5xl font-extrabold text-emerald-400" data-count="1948" data-count-plain>0</div>
                     <div class="text-xs sm:text-sm text-[#8892A8] mt-1 font-semibold">Tahun Berdiri</div>
-                    <p class="text-[11px] text-[#4A5378] mt-0.5">Cikal bakal MI Tarbiyyatul Islamiyyah</p>
+                    <p class="text-[11px] text-[#8490AB] mt-0.5">Cikal bakal MI Tarbiyyatul Islamiyyah</p>
                 </div>
                 <div class="text-center">
                     <div class="text-4xl sm:text-5xl font-extrabold text-amber-400" data-count="34">0</div>
                     <div class="text-xs sm:text-sm text-[#8892A8] mt-1 font-semibold">Ruang Kelas</div>
-                    <p class="text-[11px] text-[#4A5378] mt-0.5">Ber-AC, LCD proyektor, Smart Classroom</p>
+                    <p class="text-[11px] text-[#8490AB] mt-0.5">Ber-AC, LCD proyektor, Smart Classroom</p>
                 </div>
                 <div class="text-center">
                     <div class="text-4xl sm:text-5xl font-extrabold text-emerald-400" data-count="6021">0</div>
                     <div class="text-xs sm:text-sm text-[#8892A8] mt-1 font-semibold">m<sup>2</sup> Luas Tanah</div>
-                    <p class="text-[11px] text-[#4A5378] mt-0.5">Kampus utama Demangan, Kota Madiun</p>
+                    <p class="text-[11px] text-[#8490AB] mt-0.5">Kampus utama Demangan, Kota Madiun</p>
                 </div>
                 <div class="text-center">
                     <div class="text-4xl sm:text-5xl font-extrabold text-amber-400">A</div>
                     <div class="text-xs sm:text-sm text-[#8892A8] mt-1 font-semibold">Akreditasi</div>
-                    <p class="text-[11px] text-[#4A5378] mt-0.5">BAN-S/M Kementerian Agama RI</p>
+                    <p class="text-[11px] text-[#8490AB] mt-0.5">BAN-S/M Kementerian Agama RI</p>
                 </div>
             </div>
         </div>
@@ -280,7 +280,7 @@
                             </div>
                             <div><h4 class="font-bold text-white text-base">Kampus Utama</h4><p class="text-xs text-[#8892A8] mt-0.5">Jl. Sitinggil No. 3, Demangan, Kec. Taman, Kota Madiun 63136</p></div>
                         </div>
-                        <p class="text-xs text-[#4A5378]">Pusat PTSP, helpdesk PPDBM, mushalla (14x14m, kapasitas 200 siswa), perpustakaan, lab komputer, multimedia.</p>
+                        <p class="text-xs text-[#8490AB]">Pusat PTSP, helpdesk PPDBM, mushalla (14x14m, kapasitas 200 siswa), perpustakaan, lab komputer, multimedia.</p>
                     </div>
                     <div class="interactive-card rounded-2xl p-6 bg-white/5 border border-white/10">
                         <div class="flex items-center gap-4 mb-3">
@@ -289,7 +289,7 @@
                             </div>
                             <div><h4 class="font-bold text-white text-base">Kampus 2</h4><p class="text-xs text-[#8892A8] mt-0.5">Jl. Kapten Tendean, Demangan, Kec. Taman, Kota Madiun</p></div>
                         </div>
-                        <p class="text-xs text-[#4A5378]">Gedung pembelajaran terpadu dengan ruang kelas modern untuk aktivitas akademik dan pengembangan bakat siswa.</p>
+                        <p class="text-xs text-[#8490AB]">Gedung pembelajaran terpadu dengan ruang kelas modern untuk aktivitas akademik dan pengembangan bakat siswa.</p>
                     </div>
                     <div class="interactive-card rounded-2xl p-6 bg-white/5 border border-white/10">
                         <div class="flex items-center gap-4">
@@ -317,7 +317,7 @@
                 <div class="interactive-card rounded-3xl p-5 sm:p-9 bg-gradient-to-br from-emerald-600/5 to-transparent border border-emerald-600/20 relative overflow-hidden">
                     <div class="absolute -right-12 -top-12 w-44 h-44 bg-emerald-600/8 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
                     <div class="relative">
-                        <div class="flex flex-wrap items-center gap-2 mb-5"><span class="badge badge-secondary">UNGULAN</span><span class="badge badge-gray">100% Paperless</span></div>
+                        <div class="flex flex-wrap items-center gap-2 mb-5"><span class="badge badge-secondary">UNGGULAN</span><span class="badge badge-gray">100% Paperless</span></div>
                         <h3 class="text-2xl font-extrabold text-white mb-2">Tahfidz &amp; Sains Digital</h3>
                         <p class="text-sm text-[#8892A8] mb-5 leading-relaxed">Kurikulum Plus berbasis Self Activities Learning (SAL), Smart Classroom ber-AC, Homeroom Teacher, Outing Class, Musical Class (pianika).</p>
                         <div class="grid sm:grid-cols-2 gap-2 text-xs text-[#F0F4F8] mb-5">
@@ -399,14 +399,14 @@
                     <div class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400 bg-emerald-600/10 px-4 py-2 rounded-xl border border-emerald-600/20"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Verifikasi &amp; PTSP: 07.00-15.00 WIB</div>
                 </div>
                 <div class="min-w-0 max-w-full overflow-x-auto" tabindex="0" role="region" aria-label="Tabel perbandingan alur pendaftaran">
-                    <table class="w-full text-left border-collapse min-w-[640px]">
-                        <thead><tr class="border-b border-white/10 text-xs uppercase tracking-wider text-[#4A5378]"><th class="py-3 px-4">Tahapan</th><th class="py-3 px-4">Unggulan</th><th class="py-3 px-4">Reguler</th><th class="py-3 px-4 text-right">Metode</th></tr></thead>
+                    <table class="w-full text-left border-collapse landing-steps md:min-w-[640px]">
+                        <thead><tr class="border-b border-white/10 text-xs uppercase tracking-wider text-[#8490AB]"><th class="py-3 px-4">Tahapan</th><th class="py-3 px-4">Unggulan</th><th class="py-3 px-4">Reguler</th><th class="py-3 px-4 text-right">Metode</th></tr></thead>
                         <tbody class="divide-y divide-white/5 text-sm">
-                            <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Akun &amp; Upload</td><td class="py-3 px-4 text-emerald-400">Periode Aktif</td><td class="py-3 px-4 text-teal-400">Periode Aktif</td><td class="py-3 px-4 text-right"><span class="badge badge-primary">Online</span></td></tr>
-                            <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Verifikasi Dokumen</td><td class="py-3 px-4 text-[#8892A8]">Sesuai Jadwal</td><td class="py-3 px-4 text-[#8892A8]">Sesuai Jadwal</td><td class="py-3 px-4 text-right"><span class="badge badge-info">07-15 WIB</span></td></tr>
-                            <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Wawancara/Observasi</td><td class="py-3 px-4 text-[#8892A8]">Kartu Peserta</td><td class="py-3 px-4 text-[#8892A8]">Kartu Peserta</td><td class="py-3 px-4 text-right"><span class="badge badge-gray">Hadir</span></td></tr>
-                            <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Wawancara Psikologi</td><td class="py-3 px-4 text-amber-400">Khusus Unggulan</td><td class="py-3 px-4 text-[#4A5378]">Tidak Wajib</td><td class="py-3 px-4 text-right"><span class="badge badge-accent">Unggulan</span></td></tr>
-                            <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Pengumuman &amp; Bukti PDF</td><td class="py-3 px-4 text-emerald-400">Batas Periode</td><td class="py-3 px-4 text-teal-400">Batas Periode</td><td class="py-3 px-4 text-right"><span class="badge badge-primary">App + PTSP</span></td></tr>
+                            <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Akun &amp; Upload</td><td data-label="Unggulan" class="py-3 px-4 text-emerald-400">Periode Aktif</td><td data-label="Reguler" class="py-3 px-4 text-teal-400">Periode Aktif</td><td data-label="Metode" class="py-3 px-4 text-right"><span class="badge badge-primary">Online</span></td></tr>
+                            <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Verifikasi Dokumen</td><td data-label="Unggulan" class="py-3 px-4 text-[#8892A8]">Sesuai Jadwal</td><td data-label="Reguler" class="py-3 px-4 text-[#8892A8]">Sesuai Jadwal</td><td data-label="Metode" class="py-3 px-4 text-right"><span class="badge badge-info">07-15 WIB</span></td></tr>
+                            <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Wawancara/Observasi</td><td data-label="Unggulan" class="py-3 px-4 text-[#8892A8]">Kartu Peserta</td><td data-label="Reguler" class="py-3 px-4 text-[#8892A8]">Kartu Peserta</td><td data-label="Metode" class="py-3 px-4 text-right"><span class="badge badge-gray">Hadir</span></td></tr>
+                            <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Wawancara Psikologi</td><td data-label="Unggulan" class="py-3 px-4 text-amber-400">Khusus Unggulan</td><td data-label="Reguler" class="py-3 px-4 text-[#8490AB]">Tidak Wajib</td><td data-label="Metode" class="py-3 px-4 text-right"><span class="badge badge-accent">Unggulan</span></td></tr>
+                            <tr class="hover:bg-white/[0.02] transition-colors"><td class="py-3 px-4 font-semibold text-white">Pengumuman &amp; Bukti PDF</td><td data-label="Unggulan" class="py-3 px-4 text-emerald-400">Batas Periode</td><td data-label="Reguler" class="py-3 px-4 text-teal-400">Batas Periode</td><td data-label="Metode" class="py-3 px-4 text-right"><span class="badge badge-primary">App + PTSP</span></td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -426,13 +426,13 @@
                     <span class="badge badge-secondary">KAMPUS UTAMA</span>
                     <h3 class="text-lg font-extrabold text-white">Jl. Sitinggil No. 3</h3>
                     <p class="text-sm text-[#8892A8] leading-relaxed">Kel. Demangan, Kec. Taman, Kota Madiun, Jawa Timur 63136.</p>
-                    <p class="text-xs text-[#4A5378]">Pusat PTSP, helpdesk PPDBM, mushalla, perpustakaan, lab komputer.</p>
+                    <p class="text-xs text-[#8490AB]">Pusat PTSP, helpdesk PPDBM, mushalla, perpustakaan, lab komputer.</p>
                 </div>
                 <div class="interactive-card rounded-3xl p-6 border border-teal-600/20 space-y-3">
                     <span class="badge badge-primary">KAMPUS 2</span>
                     <h3 class="text-lg font-extrabold text-white">Jl. Kapten Tendean</h3>
                     <p class="text-sm text-[#8892A8] leading-relaxed">Kel. Demangan, Kec. Taman, Kota Madiun, Jawa Timur.</p>
-                    <p class="text-xs text-[#4A5378]">Gedung pembelajaran terpadu, pengembangan bakat siswa.</p>
+                    <p class="text-xs text-[#8490AB]">Gedung pembelajaran terpadu, pengembangan bakat siswa.</p>
                 </div>
                 <div class="interactive-card rounded-3xl p-6 border border-amber-500/20 space-y-3">
                     <span class="badge badge-accent">KONTAK</span>
@@ -443,7 +443,7 @@
                         <li><strong class="text-white">Email:</strong> min1kotamadiun@gmail.com</li>
                         <li><strong class="text-white">Web:</strong> min1kotamadiun.sch.id</li>
                     </ul>
-                    <p class="text-xs text-[#4A5378]">Senin - Jumat. Pendaftaran online 24 jam.</p>
+                    <p class="text-xs text-[#8490AB]">Senin - Jumat. Pendaftaran online 24 jam.</p>
                 </div>
             </div>
 
@@ -542,7 +542,7 @@
                     </ul>
                 </div>
             </div>
-            <div class="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#4A5378]">
+            <div class="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#8490AB]">
                 <p>&copy; {{ date('Y') }} MIN 1 Kota Madiun (MINSATAMA). Kementerian Agama RI.</p>
                 <p class="font-mono">PPDBM DIGITAL &bull; {{ $activePeriod->academic_year ?? 'tahun ajaran menyusul' }}</p>
             </div>

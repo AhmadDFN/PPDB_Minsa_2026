@@ -16,12 +16,6 @@
             </div>
 
             <!-- Flash alerts -->
-            @if (session('success'))
-                <div class="mb-5">
-                    <x-ui.alert type="success" dismissible>{{ session('success') }}</x-ui.alert>
-                </div>
-            @endif
-
             <x-ui.card class="p-6 sm:p-8">
                 <form method="POST" action="{{ route('activation.password.store') }}" class="space-y-5" novalidate>
                     @csrf
@@ -39,7 +33,7 @@
                                 required
                                 minlength="8"
                                 placeholder="Minimal 8 karakter"
-                                class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none pr-10 bg-[#131829] text-[#F0F4F8] placeholder-[#4A5378] {{ $errors->has('password') ? 'border-red-500/60 bg-red-500/10 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-white/10 focus:border-[#0F7FA3] focus:ring-2 focus:ring-[#0F7FA3]/30' }}"
+                                class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none pr-10 bg-[#131829] text-[#F0F4F8] placeholder-[#8490AB] {{ $errors->has('password') ? 'border-red-500/60 bg-red-500/10 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-white/10 focus:border-[#0F7FA3] focus:ring-2 focus:ring-[#0F7FA3]/30' }}"
                             />
                             <button
                                 type="button"
@@ -53,7 +47,7 @@
                                 </svg>
                             </button>
                         </div>
-                        <p class="mt-1 text-xs text-[#4A5378]">Gunakan kombinasi minimal 8 karakter.</p>
+                        <p class="mt-1 text-xs text-[#8490AB]">Gunakan kombinasi minimal 8 karakter.</p>
                         <x-forms.error name="password" />
                     </div>
 
@@ -70,7 +64,7 @@
                                 required
                                 minlength="8"
                                 placeholder="Ulangi kata sandi baru"
-                                class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none pr-10 bg-[#131829] text-[#F0F4F8] placeholder-[#4A5378] border-white/10 focus:border-[#0F7FA3] focus:ring-2 focus:ring-[#0F7FA3]/30"
+                                class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none pr-10 bg-[#131829] text-[#F0F4F8] placeholder-[#8490AB] border-white/10 focus:border-[#0F7FA3] focus:ring-2 focus:ring-[#0F7FA3]/30"
                             />
                             <button
                                 type="button"

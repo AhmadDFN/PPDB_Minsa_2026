@@ -23,24 +23,6 @@
             </div>
 
             <!-- Flash alerts -->
-            @if (session('success'))
-                <div class="mb-5">
-                    <x-ui.alert type="success" dismissible>{{ session('success') }}</x-ui.alert>
-                </div>
-            @endif
-
-            @if (session('warning'))
-                <div class="mb-5">
-                    <x-ui.alert type="warning" dismissible>{{ session('warning') }}</x-ui.alert>
-                </div>
-            @endif
-
-            @if (session('error'))
-                <div class="mb-5">
-                    <x-ui.alert type="danger" dismissible>{{ session('error') }}</x-ui.alert>
-                </div>
-            @endif
-
             <x-ui.card class="p-6 sm:p-8">
                 <form method="POST" action="{{ route('activation.verify') }}" class="space-y-6" novalidate>
                     @csrf
@@ -60,10 +42,10 @@
                             placeholder="······"
                             required
                             autofocus
-                            class="w-full text-center text-3xl font-mono tracking-[0.5em] py-3 px-4 border rounded-xl transition focus:outline-none focus:ring-2 bg-[#131829] text-[#F0F4F8] placeholder-[#4A5378] {{ $errors->has('otp') ? 'border-red-500/60 bg-red-500/10 text-red-300 focus:border-red-500 focus:ring-red-500/20' : 'border-white/10 focus:border-[#0F7FA3] focus:ring-[#0F7FA3]/30' }}"
+                            class="w-full text-center text-3xl font-mono tracking-[0.5em] py-3 px-4 border rounded-xl transition focus:outline-none focus:ring-2 bg-[#131829] text-[#F0F4F8] placeholder-[#8490AB] {{ $errors->has('otp') ? 'border-red-500/60 bg-red-500/10 text-red-300 focus:border-red-500 focus:ring-red-500/20' : 'border-white/10 focus:border-[#0F7FA3] focus:ring-[#0F7FA3]/30' }}"
                         />
                         <x-forms.error name="otp" />
-                        <p class="mt-2 text-xs text-[#4A5378] text-center">
+                        <p class="mt-2 text-xs text-[#8490AB] text-center">
                             Kode berlaku selama 5 menit. Jangan berikan kode ini kepada siapapun.
                         </p>
                     </div>
@@ -75,7 +57,7 @@
 
                 <!-- Resend OTP Section -->
                 <div class="mt-6 pt-6 border-t border-white/10 text-center">
-                    <p class="text-xs text-[#4A5378] mb-2">Belum menerima kode OTP?</p>
+                    <p class="text-xs text-[#8490AB] mb-2">Belum menerima kode OTP?</p>
                     <form method="POST" action="{{ route('activation.resend') }}">
                         @csrf
                         <button

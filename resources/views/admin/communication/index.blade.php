@@ -1,7 +1,7 @@
-<x-layouts.admin title="Communication Center">
+<x-layouts.admin title="Pusat Komunikasi">
     <x-slot:header>
         <div class="flex flex-col gap-1">
-            <p class="text-xs font-bold uppercase tracking-wider text-primary-600">Communication Center</p>
+            <p class="text-xs font-bold uppercase tracking-wider text-primary-600">Pusat Komunikasi</p>
             <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Provider &amp; Gateway</h1>
             <p class="text-sm text-gray-500">Kelola satu kanal WhatsApp aktif secara manual. Credential tidak pernah ditampilkan kembali.</p>
         </div>
@@ -75,7 +75,7 @@
                         <div>
                             <div class="flex items-center gap-2"><h3 class="font-bold text-gray-900">{{ $channel->channel_name }}</h3><span class="rounded bg-gray-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-gray-600">{{ $channel->provider_code }}</span></div>
                             <p class="mt-1 text-xs text-gray-500">Sender: {{ $channel->sender_name ?: '-' }} &bull; {{ $channel->sender_identifier ?: '-' }}</p>
-                            <p class="mt-1 text-xs text-gray-500">Validasi terakhir: {{ $channel->last_validated_at?->setTimezone('Asia/Jakarta')->format('d M Y H:i').' WIB' ?: 'Belum pernah' }}</p>
+                            <p class="mt-1 text-xs text-gray-500">Validasi terakhir: {{ $channel->last_validated_at?->setTimezone('Asia/Jakarta')->translatedFormat('d M Y H:i').' WIB' ?: 'Belum pernah' }}</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $channel->connection_status === 'connected' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700' }}">{{ $channel->connection_status }}</span>

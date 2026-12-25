@@ -17,7 +17,7 @@
         ];
         $formatDateTime = function ($value): string {
             if ($value instanceof \DateTimeInterface) {
-                return $value->format('d M Y H:i');
+                return $value->translatedFormat('d M Y H:i');
             }
             if (is_string($value) && trim($value) !== '') {
                 $timestamp = strtotime($value);
@@ -29,12 +29,6 @@
         };
     @endphp
 
-    @if (session('success'))
-        <div class="mb-4"><x-ui.alert type="success" dismissible>{{ session('success') }}</x-ui.alert></div>
-    @endif
-    @if (session('error'))
-        <div class="mb-4"><x-ui.alert type="danger" dismissible>{{ session('error') }}</x-ui.alert></div>
-    @endif
     @if ($errors->any())
         <div class="mb-4"><x-ui.alert type="danger" dismissible>
             <ul class="list-disc pl-4 space-y-1">
@@ -103,7 +97,7 @@
         </section>
 
         <section class="rounded-xl border border-gray-200 bg-white overflow-x-auto">
-            <table class="min-w-full text-sm">
+            <table class="table-cards min-w-full text-sm">
                 <thead class="bg-gray-50 text-left text-xs uppercase text-gray-500">
                     <tr>
                         <th class="px-5 py-3">Batch</th>
@@ -116,17 +110,17 @@
                 <tbody class="divide-y divide-gray-100">
                     @forelse ($batches as $batch)
                         <tr>
-                            <td class="px-5 py-4">
+                            <td data-label="Batch" class="px-5 py-4">
                                 <div class="font-semibold text-gray-900">#{{ $batch->id }}</div>
                             </td>
-                            <td class="px-5 py-4 text-gray-600">
+                            <td data-label="Pemberi" class="px-5 py-4 text-gray-600">
                                 <div>{{ $batch->issuer_name }}</div>
                                 <div class="text-xs text-gray-500">{{ $issuerSources[$batch->issuer_source] ?? $batch->issuer_source }}</div>
                             </td>
-                            <td class="px-5 py-4 text-gray-600">
+                            <td data-label="Berlaku sampai" class="px-5 py-4 text-gray-600">
                                 {{ $formatDateTime(data_get($batch, 'expires_at')) }}
                             </td>
-                            <td class="px-5 py-4">
+                            <td data-label="Kode" class="px-5 py-4">
                                 @forelse ($batch->invitations as $token)
                                     <div class="flex flex-wrap items-center gap-2 py-1">
                                         <span class="font-mono text-xs text-gray-600">#{{ $token->id }}</span>
@@ -148,7 +142,7 @@
                                     <span class="text-xs text-gray-500">Tidak ada kode.</span>
                                 @endforelse
                             </td>
-                            <td class="px-5 py-4 text-right">
+                            <td data-actions class="px-5 py-4 text-right">
                                 @if ($canPdf)
                                     <form method="POST" action="{{ route('admin.prestasi-invitations.pdf', $batch->id) }}" class="inline">
                                         @csrf

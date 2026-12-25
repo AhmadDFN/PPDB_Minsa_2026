@@ -1,21 +1,17 @@
-<x-layouts.admin title="Preview Notifikasi — {{ $batch->title }}">
+<x-layouts.admin title="Pratinjau Notifikasi — {{ $batch->title }}">
     <x-slot:header>
         <div class="flex items-center gap-3">
             <a href="{{ route('admin.schedule-notifications.index') }}" class="text-sm text-gray-500 hover:text-gray-700">&larr; Kembali</a>
-            <h1 class="text-2xl font-bold text-gray-900">Preview Notifikasi</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Pratinjau Notifikasi</h1>
         </div>
     </x-slot>
 
     <div class="space-y-6">
-        @if (session('error'))
-            <x-ui.alert type="danger">{{ session('error') }}</x-ui.alert>
-        @endif
-
         {{-- Batch summary --}}
         <x-ui.card class="p-5">
             <h2 class="text-lg font-semibold text-gray-900">{{ $batch->title }}</h2>
             <dl class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
-                <div><dt class="text-gray-500">Tanggal</dt><dd class="font-medium text-gray-900">{{ $batch->interview_date?->format('d M Y') }}</dd></div>
+                <div><dt class="text-gray-500">Tanggal</dt><dd class="font-medium text-gray-900">{{ $batch->interview_date?->translatedFormat('d M Y') }}</dd></div>
                 <div><dt class="text-gray-500">Waktu</dt><dd class="font-medium text-gray-900">{{ $batch->start_time }} - {{ $batch->end_time }}</dd></div>
                 <div><dt class="text-gray-500">Total Pendaftar</dt><dd class="font-medium text-gray-900">{{ $recipients->count() }}</dd></div>
                 <div><dt class="text-gray-500">Consent WhatsApp</dt><dd class="font-medium text-gray-900">{{ $recipients->where('has_whatsapp_consent', true)->count() }}/{{ $recipients->count() }}</dd></div>

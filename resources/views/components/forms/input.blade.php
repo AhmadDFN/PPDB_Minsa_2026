@@ -37,12 +37,12 @@
             'class' => 'w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none ' .
                 ($hasError
                     ? 'border-red-500/60 text-red-300 placeholder-red-400/70 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 bg-red-500/10'
-                    : 'border-white/10 text-[#F0F4F8] placeholder-[#4A5378] focus:border-[#0F7FA3] focus:ring-2 focus:ring-[#0F7FA3]/30 bg-[#131829]')
+                    : 'border-white/10 text-[#F0F4F8] placeholder-[#8490AB] focus:border-[#0F7FA3] focus:ring-2 focus:ring-[#0F7FA3]/30 bg-[#131829]')
         ]) }}
     />
 
     @if ($help && !$hasError)
-        <p class="mt-1 text-xs text-[#4A5378]">{{ $help }}</p>
+        <p class="mt-1 text-xs text-[#8490AB]">{{ $help }}</p>
     @endif
 
     <x-forms.error :name="$name" />

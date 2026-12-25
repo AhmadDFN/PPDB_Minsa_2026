@@ -12,18 +12,6 @@
                 <p class="mt-2 text-sm text-[#8892A8]">Masukkan NIK calon siswa yang terdaftar untuk menerima kode verifikasi OTP</p>
             </div>
 
-            @if (session('warning'))
-                <div class="mb-5">
-                    <x-ui.alert type="warning" dismissible>{{ session('warning') }}</x-ui.alert>
-                </div>
-            @endif
-
-            @if (session('error'))
-                <div class="mb-5">
-                    <x-ui.alert type="danger" dismissible>{{ session('error') }}</x-ui.alert>
-                </div>
-            @endif
-
             <x-ui.card class="p-6 sm:p-8">
                 <form method="POST" action="{{ route('password.send') }}" class="space-y-5" novalidate>
                     @csrf

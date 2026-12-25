@@ -8,15 +8,8 @@
                     </svg>
                 </div>
                 <h1 class="text-2xl font-black text-[#F0F4F8] tracking-tight">Portal Administrator</h1>
-                <p class="mt-1 text-xs uppercase tracking-widest text-[#4A5378] font-semibold">Khusus Panitia PPDBM MIN 1 Kota Madiun</p>
+                <p class="mt-1 text-xs uppercase tracking-widest text-[#8490AB] font-semibold">Khusus Panitia PPDBM MIN 1 Kota Madiun</p>
             </div>
-
-            @if (session('error'))
-                <div class="mb-5"><x-ui.alert type="danger" dismissible>{{ session('error') }}</x-ui.alert></div>
-            @endif
-            @if (session('info'))
-                <div class="mb-5"><x-ui.alert type="info" dismissible>{{ session('info') }}</x-ui.alert></div>
-            @endif
 
             <x-ui.card class="p-6 sm:p-8">
                 <form method="POST" action="{{ route('admin.login.store') }}" class="space-y-5" novalidate>
@@ -28,8 +21,8 @@
                         </label>
                         <div class="relative">
                             <input type="password" name="password" id="password" required placeholder="Masukkan kata sandi admin"
-                                class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none pr-10 {{ $errors->has('password') ? 'border-red-500/60 bg-red-500/10 text-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-white/10 bg-[#131829] text-[#F0F4F8] placeholder-[#4A5378] focus:border-[#0F7FA3] focus:ring-2 focus:ring-[#0F7FA3]/30' }}" />
-                            <button type="button" onclick="togglePasswordVisibility('password', this)" class="absolute inset-y-0 right-0 flex items-center pr-3 text-[#4A5378] hover:text-[#8892A8]" aria-label="Lihat kata sandi">
+                                class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none pr-10 {{ $errors->has('password') ? 'border-red-500/60 bg-red-500/10 text-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' : 'border-white/10 bg-[#131829] text-[#F0F4F8] placeholder-[#8490AB] focus:border-[#0F7FA3] focus:ring-2 focus:ring-[#0F7FA3]/30' }}" />
+                            <button type="button" onclick="togglePasswordVisibility('password', this)" class="absolute inset-y-0 right-0 flex items-center pr-3 text-[#8490AB] hover:text-[#8892A8]" aria-label="Lihat kata sandi">
                                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -54,7 +47,7 @@
                     </div>
                 </form>
                 <div class="mt-6 pt-6 border-t border-white/10 text-center">
-                    <a href="{{ route('home') }}" class="text-xs text-[#4A5378] hover:text-[#8892A8]">&larr; Kembali ke Beranda PPDBM</a>
+                    <a href="{{ route('home') }}" class="text-xs text-[#8490AB] hover:text-[#8892A8]">&larr; Kembali ke Beranda PPDBM</a>
                 </div>
             </x-ui.card>
         </div>

@@ -19,7 +19,7 @@
         <form method="GET" class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs grid grid-cols-1 md:grid-cols-4 gap-4">
             <div class="md:col-span-2">
                 <label class="block text-xs font-semibold uppercase tracking-wide text-gray-600 mb-1">Cari</label>
-                <input name="search" value="{{ request('search') }}" placeholder="Nomor pendaftaran atau nama" class="w-full rounded-lg border-gray-300 text-sm">
+                <input name="search" type="search" aria-label="Nomor pendaftaran atau nama" value="{{ request('search') }}" placeholder="Nomor pendaftaran atau nama" class="w-full rounded-lg border-gray-300 text-sm">
             </div>
             <div>
                 <label class="block text-xs font-semibold uppercase tracking-wide text-gray-600 mb-1">Status dokumen</label>
@@ -36,8 +36,6 @@
             </div>
         </form>
 
-        @if (session('success')) <div class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div> @endif
-        @if (session('error')) <div class="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div> @endif
 
         @if ($errors->any())
             <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -67,7 +65,7 @@
                     @endif class="rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden">
                     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 border-b border-gray-100 px-5 py-4 bg-gray-50/50">
                         <div>
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
                                 <h2 class="font-bold text-gray-900">{{ $registration->applicant?->full_name ?? 'Calon peserta didik' }}</h2>
                                 <span class="inline-flex rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-800">{{ $stateLabels[$state] ?? 'Belum siap' }}</span>
                             </div>
@@ -127,7 +125,7 @@
                                     <form method="POST" action="{{ route('admin.document-verification.lease.force-release', $registration) }}" class="flex flex-wrap gap-2" onsubmit="return confirm('Lepas sesi petugas lain?');">
                                         @csrf
                                         <label class="sr-only" for="force-reason-{{ $registration->id }}">Alasan lepas paksa</label>
-                                        <input id="force-reason-{{ $registration->id }}" name="reason" required maxlength="255" placeholder="Alasan lepas paksa" class="rounded-md border-gray-300 text-xs">
+                                        <input id="force-reason-{{ $registration->id }}" name="reason" required maxlength="255" placeholder="Alasan lepas paksa" class="w-48 rounded-md border-gray-300 text-xs">
                                         <button class="rounded-md border border-red-300 px-3 py-1.5 text-xs font-semibold text-red-800">Lepas paksa</button>
                                     </form>
                                 @endif
@@ -136,7 +134,15 @@
                         <p data-review-message role="status" class="text-xs text-gray-600">{{ $canMutate ? 'Sesi Anda aktif. Pilih Pertahankan sesi untuk memperpanjang sesi selama meninjau.' : 'Mode lihat saja. Perubahan memerlukan sesi yang sah dan pendaftaran siap.' }}</p>
                         <a data-review-reload hidden href="{{ url()->full() }}" class="text-xs font-semibold text-primary-700 underline">Muat ulang antrean</a>
                     </div>
-                    <div class="divide-y divide-gray-100">
+                    @php
+                        $approvedDocuments = $registration->documents->filter(fn ($document) => $document->verification_status?->value === 'APPROVED')->count();
+                    @endphp
+                    <details class="group" @if ($canMutate || $registrations->total() === 1) open @endif>
+                        <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 text-sm font-semibold text-primary-700 hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
+                            <span>Daftar berkas ({{ $approvedDocuments }} dari {{ $registration->documents->count() }} disetujui)</span>
+                            <svg class="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </summary>
+                    <div class="divide-y divide-gray-100 border-t border-gray-100">
                         @forelse ($registration->documents as $document)
                             @php($status = $document->verification_status)
                             <div class="px-5 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -174,6 +180,7 @@
                             <p class="px-5 py-4 text-sm text-gray-500">Belum ada dokumen pada pendaftaran ini.</p>
                         @endforelse
                     </div>
+                    </details>
                 </section>
             @empty
                 <div class="rounded-xl border border-dashed border-gray-300 bg-white px-5 py-10 text-center text-sm text-gray-500">Tidak ada pendaftaran terkirim yang sesuai filter.</div>

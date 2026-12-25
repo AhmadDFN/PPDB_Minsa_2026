@@ -49,11 +49,11 @@
 
         <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs">
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                <table class="table-cards min-w-full divide-y divide-gray-200 text-sm">
                     <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"><tr><th class="px-5 py-3">Waktu</th><th class="px-5 py-3">Aktor</th><th class="px-5 py-3">Kategori</th><th class="px-5 py-3">Aktivitas</th><th class="px-5 py-3">Objek terkait</th><th class="px-5 py-3">Ringkasan aman</th></tr></thead>
                     <tbody class="divide-y divide-gray-100">
                     @forelse ($activities as $activity)
-                        <tr class="align-top"><td class="whitespace-nowrap px-5 py-4 text-gray-600">{{ $activity->occurred_at->format('d-m-Y H:i:s') }} WIB</td><td class="px-5 py-4 font-medium text-gray-900">{{ $activity->actor_display }}</td><td class="px-5 py-4 text-gray-600">{{ $activity->source }}</td><td class="px-5 py-4 font-semibold text-gray-900">{{ $activity->event_label }}</td><td class="px-5 py-4 text-gray-600">{{ $activity->subject_type }} #{{ $activity->subject_id }}@if ($activity->registration_number) <span class="block text-xs">{{ $activity->registration_number }}</span>@endif</td><td class="px-5 py-4 text-gray-600">{{ $activity->safe_summary }}</td></tr>
+                        <tr class="align-top"><td data-label="Waktu" class="whitespace-nowrap px-5 py-4 text-gray-600">{{ $activity->occurred_at->format('d-m-Y H:i:s') }} WIB</td><td data-label="Aktor" class="px-5 py-4 font-medium text-gray-900">{{ $activity->actor_display }}</td><td data-label="Kategori" class="px-5 py-4 text-gray-600">{{ $activity->source }}</td><td data-label="Aktivitas" class="px-5 py-4 font-semibold text-gray-900">{{ $activity->event_label }}</td><td data-label="Objek terkait" class="px-5 py-4 text-gray-600">{{ $activity->subject_type }} #{{ $activity->subject_id }}@if ($activity->registration_number) <span class="block text-xs">{{ $activity->registration_number }}</span>@endif</td><td data-label="Ringkasan aman" class="px-5 py-4 text-gray-600">{{ $activity->safe_summary }}</td></tr>
                     @empty
                         <tr><td colspan="6" class="px-5 py-12 text-center text-gray-500">Belum ada aktivitas yang cocok dengan filter yang dipilih.</td></tr>
                     @endforelse

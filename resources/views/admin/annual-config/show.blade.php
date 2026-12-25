@@ -76,7 +76,7 @@
                 @else
                     <ul class="mt-2 space-y-1 text-sm text-gray-600">
                         @foreach($revisions as $revision)
-                            <li>v{{ $revision->version }} — dibekukan {{ $revision->created_at->format('d M Y H:i') }}{{ $revision->version === $config->version ? ' • sama dengan draft saat ini' : '' }}</li>
+                            <li>v{{ $revision->version }} — dibekukan {{ $revision->created_at->translatedFormat('d M Y H:i') }}{{ $revision->version === $config->version ? ' • sama dengan draft saat ini' : '' }}</li>
                         @endforeach
                     </ul>
                     @if(! $revisions->contains('version', $config->version))

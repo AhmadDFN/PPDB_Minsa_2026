@@ -3,16 +3,16 @@
 
     <div class="space-y-4">
         <div class="rounded-xl border border-gray-200 bg-white overflow-x-auto">
-            <table class="min-w-full text-sm">
+            <table class="table-cards min-w-full text-sm">
                 <thead class="bg-gray-50 text-left text-xs uppercase text-gray-500"><tr><th class="px-5 py-3">Tahun Ajaran</th><th class="px-5 py-3">Institusi</th><th class="px-5 py-3">Versi Draf</th><th class="px-5 py-3">Riwayat</th><th class="px-5 py-3"></th></tr></thead>
                 <tbody class="divide-y divide-gray-100">
                     @forelse($configs as $config)
                         <tr>
-                            <td class="px-5 py-4 font-semibold text-gray-900">{{ $config->academic_year }}</td>
-                            <td class="px-5 py-4 text-gray-600">{{ $config->institution_name }} <span class="text-xs text-gray-400">({{ $config->institution_abbreviation }})</span></td>
-                            <td class="px-5 py-4"><span class="rounded-full px-2 py-1 text-xs bg-amber-50 text-amber-700">v{{ $config->version }} • draft</span></td>
-                            <td class="px-5 py-4 text-gray-600">{{ $revisions->where('academic_year_configuration_id', $config->id)->count() }} revisi dibekukan</td>
-                            <td class="px-5 py-4 text-right"><a class="text-primary-700 font-semibold" href="{{ route('admin.annual-config.show', $config) }}">Buka editor</a></td>
+                            <td data-label="Tahun Ajaran" class="px-5 py-4 font-semibold text-gray-900">{{ $config->academic_year }}</td>
+                            <td data-label="Institusi" class="px-5 py-4 text-gray-600">{{ $config->institution_name }} <span class="text-xs text-gray-400">({{ $config->institution_abbreviation }})</span></td>
+                            <td data-label="Versi Draf" class="px-5 py-4"><span class="rounded-full px-2 py-1 text-xs bg-amber-50 text-amber-700">v{{ $config->version }} • draft</span></td>
+                            <td data-label="Riwayat" class="px-5 py-4 text-gray-600">{{ $revisions->where('academic_year_configuration_id', $config->id)->count() }} revisi dibekukan</td>
+                            <td data-actions class="px-5 py-4 text-right"><a class="text-primary-700 font-semibold" href="{{ route('admin.annual-config.show', $config) }}">Buka editor</a></td>
                         </tr>
                     @empty
                         <tr><td colspan="5" class="px-5 py-10 text-center text-gray-500">Belum ada konfigurasi tahunan.</td></tr>

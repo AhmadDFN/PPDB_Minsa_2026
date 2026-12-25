@@ -147,6 +147,34 @@ class ApplicantBiodataTest extends TestCase
         ]);
     }
 
+    public function test_unanswered_choices_are_not_preselected(): void
+    {
+        [$user] = $this->createApplicantUser([], [
+            'religion' => null, 'hobby' => null, 'aspiration' => null,
+            'residence_status' => null, 'transportation' => null, 'travel_time' => null,
+        ]);
+
+        $response = $this->actingAs($user, 'web')->get(route('applicant.biodata.edit'))->assertOk();
+
+        $document = new \DOMDocument;
+        @$document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        foreach (['religion', 'hobby', 'aspiration', 'residence_status', 'transportation', 'travel_time'] as $field) {
+            $selected = $xpath->query('//select[@name="'.$field.'"]/option[@selected]');
+            $this->assertSame(1, $selected->length, $field);
+            $this->assertSame('', $selected->item(0)->getAttribute('value'), $field);
+        }
+    }
+
+    public function test_empty_nisn_without_the_unavailable_mark_explains_what_to_do(): void
+    {
+        [$user] = $this->createApplicantUser([], ['nisn' => null]);
+
+        $this->actingAs($user, 'web')
+            ->post(route('applicant.biodata.update'), ['nisn' => ''])
+            ->assertSessionHasErrors(['nisn' => 'NISN wajib diisi. Kalau anak belum punya NISN, centang "Anak belum punya NISN".']);
+    }
+
     public function test_biodata_validation_rejects_invalid_gender(): void
     {
         [$user] = $this->createApplicantUser();

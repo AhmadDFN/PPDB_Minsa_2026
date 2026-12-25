@@ -7,10 +7,6 @@
     </x-slot>
 
     <div class="space-y-4">
-        @if (session('success'))
-            <x-ui.alert type="success">{{ session('success') }}</x-ui.alert>
-        @endif
-
         <p class="text-sm text-gray-600">Wali berikut tidak memberikan consent WhatsApp. Hubungi melalui telepon dan catat hasilnya.</p>
 
         <div class="overflow-x-auto bg-white rounded-lg shadow-sm ring-1 ring-gray-900/5">

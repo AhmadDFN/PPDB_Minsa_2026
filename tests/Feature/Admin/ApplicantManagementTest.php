@@ -158,6 +158,9 @@ class ApplicantManagementTest extends TestCase
         $response->assertSee('Siswa Urut 20');
         $response->assertSee('page=2'); // Pagination controls present (link to page 2)
 
+        $response->assertSeeInOrder(['Menampilkan', 'sampai', 'dari', 'data']);
+        $response->assertDontSee('pagination.next');
+
         // Page 2 should contain remaining 5 items
         $page2Response = $this->actingAs($admin)->get(route('admin.applicants.index', ['page' => 2]));
         $page2Response->assertOk();

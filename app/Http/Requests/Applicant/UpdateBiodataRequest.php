@@ -115,6 +115,7 @@ class UpdateBiodataRequest extends FormRequest
             'weight_kg.required' => 'Berat badan wajib diisi.',
             'weight_kg.min' => 'Berat badan tidak wajar.',
             'weight_kg.max' => 'Berat badan tidak wajar.',
+            'nisn.required_unless' => 'NISN wajib diisi. Kalau anak belum punya NISN, centang "Anak belum punya NISN".',
             'nisn.digits' => 'NISN harus terdiri dari 10 digit angka.',
             'family_card_number.required' => 'Nomor Kartu Keluarga wajib diisi.',
             'family_card_number.regex' => 'Nomor Kartu Keluarga harus terdiri dari 16 digit angka.',

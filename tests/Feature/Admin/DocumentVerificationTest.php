@@ -15,9 +15,12 @@ use App\Models\RegistrationDocument;
 use App\Models\User;
 use App\Services\Registration\RegistrationReviewLeaseService;
 use Database\Seeders\RoleAndPermissionSeeder;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\UploadPdfFixture;
 use Tests\TestCase;
 
 class DocumentVerificationTest extends TestCase
@@ -41,6 +44,36 @@ class DocumentVerificationTest extends TestCase
         $response->assertOk()
             ->assertSee($submitted->registration->applicant->full_name)
             ->assertDontSee($draft->registration->applicant->full_name);
+    }
+
+    public function test_document_list_is_expanded_only_for_the_registration_under_review(): void
+    {
+        $admin = $this->admin();
+        $reviewed = $this->readyRegistration();
+        $waiting = $this->documentFor(Registration::factory()->submitted()->create())->registration;
+        app(RegistrationReviewLeaseService::class)->acquire($reviewed, $admin);
+        $this->actingAs($admin);
+
+        $queue = $this->verificationPage();
+        $this->assertSame(1, $queue->query('//section[@data-heartbeat-url]/details[@open]')->length);
+        $this->assertSame(1, $queue->query('//section[@data-review-card]/details[not(@open)]')->length);
+
+        $single = $this->verificationPage(['registration_id' => $waiting->id]);
+        $this->assertSame(1, $single->query('//section[@data-review-card]/details[@open]')->length);
+    }
+
+    /**
+     * @param  array<string, int>  $query
+     */
+    private function verificationPage(array $query = []): DOMXPath
+    {
+        $document = new DOMDocument;
+        @$document->loadHTML(
+            $this->get(route('admin.document-verification.index', $query))->assertOk()->getContent(),
+            LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING,
+        );
+
+        return new DOMXPath($document);
     }
 
     public function test_admin_without_permission_is_forbidden_and_preview_is_private(): void
@@ -75,7 +108,7 @@ class DocumentVerificationTest extends TestCase
         $user = $registration->applicant->user;
         $this->actingAs($user)->post(route('applicant.documents.upload', $document->document_requirement_id), [
             'registration_id' => $registration->id, 'expected_data_revision' => $registration->fresh()->data_revision,
-            'file' => UploadedFile::fake()->createWithContent('correction.pdf', \Tests\Support\UploadPdfFixture::bytes()),
+            'file' => UploadedFile::fake()->createWithContent('correction.pdf', UploadPdfFixture::bytes()),
         ])->assertSessionHas('success');
         $registration->refresh();
         $this->post(route('applicant.registration.submit'), ['registration_id' => $registration->id, 'expected_data_revision' => $registration->data_revision, 'consent' => '1', 'consent_name' => 'Synthetic guardian'])->assertSessionHas('success');

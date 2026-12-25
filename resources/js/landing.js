@@ -10,6 +10,9 @@ import Lenis from 'lenis';
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Tahun (data-count-plain) ditulis tanpa pemisah ribuan.
+const formatCount = (el, value) => ('countPlain' in el.dataset ? String(value) : value.toLocaleString('id-ID'));
+
 document.addEventListener('DOMContentLoaded', () => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -179,7 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     once: true,
                 },
                 onUpdate: () => {
-                    el.textContent = Math.floor(obj.val).toLocaleString('id-ID');
+                    el.textContent = formatCount(el, Math.floor(obj.val));
                 },
             });
         });
@@ -221,7 +224,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         document.querySelectorAll('[data-count]').forEach((el) => {
             const t = parseInt(el.dataset.count);
-            if (!isNaN(t)) el.textContent = t.toLocaleString('id-ID');
+            if (!isNaN(t)) el.textContent = formatCount(el, t);
         });
     }
 

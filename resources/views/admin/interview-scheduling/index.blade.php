@@ -55,12 +55,6 @@
             </div>
         @endunless
 
-        @if (session('success'))
-            <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800" role="status">{{ session('success') }}</div>
-        @endif
-        @if (session('error'))
-            <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">{{ session('error') }}</div>
-        @endif
         @if ($errors->any())
             <div class="space-y-1 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
                 <div class="font-bold">Mohon periksa kesalahan input berikut:</div>
@@ -104,13 +98,13 @@
         <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs">
             <div class="flex items-center justify-between border-b border-gray-100 bg-gray-50/50 px-5 py-4">
                 <h2 class="text-sm font-bold text-gray-900">Penempatan Slot Pendaftar</h2>
-                <span class="text-xs font-medium text-gray-500">FIFO dan kuota ditentukan backend</span>
+                <span class="text-xs font-medium text-gray-500">Urutan dan kuota diatur otomatis oleh sistem</span>
             </div>
             @if (count($rows) === 0)
                 <p class="p-5 text-sm text-gray-500">Belum ada pendaftar terverifikasi pada periode ini.</p>
             @else
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <table class="table-cards min-w-full divide-y divide-gray-200 text-sm">
                         <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                             <tr>
                                 <th class="px-4 py-3">No. Pendaftaran</th>
@@ -127,12 +121,12 @@
                                     $registrationId = $read($row, 'id');
                                 @endphp
                                 <tr class="hover:bg-gray-50/60">
-                                    <td class="px-4 py-3 font-mono text-xs font-semibold text-gray-900">{{ $read($row, 'registration_number') ?? '-' }} (ID {{ $registrationId }})</td>
-                                    <td class="px-4 py-3 text-gray-700">{{ $text($read($row, 'program_name') ?? $read($row, 'program')) }}</td>
-                                    <td class="px-4 py-3 text-gray-700">{{ $text($read($row, 'current_slot')) }}</td>
-                                    <td class="px-4 py-3 text-gray-700">{{ $text($read($row, 'status')) }}</td>
-                                    <td class="px-4 py-3 text-center font-mono text-xs text-gray-700">{{ $read($row, 'schedule_revision', 0) }}</td>
-                                    <td class="px-4 py-3">
+                                    <td data-label="No. Pendaftaran" class="px-4 py-3 font-mono text-xs font-semibold text-gray-900">{{ $read($row, 'registration_number') ?? '-' }} (ID {{ $registrationId }})</td>
+                                    <td data-label="Program" class="px-4 py-3 text-gray-700">{{ $text($read($row, 'program_name') ?? $read($row, 'program')) }}</td>
+                                    <td data-label="Slot Saat Ini" class="px-4 py-3 text-gray-700">{{ $text($read($row, 'current_slot')) }}</td>
+                                    <td data-label="Status" class="px-4 py-3 text-gray-700">{{ $text($read($row, 'status')) }}</td>
+                                    <td data-label="Rev" class="px-4 py-3 text-center font-mono text-xs text-gray-700">{{ $read($row, 'schedule_revision', 0) }}</td>
+                                    <td data-actions class="px-4 py-3">
                                         <form method="POST" action="{{ $canAssign ? route('admin.interview-scheduling.assign', $registrationId) : '#' }}" class="flex flex-wrap items-end gap-2">
                                             @csrf
                                             <div>
@@ -220,7 +214,7 @@
                 <p class="p-5 text-sm text-gray-500">Belum ada gelombang wawancara.</p>
             @else
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <table class="table-cards min-w-full divide-y divide-gray-200 text-sm">
                         <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                             <tr>
                                 <th class="px-4 py-3">Gelombang</th>
@@ -239,21 +233,21 @@
                                     $batchId = $read($batch, 'id');
                                 @endphp
                                 <tr class="hover:bg-gray-50/60">
-                                    <td class="px-4 py-3 font-semibold text-gray-900">{{ $read($batch, 'title') }}</td>
-                                    <td class="px-4 py-3 text-gray-700">{{ ($read($batch, 'kind') ?? $read($batch, 'schedule_kind') ?? 'common') === 'psychology' ? 'Psikologi' : 'Umum' }}</td>
-                                    <td class="px-4 py-3 text-xs text-gray-700">
+                                    <td data-label="Gelombang" class="px-4 py-3 font-semibold text-gray-900">{{ $read($batch, 'title') }}</td>
+                                    <td data-label="Jenis" class="px-4 py-3 text-gray-700">{{ ($read($batch, 'kind') ?? $read($batch, 'schedule_kind') ?? 'common') === 'psychology' ? 'Psikologi' : 'Umum' }}</td>
+                                    <td data-label="Jadwal" class="px-4 py-3 text-xs text-gray-700">
                                         {{ $text($read($batch, 'date')) }}
                                         {{ $read($batch, 'start_time') ? substr((string) $read($batch, 'start_time'), 0, 5) : '' }}&ndash;{{ $read($batch, 'end_time') ? substr((string) $read($batch, 'end_time'), 0, 5) : '' }}
                                     </td>
-                                    <td class="px-4 py-3 text-center tabular-nums text-gray-700">{{ $read($batch, 'quota', '-') }}</td>
-                                    <td class="px-4 py-3 text-center tabular-nums text-gray-700">{{ $read($batch, 'assigned', '-') }}</td>
-                                    <td class="px-4 py-3 text-center tabular-nums text-gray-700">{{ $read($batch, 'reserved', 0) }}</td>
-                                    <td class="px-4 py-3 text-center tabular-nums text-gray-700">{{ $read($batch, 'available', '-') }}</td>
-                                    <td class="px-4 py-3">
+                                    <td data-label="Kuota" class="px-4 py-3 text-center tabular-nums text-gray-700">{{ $read($batch, 'quota', '-') }}</td>
+                                    <td data-label="Terisi" class="px-4 py-3 text-center tabular-nums text-gray-700">{{ $read($batch, 'assigned', '-') }}</td>
+                                    <td data-label="Cadangan" class="px-4 py-3 text-center tabular-nums text-gray-700">{{ $read($batch, 'reserved', 0) }}</td>
+                                    <td data-label="Sisa" class="px-4 py-3 text-center tabular-nums text-gray-700">{{ $read($batch, 'available', '-') }}</td>
+                                    <td data-actions class="px-4 py-3">
                                         <div class="flex flex-wrap items-center gap-2">
                                             <form method="POST" action="{{ $canFill ? route('admin.interview-scheduling.fill', $batchId) : '#' }}">
                                                 @csrf
-                                                <input name="reason" required maxlength="1000" placeholder="Alasan pengisian" class="form-input text-xs">
+                                                <input name="reason" aria-label="Alasan pengisian" required maxlength="1000" placeholder="Alasan pengisian" class="form-input text-xs">
                                                 <button type="submit" class="btn btn-outline text-xs" @disabled(! $canFill)>Isi otomatis</button>
                                             </form>
                                             <form method="POST" action="{{ $canPublishBatch ? route('admin.interview-scheduling.publish-batch', $batchId) : '#' }}" class="flex items-center gap-1">
@@ -320,7 +314,7 @@
                 <p class="p-5 text-sm text-gray-500">Tidak ada permintaan jadwal ulang.</p>
             @else
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 text-sm">
+                    <table class="table-cards min-w-full divide-y divide-gray-200 text-sm">
                         <thead class="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                             <tr>
                                 <th class="px-4 py-3">No. Pendaftaran</th>
@@ -338,13 +332,13 @@
                                     $requestId = $read($permintaan, 'id');
                                 @endphp
                                 <tr class="hover:bg-gray-50/60">
-                                    <td class="px-4 py-3 font-mono text-xs font-semibold text-gray-900">{{ $read($permintaan, 'registration_number') ?? '-' }}</td>
-                                    <td class="px-4 py-3 text-gray-700">{{ $read($permintaan, 'kind') === 'psychology' ? 'Psikologi' : 'Umum' }}</td>
-                                    <td class="px-4 py-3 text-gray-700">{{ $text($read($permintaan, 'status')) }}</td>
-                                    <td class="px-4 py-3 text-gray-700">{{ $text($read($permintaan, 'old_title')) }}</td>
-                                    <td class="px-4 py-3 text-gray-700">{{ $text($read($permintaan, 'target_title') ?? $read($permintaan, 'target')) }}</td>
-                                    <td class="max-w-xs truncate px-4 py-3 text-gray-600">{{ $read($permintaan, 'reason') ?? '-' }}</td>
-                                    <td class="px-4 py-3">
+                                    <td data-label="No. Pendaftaran" class="px-4 py-3 font-mono text-xs font-semibold text-gray-900">{{ $read($permintaan, 'registration_number') ?? '-' }}</td>
+                                    <td data-label="Jenis" class="px-4 py-3 text-gray-700">{{ $read($permintaan, 'kind') === 'psychology' ? 'Psikologi' : 'Umum' }}</td>
+                                    <td data-label="Status" class="px-4 py-3 text-gray-700">{{ $text($read($permintaan, 'status')) }}</td>
+                                    <td data-label="Slot Lama" class="px-4 py-3 text-gray-700">{{ $text($read($permintaan, 'old_title')) }}</td>
+                                    <td data-label="Slot Diminta" class="px-4 py-3 text-gray-700">{{ $text($read($permintaan, 'target_title') ?? $read($permintaan, 'target')) }}</td>
+                                    <td data-label="Alasan" class="max-w-xs truncate px-4 py-3 text-gray-600">{{ $read($permintaan, 'reason') ?? '-' }}</td>
+                                    <td data-actions class="px-4 py-3">
                                         <form method="POST" action="{{ $canDecide ? route('admin.interview-scheduling.decide', $requestId) : '#' }}" class="flex flex-wrap items-end gap-2">
                                             @csrf
                                             <div>

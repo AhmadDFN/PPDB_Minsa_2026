@@ -132,23 +132,23 @@
         <div class="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
             @if ($registrations->isNotEmpty())
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
+                    <table class="table-cards w-full text-left text-sm">
                         <thead class="bg-gray-50 text-[11px] font-bold text-gray-500 uppercase tracking-wider border-b border-gray-100">
                             <tr>
-                                <th scope="col" class="py-3 px-4 sm:px-6">No. Pendaftaran</th>
-                                <th scope="col" class="py-3 px-4">Calon Siswa</th>
-                                <th scope="col" class="py-3 px-4">Usia Siswa</th>
-                                <th scope="col" class="py-3 px-4">Program & Periode</th>
-                                <th scope="col" class="py-3 px-4">Status</th>
-                                <th scope="col" class="py-3 px-4">Waktu Registrasi</th>
-                                <th scope="col" class="py-3 px-4 sm:px-6 text-right">Aksi</th>
+                                <th scope="col" class="py-3 px-3">No. Pendaftaran</th>
+                                <th scope="col" class="py-3 px-3">Calon Siswa</th>
+                                <th scope="col" class="py-3 px-3">Usia Siswa</th>
+                                <th scope="col" class="py-3 px-3">Program & Periode</th>
+                                <th scope="col" class="py-3 px-3">Status</th>
+                                <th scope="col" class="py-3 px-3">Waktu Registrasi (WIB)</th>
+                                <th scope="col" class="py-3 px-3 text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
                             @foreach ($registrations as $reg)
                                 <tr class="hover:bg-gray-50/70 transition-colors">
                                     {{-- No. Pendaftaran --}}
-                                    <td class="py-3.5 px-4 sm:px-6 font-mono text-xs font-bold text-gray-900 whitespace-nowrap">
+                                    <td data-label="No. Pendaftaran" class="py-3.5 px-3 font-mono text-xs font-bold text-gray-900 whitespace-nowrap">
                                         @if ($reg->registration_number)
                                             <span class="inline-flex items-center px-2 py-0.5 rounded bg-gray-100 text-gray-800 border border-gray-200">
                                                 {{ $reg->registration_number }}
@@ -159,7 +159,7 @@
                                     </td>
 
                                     {{-- Nama & NIK Bermasker --}}
-                                    <td class="py-3.5 px-4">
+                                    <td data-label="Calon Siswa" class="py-3.5 px-3">
                                         <div class="font-semibold text-gray-900">
                                             {{ $reg->applicant?->full_name ?? 'Tanpa Nama' }}
                                         </div>
@@ -169,7 +169,7 @@
                                     </td>
 
                                     {{-- Usia Siswa (runtime: saat ini + pada tanggal acuan periode) --}}
-                                    <td class="py-3.5 px-4 whitespace-nowrap align-top">
+                                    <td data-label="Usia Siswa" class="py-3.5 px-3 whitespace-nowrap align-top">
                                         @if ($reg->age_now)
                                             <div class="text-[11px] text-gray-500">
                                                 Saat ini: <span class="text-gray-700">{{ $reg->age_now['formatted'] }}</span>
@@ -188,7 +188,7 @@
                                     </td>
 
                                     {{-- Program & Periode --}}
-                                    <td class="py-3.5 px-4">
+                                    <td data-label="Program & Periode" class="py-3.5 px-3">
                                         @php
                                             $progCode = strtoupper($reg->admissionPeriodProgram?->program?->code ?? '');
                                             $progName = $reg->admissionPeriodProgram?->program?->name ?? 'Belum Pilih Program';
@@ -206,13 +206,13 @@
                                                 {{ $progName }}
                                             </span>
                                         @endif
-                                        <div class="text-[11px] text-gray-400 mt-0.5">
+                                        <div class="mt-0.5 max-w-48 md:min-w-36 text-[11px] text-gray-500">
                                             TP {{ $reg->admissionPeriod?->academic_year ?? '-' }} &bull; {{ $reg->admissionPeriod?->name ?? '-' }}
                                         </div>
                                     </td>
 
                                     {{-- Status Pendaftaran --}}
-                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                    <td data-label="Status" class="py-3.5 px-3 whitespace-nowrap">
                                         @if ($reg->isSubmitted())
                                             <x-ui.badge variant="success" dot>Terkirim (Resmi)</x-ui.badge>
                                         @else
@@ -221,16 +221,16 @@
                                     </td>
 
                                     {{-- Tanggal Registrasi / Submit --}}
-                                    <td class="py-3.5 px-4 text-xs text-gray-500 whitespace-nowrap">
+                                    <td data-label="Waktu Registrasi (WIB)" class="py-3.5 px-3 text-xs text-gray-500 whitespace-nowrap">
                                         @if ($reg->submitted_at)
-                                            <div>Kirim: <strong class="text-gray-700">{{ $reg->submitted_at->setTimezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }} WIB</strong></div>
+                                            <div>Kirim: <strong class="block text-gray-700">{{ $reg->submitted_at->setTimezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') }}</strong></div>
                                         @else
-                                            <div>Dibuat: {{ $reg->created_at ? $reg->created_at->setTimezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') . ' WIB' : '-' }}</div>
+                                            <div>Dibuat: {{ $reg->created_at ? $reg->created_at->setTimezone('Asia/Jakarta')->translatedFormat('d M Y, H:i') : '-' }}</div>
                                         @endif
                                     </td>
 
                                     {{-- Tombol Aksi Detail --}}
-                                    <td class="py-3.5 px-4 sm:px-6 text-right whitespace-nowrap">
+                                    <td data-actions class="py-3.5 px-3 text-right whitespace-nowrap">
                                         <a
                                             href="{{ route('admin.applicants.show', $reg) }}"
                                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 border border-primary-200 transition-colors"

@@ -27,22 +27,6 @@
 
     <div class="space-y-6">
         {{-- Flash Messages --}}
-        @if (session('success'))
-            <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-800 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                    <span>{{ session('success') }}</span>
-                </div>
-            </div>
-        @endif
-        @if (session('error'))
-            <div class="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-800 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <span>{{ session('error') }}</span>
-                </div>
-            </div>
-        @endif
         @if ($errors->any())
             <div class="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-800 space-y-1">
                 <div class="font-bold flex items-center gap-2">
@@ -84,7 +68,7 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="min-w-full text-sm divide-y divide-gray-200">
+                <table class="table-cards min-w-full text-sm divide-y divide-gray-200">
                     <thead class="bg-gray-50 text-left text-xs uppercase text-gray-500 font-semibold tracking-wider">
                         <tr>
                             <th class="px-5 py-3">Gelombang</th>
@@ -101,12 +85,12 @@
                     <tbody class="divide-y divide-gray-100 bg-white">
                         @forelse ($batches as $batch)
                             <tr class="hover:bg-gray-50/70 transition-colors">
-                                <td class="px-5 py-4 whitespace-nowrap">
+                                <td data-label="Gelombang" class="px-5 py-4 whitespace-nowrap">
                                     <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-gray-100 text-gray-800 font-bold text-xs">
                                         #{{ $batch->batch_number }}
                                     </span>
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap font-medium text-gray-900">
+                                <td data-label="Judul Jadwal" class="px-5 py-4 whitespace-nowrap font-medium text-gray-900">
                                     {{ $batch->title }}
                                     <div class="mt-1">
                                         @if (($batch->schedule_kind ?? 'common') === 'psychology')
@@ -119,36 +103,36 @@
                                         <div class="text-xs text-gray-500 font-normal truncate max-w-xs">{{ $batch->description }}</div>
                                     @endif
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-gray-700">
+                                <td data-label="Hari & Tanggal" class="px-5 py-4 whitespace-nowrap text-gray-700">
                                     {{ $batch->interview_date ? $batch->interview_date->locale('id')->translatedFormat('l, d F Y') : '-' }}
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-xs text-gray-600 font-mono">
+                                <td data-label="Waktu" class="px-5 py-4 whitespace-nowrap text-xs text-gray-600 font-mono">
                                     {{ substr((string) $batch->start_time, 0, 5) }} - {{ substr((string) $batch->end_time, 0, 5) }} WIB
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-center text-sm font-semibold text-gray-900 tabular-nums">
+                                <td data-label="Kuota" class="px-5 py-4 whitespace-nowrap text-center text-sm font-semibold text-gray-900 tabular-nums">
                                     {{ $batch->quota }}
                                     @if (($batch->reserved_slots ?? 0) > 0)
                                         <div class="text-[10px] font-medium text-amber-700">+{{ $batch->reserved_slots }} cadangan</div>
                                     @endif
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-center">
+                                <td data-label="Rentang Urut" class="px-5 py-4 whitespace-nowrap text-center">
                                     <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-gray-50 text-gray-700 border border-gray-200 tabular-nums">
                                         {{ $batch->sequence_start }} – {{ $batch->sequence_end }}
                                     </span>
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-center">
+                                <td data-label="Terplot" class="px-5 py-4 whitespace-nowrap text-center">
                                     <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums {{ ($batch->registrations_count + $batch->psychology_registrations_count) >= $batch->quota ? 'bg-red-100 text-red-800' : (($batch->registrations_count + $batch->psychology_registrations_count) > 0 ? 'bg-primary-50 text-primary-800' : 'bg-gray-100 text-gray-600') }}">
                                         {{ $batch->registrations_count + $batch->psychology_registrations_count }} / {{ $batch->quota }}
                                     </span>
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-center">
+                                <td data-label="Status" class="px-5 py-4 whitespace-nowrap text-center">
                                     @if ($batch->is_active)
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Aktif</span>
                                     @else
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">Nonaktif</span>
                                     @endif
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-right text-xs font-medium space-x-2">
+                                <td data-actions class="px-5 py-4 whitespace-nowrap text-right text-xs font-medium space-x-2">
                                     <button
                                         type="button"
                                         onclick="openEditModal({{ json_encode($batch) }})"

@@ -510,6 +510,24 @@ class ApplicantParentsTest extends TestCase
         $this->assertSame('Tidak di ketahui', $xpath->query('//select[@name="guardian_status_label"]/option[@selected]')->item(0)->getAttribute('value'));
     }
 
+    public function test_unrecorded_parents_have_no_preselected_answers(): void
+    {
+        [$user] = $this->createApplicantUser();
+
+        $response = $this->actingAs($user)->get(route('applicant.parents.edit'))->assertOk();
+
+        $document = new \DOMDocument;
+        @$document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new \DOMXPath($document);
+        foreach (['father', 'mother', 'guardian'] as $prefix) {
+            foreach (['status_label', 'education', 'occupation', 'monthly_income', 'residence_status'] as $field) {
+                $selected = $xpath->query('//select[@name="'.$prefix.'_'.$field.'"]/option[@selected]');
+                $this->assertSame(1, $selected->length, $prefix.'_'.$field);
+                $this->assertSame('', $selected->item(0)->getAttribute('value'), $prefix.'_'.$field);
+            }
+        }
+    }
+
     public function test_parent_region_codes_must_match_the_selected_parent_region(): void
     {
         [$user] = $this->createApplicantUser();
