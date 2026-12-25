@@ -11,13 +11,13 @@
     };
     $partIcons = [
         'biodata' => 'person', 'address' => 'pin', 'father' => 'person', 'mother' => 'mother',
+        'guardian' => 'person', 'contacts' => 'phone',
         'education' => 'school', 'program' => 'program', 'documents' => 'camera',
     ];
-    $canOpen = fn (array $part): bool => match ($part['key']) {
-        'program' => $canEdit && $canEditProgram,
-        'documents' => $registration !== null,
-        default => $canEdit,
-    };
+    // Halaman berkas tetap bisa dilihat meskipun isinya sudah terkunci.
+    $canOpen = fn (array $part): bool => $part['editable'] || ($part['key'] === 'documents' && $registration !== null);
+    $canEditAny = collect($home['parts'])->contains('editable', true);
+    $hasDraft = $home['state'] === 'unsaved_draft';
     $todo = array_filter($home['parts'], fn (array $part): bool => ! $part['done']);
     $saved = array_filter($home['parts'], fn (array $part): bool => $part['done']);
     $serviceDesk = 'loket PTSP madrasah, Senin sampai Jumat, 07.00 sampai 15.00 WIB';
@@ -130,13 +130,16 @@
                             @endforeach
                         </ol>
                     @elseif ($todo === [])
-                        <h2>Semua sudah terisi</h2>
-                        <p class="cap">Tinggal diperiksa, lalu dikirim ke panitia.</p>
+                        <h2>{{ $hasDraft ? 'Hampir selesai' : 'Semua sudah terisi' }}</h2>
+                        <p class="cap">{{ $hasDraft ? 'Selesaikan isian yang tertunda, lalu pendaftaran bisa dikirim.' : 'Tinggal diperiksa, lalu dikirim ke panitia.' }}</p>
                         <ul class="todo">
                             <li class="nx">
-                                <a href="{{ route('applicant.registration.review') }}">
-                                    <span class="ico"><x-applicant.icon name="send" /></span>
-                                    <span><b>Periksa dan kirim</b><span class="d">Panitia menerima setelah Anda mengirimnya.</span></span>
+                                <a href="{{ $home['action']['url'] ?? route('applicant.registration.review') }}">
+                                    <span class="ico"><x-applicant.icon :name="$hasDraft ? 'form' : 'send'" /></span>
+                                    <span>
+                                        <b>{{ $hasDraft ? 'Isian yang tertunda' : 'Periksa dan kirim' }}</b>
+                                        <span class="d">{{ $hasDraft ? 'Pulihkan lalu simpan, atau buang.' : 'Panitia menerima setelah Anda mengirimnya.' }}</span>
+                                    </span>
                                     <span class="act">Buka<x-applicant.icon name="arrow" :stroke="3" /></span>
                                 </a>
                             </li>
@@ -153,7 +156,7 @@
                         <ul class="todo">
                             @foreach ($todo as $part)
                                 @php
-                                    $isOpen = $canOpen($part) && $canEdit;
+                                    $isOpen = $canEdit && $part['editable'];
                                     $verb = $part['key'] === 'documents' ? 'Foto' : ($part['key'] === 'program' ? 'Pilih' : 'Isi');
                                 @endphp
                                 <li @class(['nx' => $part['current']])>
@@ -183,14 +186,14 @@
                         <h2>{{ $isSubmitted ? 'Isian Anda' : 'Sudah tersimpan' }}</h2>
                         <p class="cap">
                             @if ($isSubmitted)
-                                {{ $canEdit ? 'Masih bisa diubah.' : 'Sudah terkunci. Hubungi loket PTSP bila ada yang salah.' }}
+                                {{ $canEditAny ? 'Bagian bertanda Ubah sedang dibuka untuk diperbaiki.' : 'Sudah terkunci. Hubungi loket PTSP bila ada yang salah.' }}
                             @else
                                 {{ $canEdit ? 'Masih bisa diubah sebelum dikirim.' : 'Tidak hilang meskipun pendaftaran ditutup.' }}
                             @endif
                         </p>
                         <ul class="ok">
                             @foreach ($saved as $part)
-                                @php $link = $part['key'] === 'documents' ? 'Lihat' : 'Ubah'; @endphp
+                                @php $link = $part['editable'] ? 'Ubah' : 'Lihat'; @endphp
                                 <li>
                                     <span class="tick"><x-applicant.icon name="check" :stroke="3.6" /></span>
                                     <span><b>{{ $part['name'] }}</b><span class="d">{{ $part['detail'] }}</span></span>
@@ -207,6 +210,62 @@
                 @endif
             </section>
 
+            {{-- Jadwal yang sudah diterbitkan, dan permintaan jadwal lain --}}
+            @if ($scheduleSlots !== [] || $pendingReschedules !== [])
+                <section class="ap-dates" aria-labelledby="jadwal-datang">
+                    <h2 id="jadwal-datang">Jadwal datang</h2>
+                    <ul>
+                        @foreach ($scheduleSlots as $slot)
+                            @php $options = $rescheduleOptions[$slot['kind']] ?? []; @endphp
+                            <li>
+                                <span class="ico"><x-applicant.icon name="calendar" /></span>
+                                <div>
+                                    <b>{{ $slot['label'] }}</b>
+                                    <p>{{ $slot['when'] }}</p>
+                                    <p class="d">{{ $slot['title'] }}</p>
+
+                                    @if ($options !== [] && ! collect($pendingReschedules)->contains('kind', $slot['kind']))
+                                        <details>
+                                            <summary>Minta jadwal lain</summary>
+                                            <form method="POST" action="{{ route('applicant.schedule.request', $registration) }}">
+                                                @csrf
+                                                <input type="hidden" name="kind" value="{{ $slot['kind'] }}">
+                                                <input type="hidden" name="expected_schedule_revision" value="{{ $scheduleRevision }}">
+                                                <label>Jadwal yang diinginkan
+                                                    <select name="target_batch_id" required>
+                                                        @foreach ($options as $option)
+                                                            <option value="{{ $option['id'] }}">{{ \App\Services\Applicant\ApplicantHomeService::when($option) }} ({{ $option['title'] }})</option>
+                                                        @endforeach
+                                                    </select>
+                                                </label>
+                                                <label>Alasan
+                                                    <textarea name="reason" rows="3" required maxlength="1000"></textarea>
+                                                </label>
+                                                <p class="d">Jadwal lama tetap berlaku sampai panitia memutuskan.</p>
+                                                <button type="submit" class="ln">Kirim permintaan</button>
+                                            </form>
+                                        </details>
+                                    @endif
+                                </div>
+                            </li>
+                        @endforeach
+                        @foreach ($pendingReschedules as $pending)
+                            <li>
+                                <span class="ico"><x-applicant.icon name="send" /></span>
+                                <div>
+                                    <b>Permintaan jadwal {{ $pending['kind'] === 'common' ? 'BTA dan Calistung' : 'Psikologi' }}</b>
+                                    <p>Menunggu keputusan panitia. Jadwal lama tetap berlaku.</p>
+                                    <form method="POST" action="{{ route('applicant.schedule.cancel', $pending['id']) }}">
+                                        @csrf
+                                        <button type="submit" class="ln">Batalkan permintaan</button>
+                                    </form>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
             {{-- 4. Bukti pendaftaran dan penutup --}}
             <section class="ap-finish" aria-labelledby="bukti-pendaftaran">
                 <div class="proof">
@@ -222,6 +281,9 @@
 
                         @if ($isSubmitted)
                             <p>Cetak, lalu serahkan ke {{ $serviceDesk }}. Bukti ini menandakan pendaftaran sudah terkirim, bukan hasil seleksi.</p>
+                            @if ($registration->registration_number && ! $scheduleReady)
+                                <p>Bukti bernomor bisa dibuat setelah semua jadwal wajib diterbitkan.</p>
+                            @endif
                             @if ($registration->registration_number)
                                 <p class="number">Nomor pendaftaran <b>{{ $registration->registration_number }}</b></p>
                             @else
@@ -272,7 +334,7 @@
                                 <p>Panitia menunggu ini dari Anda.</p>
                             @elseif ($todo === [])
                                 <strong>Pendaftaran belum dikirim</strong>
-                                <p>Semuanya sudah lengkap. Tinggal diperiksa, lalu dikirim.</p>
+                                <p>{{ $hasDraft ? 'Masih ada isian yang tertunda.' : 'Semuanya sudah lengkap. Tinggal diperiksa, lalu dikirim.' }}</p>
                             @else
                                 <strong>Pendaftaran belum bisa dikirim</strong>
                                 <p>Selesaikan {{ count($todo) }} bagian lagi. @if ($registration)<a href="{{ route('applicant.registration.review') }}">Lihat ringkasan isian</a>@endif</p>

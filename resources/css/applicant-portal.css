@@ -864,6 +864,143 @@
     }
 }
 
+/* Jadwal datang dan permintaan jadwal lain */
+.ap-dates {
+    color: #f0f4f8;
+}
+
+.ap-dates h2 {
+    margin: 0 0 14px;
+    font-size: 24px;
+    line-height: 1.25;
+    font-weight: 800;
+    letter-spacing: -0.012em;
+    color: #fff;
+}
+
+.ap-dates ul {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ap-dates li {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 0 16px;
+    padding: 20px;
+    border-radius: 20px;
+    border: 1px solid rgba(131, 197, 216, 0.24);
+    background: #17223a;
+}
+
+.ap-dates .ico {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: #123a4e;
+    color: #83d3ea;
+}
+
+.ap-dates .ico svg {
+    width: 26px;
+    height: 26px;
+}
+
+.ap-dates b {
+    display: block;
+    font-size: 17px;
+    line-height: 1.35;
+    color: #b5cad5;
+    font-weight: 600;
+}
+
+.ap-dates p {
+    margin: 2px 0 0;
+    font-size: 19px;
+    line-height: 1.4;
+    font-weight: 700;
+    color: #fff;
+}
+
+.ap-dates p.d {
+    font-size: 16px;
+    font-weight: 500;
+    color: #b5cad5;
+}
+
+.ap-dates summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #83d3ea;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.ap-dates summary::-webkit-details-marker {
+    display: none;
+}
+
+.ap-dates form {
+    display: grid;
+    gap: 14px;
+    max-width: 560px;
+    margin-top: 10px;
+}
+
+.ap-dates label {
+    display: grid;
+    gap: 6px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #dbe7ee;
+}
+
+.ap-dates select,
+.ap-dates textarea {
+    min-height: 52px;
+    font-size: 17px;
+    line-height: 1.4;
+}
+
+.ap-dates .ln {
+    justify-self: start;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    box-shadow: inset 0 0 0 2px #3c7f98;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    color: #83d3ea;
+    cursor: pointer;
+}
+
+.ap-dates .ln:hover {
+    background: #163349;
+}
+
+@media(max-width:560px) {
+    .ap-dates li {
+        padding: 16px;
+    }
+
+    .ap-dates .ln {
+        justify-self: stretch;
+    }
+}
+
 /* Bukti pendaftaran dan penutup */
 .ap-finish {
     color: #f0f4f8;

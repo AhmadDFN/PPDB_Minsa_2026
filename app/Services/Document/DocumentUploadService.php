@@ -14,7 +14,17 @@ use RuntimeException;
 
 class DocumentUploadService
 {
-    private const ABSOLUTE_MAX_SIZE_KB = 5120;
+    public const ABSOLUTE_MAX_SIZE_KB = 15360;
+
+    public static function effectiveGlobalLimitKb(): int
+    {
+        $configured = (int) config('ppdb.documents.global_max_size_kb', self::ABSOLUTE_MAX_SIZE_KB);
+        if ($configured < 1) {
+            throw new RuntimeException('Konfigurasi batas ukuran dokumen global tidak valid.');
+        }
+
+        return min($configured, self::ABSOLUTE_MAX_SIZE_KB);
+    }
 
     /**
      * Store a validated document under a generated private path.
@@ -79,12 +89,7 @@ class DocumentUploadService
 
     private function effectiveLimit(DocumentRequirement $requirement): int
     {
-        $configuredGlobal = (int) config('ppdb.documents.global_max_size_kb', self::ABSOLUTE_MAX_SIZE_KB);
-        if ($configuredGlobal < 1) {
-            throw new RuntimeException('Konfigurasi batas ukuran dokumen global tidak valid.');
-        }
-
-        $globalLimit = min($configuredGlobal, self::ABSOLUTE_MAX_SIZE_KB);
+        $globalLimit = self::effectiveGlobalLimitKb();
         $requirementLimit = (int) $requirement->max_size_kb;
 
         if ($requirementLimit < 1 || $requirementLimit > self::ABSOLUTE_MAX_SIZE_KB) {

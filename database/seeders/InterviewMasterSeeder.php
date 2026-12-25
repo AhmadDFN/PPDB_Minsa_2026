@@ -30,7 +30,7 @@ class InterviewMasterSeeder extends Seeder
             [
                 'stage_order' => 1,
                 'code' => 'STAGE_1',
-                'title' => "Baca Tulis Al-Qur'an / Iqro'",
+                'title' => 'BTA',
                 'description' => "Penilaian kemampuan membaca, makhraj, dan kelancaran membaca Al-Qur'an atau Iqro'.",
                 'program_scope' => 'ALL',
                 'required_role' => 'interviewer_stage_1',
@@ -43,7 +43,7 @@ class InterviewMasterSeeder extends Seeder
             [
                 'stage_order' => 2,
                 'code' => 'STAGE_2',
-                'title' => 'Calistung Sederhana',
+                'title' => 'Calistung',
                 'description' => 'Penilaian kemampuan dasar membaca, menulis kata sederhana, berhitung dasar, serta konsentrasi anak.',
                 'program_scope' => 'ALL',
                 'required_role' => 'interviewer_stage_2',
@@ -58,7 +58,7 @@ class InterviewMasterSeeder extends Seeder
             [
                 'stage_order' => 3,
                 'code' => 'STAGE_3',
-                'title' => 'Wawancara Khusus Program Unggulan',
+                'title' => 'Psikologi',
                 'description' => 'Penilaian dan pemetaan potensi khusus calon peserta didik Program Unggulan (Tahfidz, Sains, Bahasa).',
                 'program_scope' => 'UNGGULAN',
                 'required_role' => 'interviewer_stage_3',

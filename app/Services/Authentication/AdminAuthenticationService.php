@@ -58,7 +58,7 @@ class AdminAuthenticationService
         }
 
         // Verify Spatie roles
-        if (! $user->hasAnyRole(['superadmin', 'admin_ppdb', 'interviewer_stage_1', 'interviewer_stage_2', 'interviewer_stage_3'])) {
+        if (! $user->hasAnyRole(['superadmin', 'admin_ppdb', 'interviewer', 'interviewer_stage_1', 'interviewer_stage_2', 'interviewer_stage_3'])) {
             return [
                 'success' => false,
                 'user' => null,

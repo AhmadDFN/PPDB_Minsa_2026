@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Document;
 
 use App\Actions\Registration\ApproveAndAssignQueueNumberAction;
+use App\Actions\Registration\SubmitRegistrationAction;
 use App\Enums\DocumentVerificationStatus;
 use App\Models\AdmissionPeriod;
 use App\Models\AdmissionPeriodProgram;
 use App\Models\Applicant;
+use App\Models\ApplicantAddress;
+use App\Models\ApplicantEducation;
+use App\Models\ApplicantGuardian;
 use App\Models\DocumentRequirement;
 use App\Models\Program;
 use App\Models\Registration;
@@ -16,6 +20,7 @@ use App\Models\RegistrationDocument;
 use App\Models\User;
 use App\Services\Document\DocumentCompletenessService;
 use App\Services\Document\DocumentRequirementService;
+use App\Services\Registration\RegistrationReviewLeaseService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -48,7 +53,7 @@ class DocumentRequirementConsistencyTest extends TestCase
         Storage::fake('ppdb_private');
 
         $this->period = AdmissionPeriod::factory()->create(['status' => 'active', 'is_active' => true]);
-        $this->program = Program::factory()->create();
+        $this->program = Program::factory()->create(['code' => 'REGULER', 'is_active' => true]);
         $this->periodProgram = AdmissionPeriodProgram::factory()->create([
             'admission_period_id' => $this->period->id,
             'program_id' => $this->program->id,
@@ -82,8 +87,7 @@ class DocumentRequirementConsistencyTest extends TestCase
         $this->assertTrue($summary['is_complete'], 'KK-only set must be considered complete.');
         $this->assertTrue($registration->fresh()->hasAllRequiredDocumentsApproved());
 
-        $approved = app(ApproveAndAssignQueueNumberAction::class)
-            ->execute($registration->fresh(['admissionPeriodProgram.program']), $this->admin());
+        $approved = $this->approve($this->submit($registration));
         $this->assertNotNull($approved->registration_number);
 
         // NISN requirement row still exists in the period, just not effective here.
@@ -109,8 +113,7 @@ class DocumentRequirementConsistencyTest extends TestCase
         $this->assertFalse($registration->fresh()->hasAllRequiredDocumentsApproved());
 
         $this->expectException(ValidationException::class);
-        app(ApproveAndAssignQueueNumberAction::class)
-            ->execute($registration->fresh(['admissionPeriodProgram.program']), $this->admin());
+        $this->submit($registration);
     }
 
     public function test_other_required_document_missing_blocks_submit_gate_and_approval(): void
@@ -132,9 +135,13 @@ class DocumentRequirementConsistencyTest extends TestCase
         $this->document($registration, $akta, DocumentVerificationStatus::PENDING);
         $this->assertFalse($registration->fresh()->hasAllRequiredDocumentsApproved());
 
-        $this->expectException(ValidationException::class);
-        app(ApproveAndAssignQueueNumberAction::class)
-            ->execute($registration->fresh(['admissionPeriodProgram.program']), $this->admin());
+        $registration = $this->submit($registration);
+        try {
+            $this->approve($registration);
+            $this->fail('Pending required documents must block approval.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('documents', $e->errors());
+        }
     }
 
     public function test_all_required_documents_approved_passes_every_gate(): void
@@ -158,7 +165,7 @@ class DocumentRequirementConsistencyTest extends TestCase
             app(DocumentRequirementService::class)->unapprovedRequiredForRegistration($fresh)->isEmpty()
         );
 
-        $approved = app(ApproveAndAssignQueueNumberAction::class)->execute($fresh, $this->admin());
+        $approved = $this->approve($this->submit($fresh));
         $this->assertNotNull($approved->registration_number);
         $this->assertNotNull($approved->verified_at);
     }
@@ -182,7 +189,12 @@ class DocumentRequirementConsistencyTest extends TestCase
             'nisn_unavailable_reason' => $nisnUnavailableReason,
         ]);
 
-        return Registration::factory()->submitted()->create([
+        ApplicantAddress::factory()->create(['applicant_id' => $applicant->id, 'distance_to_school_km' => 2]);
+        ApplicantGuardian::factory()->father()->create(['applicant_id' => $applicant->id]);
+        ApplicantGuardian::factory()->mother()->create(['applicant_id' => $applicant->id]);
+        ApplicantEducation::factory()->create(['applicant_id' => $applicant->id]);
+
+        return Registration::factory()->draft()->create([
             'applicant_id' => $applicant->id,
             'admission_period_id' => $this->period->id,
             'admission_period_program_id' => $this->periodProgram->id,
@@ -201,6 +213,19 @@ class DocumentRequirementConsistencyTest extends TestCase
         Storage::disk('ppdb_private')->put($document->file_path, 'synthetic');
 
         return $document;
+    }
+
+    private function submit(Registration $registration): Registration
+    {
+        return app(SubmitRegistrationAction::class)->execute($registration->applicant->user, 'Synthetic guardian', null, null, $registration->id, $registration->data_revision);
+    }
+
+    private function approve(Registration $registration): Registration
+    {
+        $actor = $this->admin();
+        $generation = app(RegistrationReviewLeaseService::class)->acquire($registration, $actor)->generation;
+
+        return app(ApproveAndAssignQueueNumberAction::class)->execute($registration, $actor, null, null, $generation);
     }
 
     private function admin(): User

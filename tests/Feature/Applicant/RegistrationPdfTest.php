@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Applicant;
 
+use App\Actions\Registration\ApproveAndAssignQueueNumberAction;
+use App\Actions\Registration\OpenRegistrationReopenAction;
 use App\Enums\AccountStatus;
 use App\Enums\AccountType;
 use App\Enums\AdmissionPeriodStatus;
@@ -18,6 +20,7 @@ use App\Models\ApplicantAddress;
 use App\Models\ApplicantEducation;
 use App\Models\ApplicantGuardian;
 use App\Models\DocumentRequirement;
+use App\Models\InterviewBatch;
 use App\Models\Program;
 use App\Models\Registration;
 use App\Models\RegistrationConsent;
@@ -25,10 +28,13 @@ use App\Models\RegistrationDocument;
 use App\Models\RegistrationLog;
 use App\Models\RegistrationPdfVersion;
 use App\Models\User;
+use App\Services\Interview\InterviewScheduleService;
 use App\Services\Registration\RegistrationPdfRenderer;
+use App\Services\Registration\RegistrationReviewLeaseService;
 use App\Support\NikManager;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DomPdf;
+use Database\Seeders\RoleAndPermissionSeeder;
 use Dompdf\Canvas;
 use Dompdf\FontMetrics;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -134,6 +140,7 @@ class RegistrationPdfTest extends TestCase
         ]);
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Budi Santoso',
             ])
@@ -213,6 +220,7 @@ class RegistrationPdfTest extends TestCase
 
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Budi Santoso',
             ])
@@ -268,6 +276,7 @@ class RegistrationPdfTest extends TestCase
 
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Budi Santoso',
             ])
@@ -314,15 +323,13 @@ class RegistrationPdfTest extends TestCase
         $oldFinalPath = $finalVersion->file_path;
 
         // Sprint 1 #4: verified registrations require an active reopen window to edit.
-        $data['registration']->reopenWindows()->create([
-            'opened_by' => 1,
-            'reason' => 'Koreksi nama untuk PDF',
-            'expires_at' => now()->addMinutes(30),
-            'opened_at' => now(),
-        ]);
+        $super = User::factory()->admin()->create();
+        $super->assignRole('superadmin');
+        app(OpenRegistrationReopenAction::class)->execute($data['registration']->fresh(), $super, 'Koreksi nama untuk PDF', now()->addMinutes(30)->toDateTimeString(), ['biodata']);
 
         $this->actingAs($data['user'])
             ->post(route('applicant.biodata.update'), [
+                'registration_id' => $data['registration']->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'full_name' => 'Nama PDF Diperbarui',
                 'gender' => 'L',
                 'birth_place' => 'Kota Madiun',
@@ -340,7 +347,21 @@ class RegistrationPdfTest extends TestCase
 
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.pdf.final'))
-            ->assertSessionHas('success');
+            ->assertSessionHas('error');
+        $registration = $data['registration']->fresh();
+        $this->assertFalse($registration->isVerified());
+        $number = $registration->registration_number;
+        $this->post(route('applicant.registration.submit'), [
+            'registration_id' => $registration->id, 'expected_data_revision' => $registration->data_revision,
+            'consent' => '1', 'consent_name' => 'Budi Santoso',
+        ])->assertSessionHas('success');
+        $this->seed(RoleAndPermissionSeeder::class);
+        $admin = User::factory()->admin()->create();
+        $admin->assignRole('admin_ppdb');
+        $lease = app(RegistrationReviewLeaseService::class)->acquire($registration->fresh(), $admin);
+        $approved = app(ApproveAndAssignQueueNumberAction::class)->execute($registration->fresh(), $admin, null, null, $lease->generation);
+        $this->assertSame($number, $approved->registration_number);
+        $this->actingAs($data['user'])->post(route('applicant.registration.pdf.final'))->assertSessionHas('success');
 
         $versions = RegistrationPdfVersion::query()
             ->where('registration_id', $data['registration']->id)
@@ -365,7 +386,7 @@ class RegistrationPdfTest extends TestCase
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.pdf.final'))
             ->assertRedirect()
-            ->assertSessionHas('error', 'Bukti PDF final hanya dapat dibuat setelah pendaftaran disahkan panitia dan diterbitkan nomor urut.');
+            ->assertSessionHas('error', 'Bukti PDF final hanya dapat dibuat setelah pengesahan dan semua jadwal wajib dipublikasikan.');
 
         $this->assertDatabaseCount('registration_pdf_versions', 0);
         $this->assertSame([], Storage::disk('ppdb_private')->allFiles('ppdb/pdfs'));
@@ -378,6 +399,7 @@ class RegistrationPdfTest extends TestCase
 
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Budi Santoso',
             ])
@@ -424,6 +446,7 @@ class RegistrationPdfTest extends TestCase
 
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Budi Santoso',
             ])
@@ -432,7 +455,7 @@ class RegistrationPdfTest extends TestCase
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.pdf.final'))
             ->assertRedirect()
-            ->assertSessionHas('error', 'Bukti PDF final hanya dapat dibuat setelah pendaftaran disahkan panitia dan diterbitkan nomor urut.');
+            ->assertSessionHas('error', 'Bukti PDF final hanya dapat dibuat setelah pengesahan dan semua jadwal wajib dipublikasikan.');
 
         $this->assertDatabaseCount('registration_pdf_versions', 0);
     }
@@ -462,10 +485,15 @@ class RegistrationPdfTest extends TestCase
 
     public function test_database_failure_removes_the_new_pdf_and_records_safe_failure_details(): void
     {
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('This fault-injection trigger uses SQLite RAISE; MariaDB DDL implicitly commits transactions.');
+        }
+
         Storage::fake('ppdb_private');
         $data = $this->createRegistration();
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Budi Santoso',
             ])
@@ -502,11 +530,14 @@ class RegistrationPdfTest extends TestCase
 
     private function verifyRegistration(Registration $registration): void
     {
-        $registration->update([
-            'registration_number' => '270001',
-            'queue_sequence' => 1,
-            'verified_at' => now(),
-        ]);
+        $registration->refresh();
+        $this->seed(RoleAndPermissionSeeder::class);
+        $admin = User::factory()->admin()->create();
+        $admin->assignRole('admin_ppdb');
+        $batch = InterviewBatch::factory()->create(['admission_period_id' => $registration->admission_period_id, 'batch_number' => 1, 'sequence_start' => 1, 'sequence_end' => 70, 'schedule_kind' => 'common', 'interview_date' => now()->addDay()->toDateString()]);
+        $registration->forceFill(['registration_number' => '270001', 'queue_sequence' => 1, 'verified_at' => now(), 'verified_by' => $admin->id])->save();
+        app(InterviewScheduleService::class)->assign($registration, $admin, 'common', $batch->id, $registration->schedule_revision, 'Synthetic published schedule');
+        $registration->refresh();
     }
 
     private function createRegistration(bool $complete = true): array

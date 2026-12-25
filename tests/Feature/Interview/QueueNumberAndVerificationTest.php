@@ -22,9 +22,10 @@ use App\Models\DocumentRequirement;
 use App\Models\InterviewBatch;
 use App\Models\Program;
 use App\Models\Registration;
-use App\Models\RegistrationConsent;
 use App\Models\RegistrationDocument;
 use App\Models\User;
+use App\Services\Interview\InterviewScheduleService;
+use App\Services\Registration\RegistrationReviewLeaseService;
 use Database\Seeders\InterviewMasterSeeder;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -103,16 +104,22 @@ class QueueNumberAndVerificationTest extends TestCase
             'name' => 'Kartu Keluarga',
         ]);
 
-        RegistrationDocument::factory()->create([
+        $document = RegistrationDocument::factory()->create([
             'registration_id' => $registration->id,
             'document_requirement_id' => $requirement->id,
             'verification_status' => DocumentVerificationStatus::PENDING,
         ]);
+        Storage::disk('ppdb_private')->put($document->file_path, 'synthetic');
 
         $action = app(ApproveAndAssignQueueNumberAction::class);
 
-        $this->expectException(ValidationException::class);
-        $action->execute($registration, $admin);
+        $generation = $this->lease($registration, $admin);
+        try {
+            $action->execute($registration, $admin, null, null, $generation);
+            $this->fail('Unapproved required document must block issuance.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('documents', $e->errors());
+        }
     }
 
     public function test_approve_action_assigns_sequential_numbers_and_maps_to_batch(): void
@@ -123,8 +130,8 @@ class QueueNumberAndVerificationTest extends TestCase
 
         $action = app(ApproveAndAssignQueueNumberAction::class);
 
-        $approved1 = $action->execute($registration1, $admin);
-        $approved2 = $action->execute($registration2, $admin);
+        $approved1 = $action->execute($registration1, $admin, null, null, $this->lease($registration1, $admin));
+        $approved2 = $action->execute($registration2, $admin, null, null, $this->lease($registration2, $admin));
 
         // Sequence should be 1 and 2 with 4-digit format (270001, 270002)
         $this->assertSame(1, $approved1->queue_sequence);
@@ -161,7 +168,7 @@ class QueueNumberAndVerificationTest extends TestCase
         ]);
         $pending = $this->createCompleteSubmittedRegistration();
 
-        $approved = app(ApproveAndAssignQueueNumberAction::class)->execute($pending, $admin);
+        $approved = app(ApproveAndAssignQueueNumberAction::class)->execute($pending, $admin, null, null, $this->lease($pending, $admin));
 
         $this->assertSame('270001', $existing->fresh()->registration_number);
         $this->assertSame('270002', $approved->registration_number);
@@ -187,7 +194,7 @@ class QueueNumberAndVerificationTest extends TestCase
         ]);
         $pending = $this->createCompleteSubmittedRegistration();
 
-        $approved = app(ApproveAndAssignQueueNumberAction::class)->execute($pending, $admin);
+        $approved = app(ApproveAndAssignQueueNumberAction::class)->execute($pending, $admin, null, null, $this->lease($pending, $admin));
 
         $this->assertSame('270005', $approved->registration_number);
         $this->assertSame(5, $approved->queue_sequence);
@@ -200,7 +207,8 @@ class QueueNumberAndVerificationTest extends TestCase
         $registration = $this->createCompleteSubmittedRegistration();
 
         $response = $this->actingAs($admin)->post(
-            route('admin.document-verification.approve-registration', $registration)
+            route('admin.document-verification.approve-registration', $registration),
+            ['review_generation' => $this->lease($registration, $admin)]
         );
 
         $response->assertRedirect();
@@ -238,17 +246,38 @@ class QueueNumberAndVerificationTest extends TestCase
             $pdfAction->execute($registration, $applicantUser, PdfDocumentType::FINAL);
         } catch (ValidationException $e) {
             $caught = true;
-            $this->assertStringContainsString('Bukti PDF final hanya dapat dibuat setelah pendaftaran disahkan', $e->getMessage());
+            $this->assertStringContainsString(
+                'Bukti PDF final hanya dapat dibuat setelah pengesahan dan semua jadwal wajib dipublikasikan',
+                $e->getMessage()
+            );
         }
         $this->assertTrue($caught, 'Final PDF should not be generated before registration is approved and numbered.');
 
         // 2. Now approve and assign queue number
         $approveAction = app(ApproveAndAssignQueueNumberAction::class);
-        $approveAction->execute($registration, $admin);
+        $approveAction->execute($registration, $admin, null, null, $this->lease($registration, $admin));
 
         $registration->refresh();
 
-        // 3. Generate final PDF should now succeed
+        // 3. Approval alone is not enough: without a published schedule the final PDF stays blocked.
+        $this->assertTrue(app(InterviewScheduleService::class)->allRequiredPublished($registration->fresh()));
+        $registration->forceFill(['common_published_at' => null])->save();
+        $this->assertFalse(app(InterviewScheduleService::class)->allRequiredPublished($registration->fresh()));
+        $caught = false;
+        try {
+            $pdfAction->execute($registration->fresh(), $applicantUser, PdfDocumentType::FINAL);
+        } catch (ValidationException $e) {
+            $caught = true;
+            $this->assertStringContainsString('semua jadwal wajib dipublikasikan', $e->getMessage());
+        }
+        $this->assertTrue($caught, 'Final PDF must not be generated before the mandatory schedule is published.');
+
+        // 4. Restore the real publication timestamp recorded by the approval flow
+        $registration->forceFill(['common_published_at' => now()])->save();
+        $registration->refresh();
+        $this->assertTrue(app(InterviewScheduleService::class)->allRequiredPublished($registration));
+
+        // 5. Generate final PDF should now succeed
         $pdfVersion = $pdfAction->execute($registration, $applicantUser, PdfDocumentType::FINAL);
         $this->assertNotNull($pdfVersion);
         $this->assertSame(1, $pdfVersion->version_number);
@@ -333,21 +362,11 @@ class QueueNumberAndVerificationTest extends TestCase
     {
         $registration = $this->createCompleteDraftRegistration();
 
-        RegistrationConsent::query()->create([
-            'registration_id' => $registration->id,
-            'accepted_by_name' => 'Ayah Calon Siswa',
-            'agreed_at' => now(),
-            'ip_address' => '127.0.0.1',
-            'user_agent' => 'PHPUnit',
-            'consent_version' => 'v1.0',
-            'statement_text' => 'Saya menyatakan seluruh data benar.',
-        ]);
+        return app(SubmitRegistrationAction::class)->execute($registration->applicant->user, 'Ayah Calon Siswa', '127.0.0.1', 'PHPUnit', $registration->id, $registration->data_revision);
+    }
 
-        $registration->update([
-            'status' => RegistrationStatus::SUBMITTED,
-            'submitted_at' => now(),
-        ]);
-
-        return $registration->fresh(['applicant.user', 'consent']);
+    private function lease(Registration $registration, User $actor): int
+    {
+        return app(RegistrationReviewLeaseService::class)->acquire($registration->fresh(), $actor)->generation;
     }
 }

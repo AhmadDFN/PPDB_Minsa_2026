@@ -24,7 +24,7 @@
             </x-ui.alert>
         @endif
 
-        @if ($registration?->isSubmitted())
+        @if ($registration?->isSubmitted() && !($canResubmit ?? false))
             <x-ui.card class="border-secondary-500/30 bg-secondary-500/10 p-6">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div>
@@ -41,6 +41,10 @@
                     <div>
                         <dt class="text-xs text-[#8892A8]">Nama calon siswa</dt>
                         <dd class="mt-1 font-semibold text-[#F0F4F8]">{{ $applicant->full_name }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-[#8892A8]">Jalur</dt>
+                        <dd class="mt-1 font-semibold text-[#F0F4F8]">{{ in_array($registration?->pathway, ['umum', 'prestasi'], true) ? ucfirst($registration->pathway) : 'Umum' }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs text-[#8892A8]">Program</dt>
@@ -65,6 +69,12 @@
             </x-ui.card>
         @else
             <x-ui.card class="border-primary-500/30 bg-primary-500/10 p-5 sm:p-6">
+                @if ($canResubmit ?? false)
+                    <p class="mb-3 text-sm font-semibold text-[#F0F4F8]">Pendaftaran perlu dikirim ulang setelah koreksi.</p>
+                    @if ($registration?->registration_number)
+                        <p class="mb-3 text-sm text-[#F0F4F8]">Nomor resmi tetap: {{ $registration->registration_number }}. Menunggu pengesahan ulang.</p>
+                    @endif
+                @endif
                 <h2 class="text-base font-bold text-[#F0F4F8]">Ringkasan Kesiapan</h2>
                 <p class="mt-1 text-sm text-[#8892A8]">Bagian yang belum lengkap harus diperbaiki sebelum formulir dapat dikirim.</p>
                 <ul class="mt-4 grid gap-2 sm:grid-cols-2">
@@ -174,15 +184,16 @@
 
             <x-ui.card class="p-5">
                 <div class="flex items-start justify-between gap-3">
-                    <h2 class="text-base font-bold text-[#F0F4F8]">Program dan Periode</h2>
+                    <h2 class="text-base font-bold text-[#F0F4F8]">Jalur, Program, dan Periode</h2>
                     @if ($canEditProgram)
                         <a href="{{ route('applicant.program.edit') }}" class="text-xs font-semibold text-primary-400 hover:underline">Ubah</a>
                     @endif
                 </div>
                 <dl class="mt-4 space-y-3 text-sm">
+                    <div><dt class="text-xs text-[#8892A8]">Jalur</dt><dd class="font-medium text-[#F0F4F8]">{{ in_array($registration?->pathway, ['umum', 'prestasi'], true) ? ucfirst($registration->pathway) : 'Umum' }}</dd></div>
                     <div><dt class="text-xs text-[#8892A8]">Program</dt><dd class="font-medium text-[#F0F4F8]">{{ $program?->name ?? 'Belum dipilih' }}</dd></div>
                     <div><dt class="text-xs text-[#8892A8]">Periode akademik</dt><dd class="font-medium text-[#F0F4F8]">{{ $period?->academic_year ?? 'Belum tersedia' }}</dd></div>
-                    <div><dt class="text-xs text-[#8892A8]">Jadwal pendaftaran</dt><dd class="font-medium text-[#F0F4F8]">{{ $period?->start_date?->translatedFormat('d F Y') ?? '—' }} s.d. {{ $period?->end_date?->translatedFormat('d F Y') ?? '—' }}</dd></div>
+                    <div><dt class="text-xs text-[#8892A8]">Jadwal pendaftaran</dt><dd class="font-medium text-[#F0F4F8]">{{ ($registration?->pathway === 'prestasi' ? $period?->prestasi_start_date : $period?->start_date)?->translatedFormat('d F Y') ?? '—' }} s.d. {{ ($registration?->pathway === 'prestasi' ? $period?->prestasi_end_date : $period?->end_date)?->translatedFormat('d F Y') ?? '—' }}</dd></div>
                 </dl>
             </x-ui.card>
 
@@ -208,18 +219,20 @@
             </x-ui.card>
         </section>
 
-        @if (! $registration?->isSubmitted())
-            @if ($canSubmit)
+        @if (! $registration?->isSubmitted() || ($canResubmit ?? false))
+            @if ($canSubmit && $registration && isset($expectedDataRevision))
                 <x-ui.card class="border-accent-500/30 bg-accent-500/10 p-5 sm:p-6">
                     <h2 class="text-base font-bold text-[#F0F4F8]">Pernyataan Orang Tua/Wali</h2>
                     <p class="mt-2 text-sm leading-relaxed text-[#F0F4F8]">{{ $consentStatement }}</p>
                     <p class="mt-1 text-xs text-[#8892A8]">Versi pernyataan: {{ $consentVersion }}</p>
                     <div class="mt-4 rounded-xl border border-accent-500/30 bg-[#1A1F35] p-4 text-sm leading-relaxed text-accent-300">
-                        <strong>Perhatian:</strong> Setelah tombol ditekan, pendaftaran akan berstatus SUBMITTED. Nomor registrasi diterbitkan setelah berkas disahkan panitia. Data masih dapat diperbarui selama periode pendaftaran terbuka, dan setiap perubahan akan dicatat.
+                        <strong>Perhatian:</strong> {{ ($canResubmit ?? false) ? 'Pengiriman ulang yang sah masuk kembali di belakang antrean siap. Nomor resmi yang telah terbit tetap dipertahankan.' : 'Nomor resmi diterbitkan setelah berkas disahkan panitia.' }} Perubahan data setelah pengiriman memerlukan tinjauan dan pengiriman ulang. Selama sesi pemeriksaan petugas aktif, data tidak dapat diubah.
                     </div>
 
                     <form method="POST" action="{{ route('applicant.registration.submit') }}" class="mt-5 space-y-4">
                         @csrf
+                        <input type="hidden" name="registration_id" value="{{ $registration->id }}">
+                        <input type="hidden" name="expected_data_revision" value="{{ $expectedDataRevision }}">
                         <label class="flex items-start gap-3 text-sm text-[#F0F4F8]">
                             <input type="checkbox" name="consent" value="1" class="mt-1 rounded border-white/10 text-primary-400 focus:ring-primary-600" required>
                             <span>Saya telah membaca pernyataan di atas dan menyetujuinya.</span>
@@ -229,14 +242,14 @@
                             <input id="consent-name" type="text" name="consent_name" value="{{ old('consent_name') }}" maxlength="255" required class="form-input w-full sm:max-w-md">
                         </div>
                         <button type="submit" class="btn btn-primary inline-flex w-full justify-center font-semibold sm:w-auto">
-                            Kirim Pendaftaran Final
+                            {{ ($canResubmit ?? false) ? 'Kirim Ulang Pendaftaran' : 'Kirim Pendaftaran Final' }}
                         </button>
                     </form>
                 </x-ui.card>
-            @elseif ($registration?->isDraft())
+            @elseif ($registration?->isDraft() || ($canResubmit ?? false))
                 <x-ui.card class="border-accent-500/30 bg-accent-500/10 p-5">
                     <h2 class="font-bold text-[#F0F4F8]">Pendaftaran Belum Siap Dikirim</h2>
-                    <p class="mt-1 text-sm text-[#F0F4F8]">Lengkapi semua bagian pada daftar kesiapan sebelum mengirim pendaftaran.</p>
+                    <p class="mt-1 text-sm text-[#F0F4F8]">Lengkapi daftar kesiapan dan perbaiki dokumen yang dikembalikan. Jika sesi petugas aktif atau periode ditutup, hubungi panitia.</p>
                 </x-ui.card>
             @else
                 <x-ui.card class="p-5">

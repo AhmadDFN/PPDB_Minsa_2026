@@ -133,13 +133,12 @@ class NikManager
     }
 
     /**
-     * Generate an initial password using AUTH-03 format.
+     * Generate an initial password using PPDBM v2 Q01 format.
      *
-     * Format: xxxxpwd[ddmmyyyy]xxxx (19 chars total)
-     * - 4 random letters (A-Z, a-z) using random_int()
-     * - Literal "pwd"
+     * Format: xx[ddmmyyyy]xx (12 chars total)
+     * - 2 random letters (A-Z, a-z) using random_int()
      * - Birth date: ddmmYYYY
-     * - 4 random letters (A-Z, a-z)
+     * - 2 random letters (A-Z, a-z)
      *
      * Birth date priority:
      * 1. Canonical birth_date from registration data (if provided)
@@ -159,16 +158,16 @@ class NikManager
         $charsetLen = strlen($charset);
 
         $prefix = '';
-        for ($i = 0; $i < 4; $i++) {
+        for ($i = 0; $i < 2; $i++) {
             $prefix .= $charset[random_int(0, $charsetLen - 1)];
         }
 
         $suffix = '';
-        for ($i = 0; $i < 4; $i++) {
+        for ($i = 0; $i < 2; $i++) {
             $suffix .= $charset[random_int(0, $charsetLen - 1)];
         }
 
-        return $prefix.'pwd'.$birthDatePart.$suffix;
+        return $prefix.$birthDatePart.$suffix;
     }
 
     /**
@@ -221,7 +220,7 @@ class NikManager
      *
      * Falls back to a random secure password if NIK does not encode a valid date.
      *
-     * @deprecated Use generateInitialPassword() instead (AUTH-03 format).
+     * @deprecated Use generateInitialPassword() instead (Q01 format).
      */
     public static function generatePasswordFromNik(string $nik): string
     {

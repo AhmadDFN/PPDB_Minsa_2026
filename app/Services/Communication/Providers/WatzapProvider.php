@@ -9,6 +9,7 @@ use App\Data\Communication\ConnectionResult;
 use App\Data\Communication\DeviceProfile;
 use App\Data\Communication\SendMessageResult;
 use App\Data\Communication\WatzapCredential;
+use App\Data\Communication\WatzapRateLimitGate;
 use App\Data\Communication\WatzapResponseMapper;
 use App\Services\Communication\CommunicationCapacityService;
 use Illuminate\Http\Client\ConnectionException;

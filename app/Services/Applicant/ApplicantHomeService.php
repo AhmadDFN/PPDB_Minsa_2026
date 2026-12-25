@@ -12,6 +12,8 @@ use App\Models\DocumentRequirement;
 use App\Models\InterviewStage;
 use App\Models\Registration;
 use App\Services\Document\DocumentRequirementService;
+use App\Services\Registration\SectionDraftService;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -22,7 +24,9 @@ use Illuminate\Support\Str;
  * RegistrationEditService, dan syarat kirim tetap ada di aksi pengiriman.
  *
  * @phpstan-type HomeAction array{label: string, url: string, method: 'GET'|'POST'}
- * @phpstan-type HomePart array{key: string, name: string, detail: string, done: bool, current: bool, url: string}
+ * @phpstan-type HomePart array{key: string, name: string, detail: string, done: bool, current: bool, editable: bool, url: string}
+ * @phpstan-type PublishedSlot array{batch_id: int, title: string, date: string, start_time: string, end_time: string}
+ * @phpstan-type HomeSchedule array{common: PublishedSlot|null, psychology: PublishedSlot|null, ready: bool}
  */
 class ApplicantHomeService
 {
@@ -38,16 +42,21 @@ class ApplicantHomeService
         'address' => ['Alamat', 'applicant.address.edit', 'Siapkan Kartu Keluarga.'],
         'father' => ['Data Ayah', 'applicant.parents.edit', 'Siapkan KTP ayah.'],
         'mother' => ['Data Ibu', 'applicant.parents.edit', 'Siapkan KTP ibu.'],
+        'guardian' => ['Data Wali', 'applicant.parents.edit', 'Siapkan KTP wali.'],
+        'contacts' => ['Kontak Keluarga', 'applicant.parents.edit', 'Pilih penanggung jawab dan nomor yang bisa dihubungi.'],
         'education' => ['Sekolah Asal', 'applicant.education.edit', 'TK, RA, PAUD, atau belum sekolah.'],
         'program' => ['Pilihan Program', 'applicant.program.edit', 'Pilih program yang dituju.'],
     ];
 
     public function __construct(
-        protected DocumentRequirementService $requirementService
+        protected DocumentRequirementService $requirementService,
+        protected SectionDraftService $draftService
     ) {}
 
     /**
      * @param  array<string, mixed>  $completion  Hasil ApplicantProfileService::getCompletionSummary()
+     * @param  array<string, bool>  $access  Hasil RegistrationEditService::canEditSnapshot() untuk tampilan ini
+     * @param  HomeSchedule  $schedule  Hanya jadwal yang sudah diterbitkan
      * @param  HomeAction|null  $proofAction  Tombol untuk membuka bukti pendaftaran yang berlaku
      * @return array{
      *     state: string,
@@ -67,15 +76,21 @@ class ApplicantHomeService
         Applicant $applicant,
         ?Registration $registration,
         array $completion,
-        bool $canEdit,
+        array $access,
+        array $schedule,
         ?array $proofAction = null
     ): array {
-        $sections = $this->sections($completion);
+        $sections = $this->sections($registration, $completion);
         $fixes = $this->fixes($registration);
-        $card = $this->card($registration, $completion, $canEdit, $proofAction, $sections, $fixes);
+        $card = $this->card($registration, $completion, $access, $schedule, $proofAction, $sections, $fixes);
 
-        $parts = $this->parts($applicant, $completion, $sections, $card['state']);
-        $steps = $this->steps($card['state'], $registration, $completion, $sections, $fixes);
+        // Catatan yang belum bisa ditindaklanjuti wali (berkas masih dipegang panitia) tidak ditampilkan dulu.
+        if (! in_array($card['state'], ['fix', 'fix_locked'], true)) {
+            $fixes = [];
+        }
+
+        $parts = $this->parts($applicant, $registration, $completion, $access, $sections, $card['state']);
+        $steps = $this->steps($card['state'], $registration, $completion, $schedule, $sections, $fixes);
 
         return [
             ...$card,
@@ -88,21 +103,29 @@ class ApplicantHomeService
     }
 
     /**
-     * Tujuh bagian yang harus lengkap sebelum dikirim: enam isian dan berkas.
+     * Bagian yang harus lengkap sebelum dikirim: semua isian, lalu berkas.
      *
+     * @param  array<string, bool>  $access
      * @param  list<array{key: string, name: string, done: bool, url: string}>  $sections
      * @return list<HomePart>
      */
-    private function parts(Applicant $applicant, array $completion, array $sections, string $state): array
-    {
+    private function parts(
+        Applicant $applicant,
+        ?Registration $registration,
+        array $completion,
+        array $access,
+        array $sections,
+        string $state
+    ): array {
         $firstMissing = collect($sections)->firstWhere('done', false);
 
         $parts = array_map(fn (array $section): array => [
             ...$section,
             'detail' => $section['done']
-                ? $this->savedDetail($section['key'], $applicant, $completion)
+                ? $this->savedDetail($section['key'], $applicant, $registration, $completion)
                 : self::SECTIONS[$section['key']][2],
             'current' => $state === 'filling' && $section['key'] === $firstMissing['key'],
+            'editable' => $access[$this->accessKey($section['key'])] ?? false,
         ], $sections);
 
         $documents = $completion['documents'];
@@ -117,23 +140,33 @@ class ApplicantHomeService
             },
             'done' => (bool) $documents['is_complete'],
             'current' => $state === 'upload',
+            'editable' => $access['documents'] ?? false,
             'url' => route('applicant.documents.index'),
         ];
 
         return $parts;
     }
 
-    private function savedDetail(string $key, Applicant $applicant, array $completion): string
+    /** Ayah, ibu, wali, dan kontak keluarga memakai satu izin karena berada di satu halaman. */
+    private function accessKey(string $section): string
+    {
+        return in_array($section, ['father', 'mother', 'guardian', 'contacts'], true) ? 'parents' : $section;
+    }
+
+    private function savedDetail(string $key, Applicant $applicant, ?Registration $registration, array $completion): string
     {
         $detail = match ($key) {
             'biodata' => $applicant->full_name,
             'address' => collect([$applicant->address?->kelurahan, $applicant->address?->city])->filter()->implode(', '),
             'father' => $applicant->father?->name,
             'mother' => $applicant->mother?->name,
+            'guardian' => $applicant->guardian?->name,
+            'contacts' => filled($applicant->primary_contact) ? 'Kontak utama: '.$applicant->primary_contact : null,
             'education' => $applicant->education?->education_level === PreviousEducationLevel::NONE
                 ? 'Belum sekolah'
                 : $applicant->education?->school_name,
-            'program' => $completion['program']['selected_program'],
+            'program' => $completion['program']['selected_program']
+                .($registration?->pathway === 'prestasi' ? ', jalur Prestasi' : ''),
         };
 
         return filled($detail) ? $detail : 'Sudah lengkap';
@@ -143,6 +176,7 @@ class ApplicantHomeService
     {
         return match (true) {
             in_array($state, ['fix', 'fix_locked'], true) => 'Perlu diperbaiki',
+            in_array($state, ['resubmit', 'resubmit_locked'], true) => 'Belum dikirim ulang',
             $state === 'reopened' => 'Data dibuka lagi',
             $registration === null => 'Belum mendaftar',
             ! $registration->isSubmitted() => 'Belum dikirim ke panitia',
@@ -181,26 +215,25 @@ class ApplicantHomeService
 
     /**
      * @param  list<array{key: string, name: string, done: bool, url: string}>  $sections
+     * @param  array<string, bool>  $access
+     * @param  HomeSchedule  $schedule
      * @param  list<array{name: string, code: string, note: string|null, url: string}>  $fixes
      * @return array{state: string, turn: string, title: string, message: string|null, hint: string|null, action: HomeAction|null}
      */
     private function card(
         ?Registration $registration,
         array $completion,
-        bool $canEdit,
+        array $access,
+        array $schedule,
         ?array $proofAction,
         array $sections,
         array $fixes
     ): array {
-        if ($fixes !== []) {
-            return $this->fixCard($fixes, $canEdit);
-        }
-
         if ($registration?->isSubmitted()) {
-            return $this->submittedCard($registration, $completion, $canEdit, $proofAction);
+            return $this->submittedCard($registration, $completion, $access, $schedule, $proofAction, $fixes);
         }
 
-        if (! $canEdit) {
+        if (! $access['edit']) {
             return $this->closedCard($registration);
         }
 
@@ -234,19 +267,63 @@ class ApplicantHomeService
         );
     }
 
+    /**
+     * Sesudah dikirim, data hanya terbuka bila panitia mengembalikannya atau
+     * superadmin membuka akses koreksi. Sesudah diperbaiki harus dikirim ulang.
+     *
+     * @param  array<string, bool>  $access
+     * @param  HomeSchedule  $schedule
+     * @param  list<array{name: string, code: string, note: string|null, url: string}>  $fixes
+     */
     private function submittedCard(
         Registration $registration,
         array $completion,
-        bool $canEdit,
-        ?array $proofAction
+        array $access,
+        array $schedule,
+        ?array $proofAction,
+        array $fixes
     ): array {
-        $missing = $canEdit ? $this->firstMissingRequirement($registration, $completion) : null;
+        if ($fixes !== [] && $access['documents']) {
+            return $this->fixCard($fixes, true);
+        }
+
+        $needsResubmission = $registration->needsResubmission();
+        // Data lama tanpa catatan revisi kiriman tidak dianggap sebagai koreksi yang tertunda.
+        $isReturned = $registration->review_returned_at !== null
+            || ($needsResubmission && $registration->submitted_data_revision !== null);
+
+        if ($isReturned && ! $access['edit'] && ! $registration->pathwayIsOpen()) {
+            return $fixes !== []
+                ? $this->fixCard($fixes, false)
+                : $this->make(
+                    'resubmit_locked',
+                    self::TURN_APPLICANT,
+                    'Datang ke loket PTSP',
+                    'Perbaikan Anda belum dikirim ulang, tetapi waktunya sudah ditutup. Minta petugas membukanya lagi.',
+                );
+        }
+
+        $missing = $access['documents'] ? $this->firstMissingRequirement($registration, $completion) : null;
 
         if ($missing !== null) {
             return $this->uploadCard($missing, 'Panitia masih memerlukan berkas ini.');
         }
 
-        $reopenWindow = $registration->activeReopenWindow;
+        $reopenWindow = $access['edit'] ? $registration->activeReopenWindow : null;
+        $deadline = $reopenWindow !== null
+            ? 'Akses perubahan data dibuka sampai '.$reopenWindow->expires_at->translatedFormat('j F Y, H.i').' WIB.'
+            : null;
+
+        if ($needsResubmission && $access['edit']) {
+            return $this->make(
+                'resubmit',
+                self::TURN_APPLICANT,
+                'Kirim ulang pendaftaran',
+                'Perbaikan sudah tersimpan, tetapi belum dikirim lagi ke panitia.',
+                $deadline,
+                $this->link('Periksa dan kirim ulang', route('applicant.registration.review')),
+            );
+        }
 
         if ($reopenWindow !== null) {
             return $this->make(
@@ -254,7 +331,7 @@ class ApplicantHomeService
                 self::TURN_APPLICANT,
                 'Perbaiki data Anda',
                 $reopenWindow->reason,
-                'Akses perubahan data dibuka sampai '.$reopenWindow->expires_at->translatedFormat('j F Y, H.i').' WIB.',
+                $deadline,
                 $this->link('Buka data saya', route('applicant.registration.review')),
             );
         }
@@ -281,9 +358,21 @@ class ApplicantHomeService
             );
         }
 
-        $batch = $registration->interviewBatch;
+        $published = $this->publishedSlots($schedule);
+        $upcoming = array_values(array_filter($published, fn (array $slot): bool => $slot['date'] >= today()->toDateString()));
 
-        if ($batch?->interview_date === null) {
+        if ($upcoming !== []) {
+            return $this->make(
+                'come_to_school',
+                self::TURN_APPLICANT,
+                'Datang ke madrasah',
+                $upcoming[0]['label'].': '.$upcoming[0]['when'].'.',
+                $schedule['ready'] ? 'Bawa bukti pendaftaran Anda.' : 'Jadwal lainnya menyusul. Buka halaman ini lagi untuk melihatnya.',
+                $proofAction,
+            );
+        }
+
+        if (! $schedule['ready'] || $published === []) {
             return $this->make(
                 'waiting_schedule',
                 self::TURN_COMMITTEE,
@@ -294,25 +383,51 @@ class ApplicantHomeService
             );
         }
 
-        if ($batch->interview_date->isBefore(today())) {
-            return $this->make(
-                'schedule_passed',
-                self::TURN_APPLICANT,
-                'Jadwal Anda sudah lewat',
-                'Jadwalnya '.$this->schedule($registration).'. Kalau belum datang, hubungi loket PTSP.',
-                null,
-                $proofAction,
-            );
-        }
-
         return $this->make(
-            'come_to_school',
+            'schedule_passed',
             self::TURN_APPLICANT,
-            'Datang ke madrasah',
-            $this->schedule($registration).'.',
-            'Bawa bukti pendaftaran Anda.',
+            'Jadwal Anda sudah lewat',
+            'Jadwal terakhir '.$published[count($published) - 1]['when'].'. Kalau belum datang, hubungi loket PTSP.',
+            null,
             $proofAction,
         );
+    }
+
+    /**
+     * Jadwal yang sudah diterbitkan, urut tanggal, siap dibaca wali.
+     *
+     * @param  array{common: PublishedSlot|null, psychology: PublishedSlot|null}  $schedule
+     * @return list<array{kind: string, label: string, title: string, date: string, when: string}>
+     */
+    public function publishedSlots(array $schedule): array
+    {
+        return collect(['common' => 'BTA dan Calistung', 'psychology' => 'Psikologi'])
+            ->filter(fn (string $label, string $kind): bool => ($schedule[$kind] ?? null) !== null)
+            ->map(fn (string $label, string $kind): array => [
+                'kind' => $kind,
+                'label' => $label,
+                'title' => $schedule[$kind]['title'],
+                'date' => $schedule[$kind]['date'],
+                'when' => self::when($schedule[$kind]),
+            ])
+            ->sortBy('date')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array{date: string, start_time: string, end_time: string}  $slot
+     */
+    public static function when(array $slot): string
+    {
+        $text = CarbonImmutable::parse($slot['date'])->translatedFormat('l, j F Y');
+
+        if (filled($slot['start_time'])) {
+            $text .= ', pukul '.str_replace(':', '.', $slot['start_time'])
+                .(filled($slot['end_time']) ? ' sampai '.str_replace(':', '.', $slot['end_time']) : '').' WIB';
+        }
+
+        return $text;
     }
 
     private function closedCard(?Registration $registration): array
@@ -354,7 +469,7 @@ class ApplicantHomeService
             $isFirst = $index === 0;
             $next = $sections[$index + 1] ?? null;
             // Data Ayah dan Data Ibu berada di satu halaman dan disimpan bersama.
-            $sharesPage = $next !== null && ! $next['done'] && $next['url'] === $section['url'];
+            $sharesPage = $section['key'] === 'father' && $next !== null && ! $next['done'];
 
             return $this->make(
                 'filling',
@@ -381,6 +496,18 @@ class ApplicantHomeService
             );
         }
 
+        // Jalur Prestasi bisa tertahan oleh syarat selain berkas, misalnya sumber surat rekomendasi.
+        if ($registration !== null && $completion['documents']['missing'] !== []) {
+            return $this->make(
+                'upload',
+                self::TURN_APPLICANT,
+                'Lengkapi berkas Prestasi',
+                $completion['documents']['missing'][0].'.',
+                'Kalau tidak bisa dilengkapi sendiri, hubungi loket PTSP.',
+                $this->link('Buka halaman berkas', route('applicant.documents.index')),
+            );
+        }
+
         if (! $completion['documents']['is_complete']) {
             return $this->make(
                 'documents_unavailable',
@@ -388,6 +515,19 @@ class ApplicantHomeService
                 'Tunggu daftar berkas',
                 'Isian Anda sudah tersimpan. Panitia belum menyiapkan daftar berkas yang harus dikirim.',
                 'Buka halaman ini lagi nanti.',
+            );
+        }
+
+        $draftSection = $registration !== null ? $this->draftService->pendingSection($registration) : null;
+
+        if ($draftSection !== null) {
+            return $this->make(
+                'unsaved_draft',
+                self::TURN_APPLICANT,
+                'Simpan isian yang tertunda',
+                'Ada isian yang belum sempat disimpan. Pulihkan lalu simpan, atau buang.',
+                null,
+                $this->link('Buka isiannya', route('applicant.'.$draftSection.'.edit')),
             );
         }
 
@@ -418,11 +558,21 @@ class ApplicantHomeService
     /**
      * @return list<array{key: string, name: string, done: bool, url: string}>
      */
-    private function sections(array $completion): array
+    private function sections(?Registration $registration, array $completion): array
     {
         $sections = [];
 
+        // Wali dan kontak keluarga hanya dihitung bila memang diminta, sama dengan syarat kirim.
+        $isSkipped = [
+            'guardian' => ! $completion['guardian']['has_guardian'],
+            'contacts' => ! $registration?->family_contact_required && $completion['contacts']['is_complete'],
+        ];
+
         foreach (self::SECTIONS as $key => [$name, $route]) {
+            if ($isSkipped[$key] ?? false) {
+                continue;
+            }
+
             $sections[] = [
                 'key' => $key,
                 'name' => $name,
@@ -481,13 +631,15 @@ class ApplicantHomeService
         string $state,
         ?Registration $registration,
         array $completion,
+        array $schedule,
         array $sections,
         array $fixes
     ): array {
+        $slots = $this->publishedSlots($schedule);
         $current = match ($state) {
-            'filling', 'reopened', 'not_open_yet' => 1,
+            'filling', 'unsaved_draft', 'reopened', 'not_open_yet' => 1,
             'upload', 'documents_unavailable', 'fix', 'fix_locked' => 2,
-            'ready_to_submit' => 3,
+            'ready_to_submit', 'resubmit', 'resubmit_locked' => 3,
             'waiting_review', 'waiting_schedule' => 4,
             'come_to_school', 'schedule_passed' => 5,
             default => 0,
@@ -502,7 +654,7 @@ class ApplicantHomeService
         $done = [
             1 => $doneSections === count($sections),
             2 => (bool) $documents['is_complete'] && $fixes === [],
-            3 => $submitted,
+            3 => $submitted && ! in_array($state, ['resubmit', 'resubmit_locked'], true),
             4 => $verified,
             5 => $state === 'interviewed',
         ];
@@ -515,7 +667,11 @@ class ApplicantHomeService
                 $documents['uploaded_count'] > 0 => $uploaded.' masuk',
                 default => null,
             },
-            3 => $done[3] ? 'Sudah dikirim' : null,
+            3 => match (true) {
+                $done[3] => 'Sudah dikirim',
+                $submitted => 'Perlu dikirim ulang',
+                default => null,
+            },
             4 => match (true) {
                 $state === 'waiting_schedule' => 'Menyiapkan jadwal',
                 $verified => 'Diterima',
@@ -524,7 +680,10 @@ class ApplicantHomeService
             },
             5 => match (true) {
                 $done[5] => 'Selesai',
-                $registration?->interviewBatch?->interview_date !== null => $registration->interviewBatch->interview_date->translatedFormat('j M'),
+                $slots !== [] => collect($slots)
+                    ->map(fn (array $slot): string => CarbonImmutable::parse($slot['date'])->translatedFormat('j M'))
+                    ->unique()
+                    ->implode(' dan '),
                 default => null,
             },
         ];
@@ -584,29 +743,6 @@ class ApplicantHomeService
             ->where('status', 'COMPLETED')
             ->distinct()
             ->count('interview_stage_id') === $stageIds->count();
-    }
-
-    private function schedule(Registration $registration): string
-    {
-        $batch = $registration->interviewBatch;
-        $text = $batch->interview_date->translatedFormat('l, j F Y');
-
-        if (filled($batch->start_time)) {
-            $text .= ', pukul '.$this->clock($batch->start_time);
-
-            if (filled($batch->end_time)) {
-                $text .= ' sampai '.$this->clock($batch->end_time);
-            }
-
-            $text .= ' WIB';
-        }
-
-        return $text;
-    }
-
-    private function clock(string $time): string
-    {
-        return str_replace(':', '.', substr($time, 0, 5));
     }
 
     private function documentUrl(int $requirementId): string

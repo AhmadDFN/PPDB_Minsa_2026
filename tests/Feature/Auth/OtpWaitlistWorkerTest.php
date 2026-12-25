@@ -11,6 +11,8 @@ use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Tests\TestCase;
 
 /** Runs the real database queue worker, the way the hosting cron does. */
@@ -18,6 +20,9 @@ class OtpWaitlistWorkerTest extends TestCase
 {
     use RefreshDatabase;
 
+    // The cron worker starts fresh, without the parent suite's accumulated memory.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function test_worker_keeps_waiting_while_full_then_sends_exactly_once(): void
     {
         $this->seed(RoleAndPermissionSeeder::class);

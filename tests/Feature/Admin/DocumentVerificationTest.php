@@ -13,14 +13,16 @@ use App\Models\InterviewBatch;
 use App\Models\Registration;
 use App\Models\RegistrationDocument;
 use App\Models\User;
+use App\Services\Registration\RegistrationReviewLeaseService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class DocumentVerificationTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Support\P07ReadyRegistration;
 
     protected function setUp(): void
     {
@@ -57,15 +59,28 @@ class DocumentVerificationTest extends TestCase
     public function test_approve_and_revision_requirements_are_recorded_in_history_and_audit(): void
     {
         $admin = $this->admin();
-        $document = $this->documentFor(Registration::factory()->submitted()->create());
+        $registration = $this->readyRegistration();
+        $document = $registration->documents()->firstOrFail();
+        $leases = app(RegistrationReviewLeaseService::class);
+        $lease = $leases->acquire($registration, $admin);
 
-        $this->actingAs($admin)->post(route('admin.document-verification.revision', [$document->registration, $document]), [])->assertSessionHasErrors('reason');
-        $this->actingAs($admin)->post(route('admin.document-verification.revision', [$document->registration, $document]), ['reason' => 'Foto kurang jelas'])->assertRedirect();
+        $this->actingAs($admin)->post(route('admin.document-verification.revision', [$registration, $document]), ['review_generation' => $lease->generation])->assertSessionHasErrors('reason');
+        $this->post(route('admin.document-verification.revision', [$registration, $document]), ['reason' => 'Foto kurang jelas', 'review_generation' => $lease->generation])->assertSessionHas('success');
         $document->refresh();
         $this->assertSame(DocumentVerificationStatus::REVISION_REQUIRED, $document->verification_status);
         $this->assertSame('Foto kurang jelas', $document->verification_reason);
         $this->assertDatabaseHas('registration_document_verifications', ['registration_document_id' => $document->id, 'to_status' => 'REVISION_REQUIRED']);
-        $this->actingAs($admin)->post(route('admin.document-verification.approve', [$document->registration, $document]))->assertRedirect();
+        $this->post(route('admin.document-verification.approve', [$registration, $document]), ['review_generation' => $lease->generation])->assertSessionHas('error');
+        $this->assertSame(DocumentVerificationStatus::REVISION_REQUIRED, $document->fresh()->verification_status);
+        $user = $registration->applicant->user;
+        $this->actingAs($user)->post(route('applicant.documents.upload', $document->document_requirement_id), [
+            'registration_id' => $registration->id, 'expected_data_revision' => $registration->fresh()->data_revision,
+            'file' => UploadedFile::fake()->createWithContent('correction.pdf', "%PDF-1.4\nsynthetic correction\n"),
+        ])->assertSessionHas('success');
+        $registration->refresh();
+        $this->post(route('applicant.registration.submit'), ['registration_id' => $registration->id, 'expected_data_revision' => $registration->data_revision, 'consent' => '1', 'consent_name' => 'Synthetic guardian'])->assertSessionHas('success');
+        $lease = $leases->acquire($registration->fresh(), $admin);
+        $this->actingAs($admin)->post(route('admin.document-verification.approve', [$registration, $document]), ['review_generation' => $lease->generation])->assertSessionHas('success');
         $this->assertDatabaseHas('admin_configuration_audit_logs', ['entity_type' => 'registration_document', 'entity_id' => $document->id, 'action' => 'verification_APPROVED', 'user_id' => $admin->id]);
     }
 
@@ -101,18 +116,23 @@ class DocumentVerificationTest extends TestCase
 
     public function test_queue_shows_interview_batch_title_and_every_document_form_has_csrf_token(): void
     {
-        $registration = Registration::factory()->submitted()->create();
+        $registration = $this->readyRegistration();
         $batch = InterviewBatch::factory()->create([
             'admission_period_id' => $registration->admission_period_id,
             'title' => 'Hari 1 - Gelombang Pagi',
         ]);
         $registration->update(['interview_batch_id' => $batch->id]);
-        $document = $this->documentFor($registration);
+        $document = $registration->documents()->firstOrFail();
+        $admin = $this->admin();
+        app(RegistrationReviewLeaseService::class)->acquire($registration, $admin);
 
-        $response = $this->actingAs($this->admin())
+        $response = $this->actingAs($admin)
             ->get(route('admin.document-verification.index'))
             ->assertOk()
-            ->assertSee('Hari 1 - Gelombang Pagi');
+            ->assertSee('Hari 1 - Gelombang Pagi')
+            ->assertSee('staff-panel')
+            ->assertDontSee('Terkunci')
+            ->assertDontSee('>Segera</span>', false);
 
         foreach (['approve', 'revision', 'reject'] as $action) {
             $url = preg_quote(e(route('admin.document-verification.'.$action, [$registration, $document])), '/');

@@ -61,7 +61,7 @@ class RegistrationEditPolicyTest extends TestCase
         $registration = $this->createVerifiedRegistration();
 
         $registration->reopenWindows()->create([
-            'opened_by' => 1,
+            'opened_by' => User::factory()->admin()->create()->id,
             'reason' => 'Koreksi nama',
             'expires_at' => now()->addMinutes(30),
             'opened_at' => now(),
@@ -80,7 +80,7 @@ class RegistrationEditPolicyTest extends TestCase
         $registration = $this->createVerifiedRegistration();
 
         $registration->reopenWindows()->create([
-            'opened_by' => 1,
+            'opened_by' => User::factory()->admin()->create()->id,
             'reason' => 'Koreksi nama',
             'expires_at' => now()->subMinutes(5),
             'opened_at' => now()->subMinutes(35),

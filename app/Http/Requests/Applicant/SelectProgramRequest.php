@@ -20,6 +20,8 @@ class SelectProgramRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'registration_id' => ['nullable', 'integer', 'min:1'],
+            'expected_data_revision' => ['nullable', 'integer', 'min:1'],
             'admission_period_program_id' => [
                 'required',
                 'integer',

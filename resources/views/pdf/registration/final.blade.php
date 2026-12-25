@@ -19,7 +19,7 @@
     </table>
 
     @if (!empty($document['interview_batch']))
-        <div class="section-title">Jadwal & Lokasi Wawancara Pemetaan</div>
+        <div class="section-title">Jadwal BTA dan Calistung</div>
         <table class="data-table">
             <tr><th>Gelombang / Sesi</th><td><strong>{{ $document['interview_batch']['name'] }}</strong></td></tr>
             <tr><th>Hari & Tanggal</th><td><strong>{{ $document['interview_batch']['interview_date'] }}</strong></td></tr>
@@ -27,6 +27,15 @@
             @if (!empty($document['interview_batch']['description']))
                 <tr><th>Keterangan / Ruang</th><td>{{ $document['interview_batch']['description'] }}</td></tr>
             @endif
+        </table>
+    @endif
+
+    @if (!empty($document['psychology_batch']))
+        <div class="section-title">Jadwal Psikologi (Unggulan)</div>
+        <table class="data-table">
+            <tr><th>Gelombang / Sesi</th><td>{{ $document['psychology_batch']['name'] }}</td></tr>
+            <tr><th>Hari & Tanggal</th><td>{{ $document['psychology_batch']['interview_date'] }}</td></tr>
+            <tr><th>Waktu Kehadiran</th><td>{{ $document['psychology_batch']['start_time'] }} s.d. {{ $document['psychology_batch']['end_time'] }}</td></tr>
         </table>
     @endif
 

@@ -67,7 +67,11 @@ class RegistrationNumberGeneratorService
      */
     public function generateQueueNumber(AdmissionPeriod $period): array
     {
-        $intakeYear = $this->extractIntakeYear($period);
+        $year = trim((string) $period->academic_year);
+        if (preg_match('/\\A(\\d{4})[\\/\\-](\\d{4})\\z/', $year, $parts) !== 1 || (int) $parts[2] !== (int) $parts[1] + 1) {
+            throw new RuntimeException('Tahun ajaran tidak valid untuk penerbitan nomor resmi.');
+        }
+        $intakeYear = substr($parts[2], -2);
 
         DB::table('yearly_registration_sequences')->insertOrIgnore([
             'intake_year' => $intakeYear,

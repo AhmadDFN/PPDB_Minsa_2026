@@ -10,7 +10,8 @@ class InterviewRecapFilterRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null && $this->user()->can('view_interview_recaps');
+        return $this->user()?->canManageInterviewScores() === true
+            && $this->user()->can('view_interview_recaps');
     }
 
     /**

@@ -14,9 +14,11 @@ use App\Exceptions\OtpPhoneLimitException;
 use App\Models\AdmissionPeriod;
 use App\Models\Applicant;
 use App\Models\CommunicationConsent;
+use App\Models\PrestasiInvitation;
 use App\Models\Registration;
 use App\Models\User;
 use App\Services\Authentication\OtpService;
+use App\Services\Authentication\PrestasiInvitationService;
 use App\Support\NikManager;
 use App\Support\PhoneNumber;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +30,8 @@ use RuntimeException;
 class RegisterApplicantAction
 {
     public function __construct(
-        protected OtpService $otpService
+        protected OtpService $otpService,
+        protected PrestasiInvitationService $invitationService = new PrestasiInvitationService,
     ) {}
 
     /**
@@ -58,20 +61,37 @@ class RegisterApplicantAction
         }
 
         $result = DB::transaction(function () use ($data, $nikHash, $encryptedNik, $normalizedPhone, $whatsappConsentGranted) {
-            /** @var User|null $existingUser */
-            $existingUser = User::where('nik_lookup_hash', $nikHash)
-                ->lockForUpdate()
-                ->first();
-
             $activePeriod = AdmissionPeriod::query()
                 ->where('status', AdmissionPeriodStatus::ACTIVE)
                 ->where('is_active', true)
+                ->lockForUpdate()->first();
+
+            /** @var User|null $existingUser */
+            $existingUser = User::where('nik_lookup_hash', $nikHash)
+                ->lockForUpdate()
                 ->first();
 
             // Sprint 1 #2: no period auto-creation or fallback. Registration is gated
             // on an explicitly activated admission period.
             if ($activePeriod === null) {
                 throw new InvalidArgumentException('Periode pendaftaran belum dibuka. Silakan menunggu informasi resmi dari panitia PPDB.');
+            }
+
+            // P06A: resolve optional Prestasi invitation (never infer pathway
+            // from any other field). A supplied code is strict: no fallback to
+            // the public Umum window and no partial acceptance.
+            $rawCode = trim((string) ($data['invitation_code'] ?? ''));
+            $peekedInvitation = null;
+            $isPrestasi = false;
+
+            if ($rawCode !== '') {
+                $peekedInvitation = $this->invitationService->peekActiveForPeriod($rawCode, $activePeriod, $nikHash);
+
+                if ($peekedInvitation === null) {
+                    throw new InvalidArgumentException(PrestasiInvitationService::GENERIC_REJECTION);
+                }
+
+                $isPrestasi = true;
             }
 
             if ($existingUser) {
@@ -111,18 +131,44 @@ class RegisterApplicantAction
                 $registration = Registration::query()
                     ->where('applicant_id', $applicant->id)
                     ->where('admission_period_id', $activePeriod->id)
-                    ->first();
+                    ->lockForUpdate()->first();
 
                 if (! $registration) {
-                    $registration = Registration::create([
+                    if ($applicant->registrations()->where('pathway', 'prestasi')->exists()
+                        || (! $isPrestasi && ! $activePeriod->isOpenForPathway('umum'))) {
+                        throw new InvalidArgumentException(PrestasiInvitationService::GENERIC_REJECTION);
+                    }
+                    $registration = new Registration([
                         'applicant_id' => $applicant->id,
                         'admission_period_id' => $activePeriod->id,
                         'registration_number' => $regNumber,
                         'status' => RegistrationStatus::DRAFT,
                         'data_revision' => 1,
+                        'family_contact_required' => true,
                     ]);
+                    if ($isPrestasi) {
+                        $registration->forceFill(['pathway' => 'prestasi']);
+                    }
+                    $registration->save();
                 } else {
                     $regNumber = $registration->registration_number;
+                }
+
+                // P06A: private recovery must never switch pathway or reserve a
+                // second token. A code is only accepted for an existing Prestasi
+                // registration; without a code the reservation is left untouched.
+                if ($isPrestasi) {
+                    if ($registration->pathway !== 'prestasi') {
+                        throw new InvalidArgumentException(PrestasiInvitationService::GENERIC_REJECTION);
+                    }
+
+                    $this->reserveInvitation($peekedInvitation, $registration, $nikHash, $activePeriod);
+                } elseif ($registration->pathway === 'prestasi') {
+                    try {
+                        $this->invitationService->reservedForRegistration($registration, $nikHash, $activePeriod);
+                    } catch (RuntimeException) {
+                        throw new InvalidArgumentException(PrestasiInvitationService::GENERIC_REJECTION);
+                    }
                 }
 
                 // Record or update initial consent
@@ -154,6 +200,13 @@ class RegisterApplicantAction
             }
 
             // Rule A: New Registration
+            // P06A: public registration requires an open Umum window. Prestasi
+            // requires a validated invitation already peeked above; the strict
+            // re-check happens under lock after the registration row exists.
+            if (! $isPrestasi && ! $activePeriod->isOpenForPathway('umum')) {
+                throw new InvalidArgumentException('Periode pendaftaran jalur Umum sudah ditutup. Silakan menunggu informasi resmi dari panitia PPDB.');
+            }
+
             /** @var User $user */
             $user = User::create([
                 'name' => trim($data['full_name']),
@@ -179,13 +232,22 @@ class RegisterApplicantAction
                 'birth_date' => $data['birth_date'] ?? null,
             ]);
 
-            $registration = Registration::create([
+            $registration = new Registration([
                 'applicant_id' => $applicant->id,
                 'admission_period_id' => $activePeriod->id,
                 'registration_number' => null,
                 'status' => RegistrationStatus::DRAFT,
                 'data_revision' => 1,
+                'family_contact_required' => true,
             ]);
+            if ($isPrestasi) {
+                $registration->forceFill(['pathway' => 'prestasi']);
+            }
+            $registration->save();
+
+            if ($isPrestasi) {
+                $this->reserveInvitation($peekedInvitation, $registration, $nikHash, $activePeriod);
+            }
 
             // Record initial consent
             $registration->consent()->create([
@@ -238,6 +300,27 @@ class RegisterApplicantAction
             'otp_error' => $otpError,
             'registration_number' => $result['registration_number'],
         ];
+    }
+
+    /**
+     * Reserve under lock; convert service rejections to InvalidArgumentException
+     * so the registration transaction rolls back atomically (P06A).
+     */
+    private function reserveInvitation(
+        ?PrestasiInvitation $invitation,
+        Registration $registration,
+        string $nikHash,
+        AdmissionPeriod $period,
+    ): void {
+        if ($invitation === null) {
+            throw new InvalidArgumentException(PrestasiInvitationService::GENERIC_REJECTION);
+        }
+
+        try {
+            $this->invitationService->reserveForRegistration($invitation, $registration, $nikHash, $period);
+        } catch (RuntimeException) {
+            throw new InvalidArgumentException(PrestasiInvitationService::GENERIC_REJECTION);
+        }
     }
 
     private function recordWhatsappConsent(User $user, Registration $registration, bool $isGranted): void

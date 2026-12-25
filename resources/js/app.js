@@ -1,3 +1,5 @@
+import './applicant-section-draft.js';
+
 /**
  * PPDB Minsatama — Client-side JavaScript
  * Lightweight, accessible Vanilla JavaScript (No heavyweight frameworks)

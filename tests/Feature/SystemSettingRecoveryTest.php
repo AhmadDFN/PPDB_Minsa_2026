@@ -128,6 +128,7 @@ class SystemSettingRecoveryTest extends TestCase
         ]);
         $admin->assignRole('superadmin');
 
+        $this->flushSession(); // Simulate a separate login, not a reused applicant session.
         $this->actingAs($admin);
         $this->get(route('admin.dashboard'))->assertOk();
         $this->get(route('admin.applicants.index'))->assertOk();

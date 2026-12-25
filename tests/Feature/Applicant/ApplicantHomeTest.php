@@ -26,6 +26,7 @@ use App\Models\RegistrationDocument;
 use App\Models\User;
 use App\Support\NikManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -167,6 +168,11 @@ class ApplicantHomeTest extends TestCase
         $this->submit();
         $this->review($this->familyCard, DocumentVerificationStatus::REVISION_REQUIRED, 'Bagian bawah kartu terpotong.');
 
+        $this->assertHome('waiting_review', 'Giliran panitia', 'Anda tinggal menunggu')
+            ->assertDontSee('Bagian bawah kartu terpotong.');
+
+        $this->returnToApplicant();
+
         $this->assertHome('fix', 'Langkah Anda sekarang', 'Foto ulang Kartu Keluarga', 'Foto ulang KK', $this->documentUrl($this->familyCard))
             ->assertSee('Catatan panitia: Bagian bawah kartu terpotong.')
             ->assertSee('1 perlu diperbaiki')
@@ -178,17 +184,28 @@ class ApplicantHomeTest extends TestCase
         $this->submit();
         $this->review($this->familyCard, DocumentVerificationStatus::REVISION_REQUIRED, 'Buram.');
         $this->review($this->birthCertificate, DocumentVerificationStatus::REJECTED, 'Bukan akta anak ini.');
+        $this->returnToApplicant();
 
         $this->assertHome('fix', 'Langkah Anda sekarang', 'Perbaiki 2 berkas', 'Mulai perbaiki', $this->documentUrl($this->familyCard))
             ->assertSee('Catatan panitia: Buram.')
             ->assertSee('Catatan panitia: Bukan akta anak ini.');
     }
 
-    public function test_applicant_waits_again_after_the_returned_document_is_replaced(): void
+    public function test_replaced_document_must_be_sent_again_before_waiting(): void
     {
         $this->submit();
         $this->review($this->familyCard, DocumentVerificationStatus::REVISION_REQUIRED, 'Buram.');
+        $this->returnToApplicant();
         $this->review($this->familyCard, DocumentVerificationStatus::PENDING, null);
+
+        $this->assertHome('resubmit', 'Langkah Anda sekarang', 'Kirim ulang pendaftaran', 'Periksa dan kirim ulang', route('applicant.registration.review'))
+            ->assertSee('belum dikirim lagi ke panitia')
+            ->assertSee('Perlu dikirim ulang');
+
+        $this->registration->forceFill([
+            'review_returned_at' => null,
+            'submitted_data_revision' => $this->registration->data_revision,
+        ])->save();
 
         $this->assertHome('waiting_review', 'Giliran panitia', 'Anda tinggal menunggu');
     }
@@ -207,6 +224,7 @@ class ApplicantHomeTest extends TestCase
     {
         $this->submit();
         $this->review($this->familyCard, DocumentVerificationStatus::REVISION_REQUIRED, 'Buram.');
+        $this->returnToApplicant();
         $this->period->update(['end_date' => now()->subHour()]);
 
         $this->assertHome('fix_locked', 'Langkah Anda sekarang', 'Kartu Keluarga perlu diperbaiki')
@@ -235,7 +253,104 @@ class ApplicantHomeTest extends TestCase
         $this->submit();
         $this->registration->update(['verified_at' => now(), 'registration_number' => '270001']);
 
-        $this->assertHome('waiting_schedule', 'Giliran panitia', 'Tunggu jadwal datang', 'Buat bukti pendaftaran', route('applicant.registration.pdf.final'));
+        $this->assertHome('waiting_schedule', 'Giliran panitia', 'Tunggu jadwal datang')
+            ->assertSee('Bukti bernomor bisa dibuat setelah semua jadwal wajib diterbitkan.')
+            ->assertDontSee(route('applicant.registration.pdf.final'), false);
+    }
+
+    public function test_schedule_stays_hidden_until_it_is_published(): void
+    {
+        $this->schedule('2026-11-25', isPublished: false);
+
+        $this->assertHome('waiting_schedule', 'Giliran panitia', 'Tunggu jadwal datang')
+            ->assertDontSee('25 November 2026')
+            ->assertDontSee('25 Nov')
+            ->assertDontSee('Gelombang contoh');
+    }
+
+    public function test_applicant_can_ask_for_another_schedule_from_the_dashboard(): void
+    {
+        $this->schedule('2026-11-25');
+        $target = InterviewBatch::factory()->create([
+            'admission_period_id' => $this->period->id,
+            'interview_date' => '2026-11-26',
+            'start_time' => '09:00:00',
+            'end_time' => '11:00:00',
+            'title' => 'Gelombang lain',
+        ]);
+        $other = Registration::query()->create([
+            'applicant_id' => Applicant::factory()->create()->id,
+            'admission_period_id' => $this->period->id,
+            'admission_period_program_id' => $this->registration->admission_period_program_id,
+            'status' => RegistrationStatus::SUBMITTED,
+            'data_revision' => 1,
+        ]);
+        $other->forceFill([
+            'submitted_data_revision' => 1,
+            'verified_at' => now(),
+            'registration_number' => '270002',
+            'interview_batch_id' => $target->id,
+            'common_published_at' => now()->subMinute(),
+        ])->save();
+
+        $this->assertHome('come_to_school', 'Langkah Anda sekarang', 'Datang ke madrasah')
+            ->assertSee('Minta jadwal lain')
+            ->assertSee('Kamis, 26 November 2026, pukul 09.00 sampai 11.00 WIB (Gelombang lain)');
+
+        $this->post(route('applicant.schedule.request', $this->registration), [
+            'kind' => 'common',
+            'target_batch_id' => $target->id,
+            'expected_schedule_revision' => (int) $this->registration->fresh()->schedule_revision,
+            'reason' => 'Anak sakit.',
+        ])->assertSessionHas('success');
+
+        $this->assertHome('come_to_school', 'Langkah Anda sekarang', 'Datang ke madrasah')
+            ->assertSee('Permintaan jadwal BTA dan Calistung')
+            ->assertSee('Batalkan permintaan')
+            ->assertDontSee('Minta jadwal lain');
+    }
+
+    public function test_reopened_registration_only_offers_the_opened_sections(): void
+    {
+        $this->submit();
+        $this->registration->reopenWindows()->create([
+            'opened_by' => $this->user->id,
+            'reason' => 'Alamat belum sesuai KK.',
+            'expires_at' => now()->addDay(),
+            'opened_at' => now(),
+            'sections' => ['address'],
+        ]);
+
+        $this->assertHome('reopened', 'Langkah Anda sekarang', 'Perbaiki data Anda')
+            ->assertSee('aria-label="Ubah Alamat"', false)
+            ->assertDontSee('aria-label="Ubah Data Anak"', false);
+    }
+
+    public function test_family_contact_is_a_part_when_the_registration_requires_it(): void
+    {
+        $this->completeForms();
+        $this->registration->update(['family_contact_required' => true]);
+
+        $this->assertHome('filling', 'Langkah Anda sekarang', 'Lanjut isi Kontak Keluarga', 'Lanjutkan', route('applicant.parents.edit'))
+            ->assertSee('6 dari 8 bagian selesai');
+    }
+
+    public function test_unsaved_automatic_draft_is_resolved_before_sending(): void
+    {
+        $this->completeForms();
+        $this->upload($this->familyCard);
+        $this->upload($this->birthCertificate);
+        DB::table('registration_section_drafts')->insert([
+            'registration_id' => $this->registration->id,
+            'section' => 'address',
+            'base_revision' => 1,
+            'section_revision' => 1,
+            'payload' => 'terenkripsi',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->assertHome('unsaved_draft', 'Langkah Anda sekarang', 'Simpan isian yang tertunda', 'Buka isiannya', route('applicant.address.edit'));
     }
 
     public function test_scheduled_applicant_sees_the_day_and_time(): void
@@ -442,10 +557,23 @@ class ApplicantHomeTest extends TestCase
         $this->completeForms();
         $this->upload($this->familyCard);
         $this->upload($this->birthCertificate);
-        $this->registration->update(['status' => RegistrationStatus::SUBMITTED, 'submitted_at' => now()]);
+        $this->registration->forceFill([
+            'status' => RegistrationStatus::SUBMITTED,
+            'submitted_at' => now(),
+            'submitted_data_revision' => $this->registration->data_revision,
+        ])->save();
     }
 
-    private function schedule(string $date): void
+    /** Panitia selesai memeriksa dan mengembalikan pendaftaran, sama seperti VerificationQueueService. */
+    private function returnToApplicant(): void
+    {
+        $this->registration->forceFill([
+            'review_returned_at' => now(),
+            'data_revision' => $this->registration->data_revision + 1,
+        ])->save();
+    }
+
+    private function schedule(string $date, bool $isPublished = true): void
     {
         $this->submit();
         $batch = InterviewBatch::factory()->create([
@@ -453,11 +581,13 @@ class ApplicantHomeTest extends TestCase
             'interview_date' => $date,
             'start_time' => '08:00:00',
             'end_time' => '10:00:00',
+            'title' => 'Gelombang contoh',
         ]);
-        $this->registration->update([
+        $this->registration->forceFill([
             'verified_at' => now(),
             'registration_number' => '270001',
             'interview_batch_id' => $batch->id,
-        ]);
+            'common_published_at' => $isPublished ? now()->subMinute() : null,
+        ])->save();
     }
 }

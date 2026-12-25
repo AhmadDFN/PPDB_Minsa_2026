@@ -63,6 +63,9 @@
                     @php
                         $document = $documents->get($requirement->id);
                         $effectiveMaxSizeKb = min($globalMaxSizeKb, (int) $requirement->max_size_kb);
+                        $isPrestasiRecommendation = $registration
+                            && $registration->pathway === 'prestasi'
+                            && strtoupper((string) $requirement->code) === 'SURAT_REKOMENDASI_PRESTASI';
                     @endphp
 
                     <x-ui.card id="berkas-{{ $requirement->id }}" class="p-5 sm:p-6 border-white/10 scroll-mt-28">
@@ -81,7 +84,10 @@
                                 @endif
                                 <p class="text-xs text-[#8892A8] mt-2">
                                     Format: {{ str_replace(',', ', ', $requirement->allowed_mimes) }}
-                                    &bull; Maksimum {{ $effectiveMaxSizeKb }} KB
+                                    &bull; <span id="max-size-kb-{{ $requirement->id }}">{{ $effectiveMaxSizeKb }}</span> KB
+                                    @if ($requirement->is_required)
+                                        <span class="text-red-400 text-xs ml-2">* Wajib sesuai format</span>
+                                    @endif
                                 </p>
                             </div>
 
@@ -124,6 +130,28 @@
                                 class="mt-4 space-y-3"
                             >
                                 @csrf
+                                @if ($registration?->isSubmitted())
+                                    <input type="hidden" name="registration_id" value="{{ old('registration_id', $registration->id) }}">
+                                    <input type="hidden" name="expected_data_revision" value="{{ old('expected_data_revision', $registration->data_revision) }}">
+                                @endif
+                                @if ($isPrestasiRecommendation)
+                                    <div>
+                                        <label for="recommendation-source-{{ $requirement->id }}" class="block text-xs font-semibold text-[#F0F4F8]">
+                                            Sumber surat rekomendasi <span class="text-red-400">*</span>
+                                        </label>
+                                        <select
+                                            id="recommendation-source-{{ $requirement->id }}"
+                                            name="recommendation_source"
+                                            class="form-input w-full"
+                                            required
+                                        >
+                                            <option value="">Pilih sumber rekomendasi</option>
+                                            <option value="tk_ra_paud_asal" @selected(old('recommendation_source', $registration?->recommendation_source) === 'tk_ra_paud_asal')>TK/RA/PAUD Asal</option>
+                                            <option value="min_1_kota_madiun" @selected(old('recommendation_source', $registration?->recommendation_source) === 'min_1_kota_madiun')>MIN 1 Kota Madiun</option>
+                                        </select>
+                                        <p class="text-xs text-[#8892A8]">Pilih lembaga yang menerbitkan surat rekomendasi Prestasi.</p>
+                                    </div>
+                                @endif
                                 <label for="document-file-{{ $requirement->id }}" class="block text-xs font-semibold text-[#F0F4F8]">
                                     {{ $document ? 'Pilih berkas pengganti' : 'Pilih berkas' }}
                                     @if ($requirement->is_required && ! $document)
@@ -135,7 +163,7 @@
                                     class="document-upload-input block w-full text-sm text-[#F0F4F8] file:mr-3 file:rounded-lg file:border-0 file:bg-primary-500/10 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-primary-300 hover:file:bg-primary-500/15"
                                     type="file"
                                     name="file"
-                                    accept=".pdf,.jpg,.jpeg,.png"
+                                    accept="{{ $requirement->allowed_mimes }}"
                                     data-max-size-kb="{{ $effectiveMaxSizeKb }}"
                                     @if ($requirement->is_required && ! $document) required @endif
                                 >

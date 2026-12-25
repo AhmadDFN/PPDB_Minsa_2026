@@ -10,8 +10,6 @@ use App\Services\Authentication\Delivery\ArrayOtpDelivery;
 use App\Services\Authentication\Delivery\FonnteOtpDelivery;
 use App\Services\Authentication\Delivery\LogOtpDelivery;
 use App\Services\Authentication\Delivery\NullOtpDelivery;
-use App\Services\Communication\CommunicationChannelService;
-use App\Services\Communication\WhatsAppProviderResolver;
 use InvalidArgumentException;
 
 class OtpDeliveryService implements OtpDeliveryInterface
@@ -37,9 +35,9 @@ class OtpDeliveryService implements OtpDeliveryInterface
      */
     protected function resolveDriver(): ?OtpDeliveryInterface
     {
-        $channels = app(CommunicationChannelService::class);
+        $channels = app(\App\Services\Communication\CommunicationChannelService::class);
         if ($channels->databaseModeEnabled()) {
-            return match (app(WhatsAppProviderResolver::class)->activeChannel()?->provider_code) {
+            return match (app(\App\Services\Communication\WhatsAppProviderResolver::class)->activeChannel()?->provider_code) {
                 'watzap' => app(Delivery\WatzapOtpDelivery::class),
                 'fonnte' => new FonnteOtpDelivery,
                 default => null,

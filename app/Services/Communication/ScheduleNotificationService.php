@@ -12,6 +12,7 @@ use App\Models\InterviewBatch;
 use App\Models\NonConsentContactLog;
 use App\Models\Registration;
 use App\Models\User;
+use App\Services\Interview\InterviewScheduleService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -30,7 +31,7 @@ class ScheduleNotificationService
             ->whereNotNull('verified_at')
             ->with(['applicant.user', 'admissionPeriodProgram.program'])
             ->orderBy('queue_sequence')
-            ->get();
+            ->get()->filter(fn (Registration $registration) => $this->isCurrentPublishedBatch($registration, $batch))->values();
     }
 
     /**
@@ -71,9 +72,15 @@ class ScheduleNotificationService
      * Stable hash of the batch's last update timestamp. Changes when the schedule changes,
      * which invalidates prior idempotency keys for schedule_change notifications.
      */
-    public function scheduleVersion(InterviewBatch $batch): string
+    public function isCurrentPublishedBatch(Registration $registration, InterviewBatch $batch): bool
     {
-        return hash('sha256', $batch->updated_at?->toIso8601String() ?? '');
+        return (app(InterviewScheduleService::class)->publishedSchedule($registration)['common']['batch_id'] ?? null) === $batch->id;
+    }
+
+    public function scheduleVersion(InterviewBatch $batch, ?Registration $registration = null): string
+    {
+        return hash('sha256', implode('|', [$batch->id, $batch->updated_at?->toIso8601String(), $batch->interview_date?->toDateString(),
+            $batch->start_time, $batch->end_time, $batch->title, $registration?->schedule_revision]));
     }
 
     /**
@@ -102,6 +109,10 @@ class ScheduleNotificationService
         DB::transaction(function () use ($registrations, $batch, $type, $version, $templateKey, &$created, &$nonConsent): void {
             foreach ($registrations as $registration) {
                 /** @var Registration $registration */
+                if (! $this->isCurrentPublishedBatch($registration, $batch)) {
+                    continue;
+                }
+                $version = $this->scheduleVersion($batch, $registration);
                 $user = $registration->applicant?->user;
                 $hasConsent = $user?->hasCommunicationConsent(CommunicationConsent::WHATSAPP_COMMUNICATION) ?? false;
 

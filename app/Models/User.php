@@ -118,6 +118,26 @@ class User extends Authenticatable
         return $this->account_type === AccountType::ADMIN;
     }
 
+    public function canRegenerateInitialPassword(): bool
+    {
+        $roles = $this->getRoleNames()->all();
+
+        return $this->isAdmin() && $this->account_status === AccountStatus::ACTIVE
+            && count($roles) === 1 && in_array($roles[0], ['admin_ppdb', 'superadmin'], true)
+            && $this->can('regenerate_initial_password') && $this->can('view_applicants');
+    }
+
+    /**
+     * Interview scores and notes are reserved for an active, unambiguous superadmin.
+     * Do not rely on stale or directly assigned score permissions.
+     */
+    public function canManageInterviewScores(): bool
+    {
+        return $this->isAdmin()
+            && $this->account_status === AccountStatus::ACTIVE
+            && $this->getRoleNames()->all() === ['superadmin'];
+    }
+
     /**
      * Get decrypted NIK (use with extreme care, never serialize publicly).
      */

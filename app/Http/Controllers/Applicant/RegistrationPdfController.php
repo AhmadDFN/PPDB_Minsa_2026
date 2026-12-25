@@ -59,7 +59,7 @@ class RegistrationPdfController extends Controller
             PdfDocumentType::SUBMISSION_RECEIPT => 'Bukti-Pengiriman',
             PdfDocumentType::DRAFT => 'Draf-Pendaftaran',
         };
-        $filename = $filenamePrefix.'-v'.$ownedVersion->version_number.'.pdf';
+        $filename = $filenamePrefix.($ownedVersion->isOutdated() ? '-tidak-berlaku' : '').'-v'.$ownedVersion->version_number.'.pdf';
 
         return response($contents, 200, [
             'Content-Type' => 'application/pdf',

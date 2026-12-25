@@ -36,16 +36,18 @@ class ApplicantRegisterController extends Controller
         ApplicantRegisterRequest $request,
         RegisterApplicantAction $action
     ): RedirectResponse {
-        // Loose per-IP limit: many families may share the school WiFi.
+        $ipLimit = (int) config('ppdb.registration_ip_limit', 30);
         $throttleKey = 'register:ip:'.$request->ip();
-        if (RateLimiter::tooManyAttempts($throttleKey, 30)) {
+        if ($ipLimit !== 0 && RateLimiter::tooManyAttempts($throttleKey, $ipLimit)) {
             $minutes = max(1, (int) ceil(RateLimiter::availableIn($throttleKey) / 60));
 
             return back()
                 ->withInput($request->except(['consent', 'invitation_code']))
                 ->withErrors(['nik' => "Terlalu banyak pendaftaran dari jaringan ini. Silakan coba lagi dalam {$minutes} menit."]);
         }
-        RateLimiter::hit($throttleKey, 600);
+        if ($ipLimit !== 0) {
+            RateLimiter::hit($throttleKey, 600);
+        }
 
         try {
             $result = $action->execute($request->validated());
@@ -83,7 +85,7 @@ class ApplicantRegisterController extends Controller
                 ->withErrors(['phone' => $e->getMessage()]);
         } catch (InvalidArgumentException $e) {
             return back()
-                ->withInput($request->except(['consent']))
+                ->withInput($request->except(['consent', 'invitation_code']))
                 ->withErrors(['nik' => $e->getMessage()]);
         }
     }

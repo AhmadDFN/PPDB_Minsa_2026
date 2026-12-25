@@ -68,7 +68,7 @@
             </a>
         @endcan
 
-        @can('reopen_registration')
+        @if(\App\Models\RegistrationReopenWindow::authorizedOperator(auth()->user()))
             <a
                 href="{{ route('admin.registrations.index') }}"
                 class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.registrations*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}"
@@ -78,7 +78,7 @@
                 </svg>
                 <span>Buka Ulang Pendaftaran</span>
             </a>
-        @endcan
+        @endif
 
         @can('verify_documents')
         <a href="{{ route('admin.document-verification.index') }}"
@@ -92,6 +92,19 @@
             Konfigurasi PPDBM
         </div>
         @endcanany
+
+        @if(auth()->user()?->getRoleNames()->all() === ['superadmin'])
+        <a href="{{ route('admin.annual-config.index') }}"
+            class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.annual-config.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}">
+            <span class="w-5 text-center">◈</span><span>Konfigurasi Tahunan</span>
+        </a>
+        @if (Route::has('admin.prestasi-invitations.index'))
+        <a href="{{ route('admin.prestasi-invitations.index') }}"
+            class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.prestasi-invitations.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}">
+            <span class="w-5 text-center">✉</span><span>Undangan Prestasi</span>
+        </a>
+        @endif
+        @endif
 
         @can('manage_admission_periods')
         <a href="{{ route('admin.admission-periods.index') }}"
@@ -114,23 +127,28 @@
         </a>
         @endcan
 
-        @if(auth()->user()?->can('interview.manage_master') || auth()->user()?->can('view_interview_recaps'))
+        @if(auth()->user()?->can('interview.manage_master') || auth()->user()?->canManageInterviewScores())
         <div class="pt-5 px-3 pb-2 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
             Modul Wawancara
         </div>
         @endif
 
-        @can('view_interview_recaps')
-        <a href="{{ route('admin.interview-recaps.index') }}"
+        @if(auth()->user()?->canManageInterviewScores())
+        @if(auth()->user()?->canManageInterviewScores() && auth()->user()->can('interview.manage_master'))
+<a href="{{ route('admin.interview-assignments.index') }}" class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-700">Penugasan Pewawancara</a>
+@endif
+<a href="{{ route('admin.interview-recaps.index') }}"
             class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.interview-recaps.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}">
             <svg class="w-5 h-5 {{ request()->routeIs('admin.interview-recaps.*') ? 'text-primary-600' : 'text-gray-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
             <span>Rekap Nilai Wawancara</span>
         </a>
-        @endcan
+        @endif
 
         @can('verify_documents')
+                <a href="{{ route('admin.interview-attendance.index') }}" class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-700">Kehadiran &amp; Dokumen Fisik</a>
+<a href="{{ route('admin.interview-scheduling.index') }}" class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50">Operasi Penjadwalan</a>
         <a href="{{ route('admin.schedule-notifications.index') }}"
             class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.schedule-notifications.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}">
             <svg class="w-5 h-5 {{ request()->routeIs('admin.schedule-notifications.*') ? 'text-primary-600' : 'text-gray-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">

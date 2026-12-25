@@ -48,6 +48,12 @@ class ApplicantGuardian extends Model
         'residence_status',
     ];
 
+    protected $hidden = [
+        'nik',
+        'nik_encrypted',
+        'nik_lookup_hash',
+    ];
+
     protected function casts(): array
     {
         return [

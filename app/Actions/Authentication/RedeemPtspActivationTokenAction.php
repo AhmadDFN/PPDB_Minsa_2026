@@ -6,11 +6,15 @@ namespace App\Actions\Authentication;
 
 use App\Enums\AccountStatus;
 use App\Enums\OtpPurpose;
+use App\Models\AdmissionPeriod;
 use App\Models\PtspActivationToken;
 use App\Models\User;
 use App\Services\Authentication\OtpService;
+use App\Services\Authentication\PrestasiInvitationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class RedeemPtspActivationTokenAction
 {
@@ -30,13 +34,7 @@ class RedeemPtspActivationTokenAction
      */
     public function execute(string $plainToken, string $password, bool $isAutoPassword = false): User
     {
-        return DB::transaction(function () use ($plainToken, $password, $isAutoPassword): User {
-            return $this->consume(
-                $this->lockValidToken('token_hash', hash('sha256', $plainToken)),
-                $password,
-                $isAutoPassword,
-            );
-        });
+        return $this->executeByHash('token_hash', hash('sha256', $plainToken), $password, $isAutoPassword);
     }
 
     /**
@@ -46,12 +44,20 @@ class RedeemPtspActivationTokenAction
      */
     public function executeManualCode(string $manualCode, string $password, bool $isAutoPassword = false): User
     {
-        return DB::transaction(function () use ($manualCode, $password, $isAutoPassword): User {
-            return $this->consume(
-                $this->lockValidToken('manual_code_hash', hash('sha256', $this->normalizeManualCode($manualCode))),
-                $password,
-                $isAutoPassword,
-            );
+        return $this->executeByHash('manual_code_hash', hash('sha256', $this->normalizeManualCode($manualCode)), $password, $isAutoPassword);
+    }
+
+    private function executeByHash(string $column, string $hash, string $password, bool $isAutoPassword): User
+    {
+        return DB::transaction(function () use ($column, $hash, $password, $isAutoPassword): User {
+            $candidate = PtspActivationToken::query()->where($column, $hash)->first();
+            abort_if($candidate === null, 404);
+            $period = app(PrestasiInvitationService::class)->lockPrivatePeriodForUser($candidate->user_id);
+            $user = User::query()->lockForUpdate()->findOrFail($candidate->user_id);
+            $token = $this->lockValidToken($column, $hash);
+            abort_if($token->user_id !== $user->id, 404);
+
+            return $this->consume($token, $user, $period, $password, $isAutoPassword);
         });
     }
 
@@ -69,9 +75,8 @@ class RedeemPtspActivationTokenAction
         return $token;
     }
 
-    private function consume(PtspActivationToken $token, string $password, bool $isAutoPassword = false): User
+    private function consume(PtspActivationToken $token, User $user, ?AdmissionPeriod $period, string $password, bool $isAutoPassword = false): User
     {
-        $user = User::query()->lockForUpdate()->findOrFail($token->user_id);
         abort_if($user->account_status !== AccountStatus::PENDING_ACTIVATION, 404);
 
         $user->update([
@@ -84,6 +89,14 @@ class RedeemPtspActivationTokenAction
             'password_is_initial' => $isAutoPassword,
             'password_changed_at' => $isAutoPassword ? null : now(),
         ]);
+
+        // P06A: atomic invitation consumption for Prestasi registrations.
+        // Invalidated invitation blocks activation (fail closed).
+        try {
+            app(PrestasiInvitationService::class)->consumeForActivation($user, $period);
+        } catch (RuntimeException) {
+            throw new HttpException(404, PrestasiInvitationService::GENERIC_REJECTION);
+        }
 
         foreach ([OtpPurpose::ACTIVATION, OtpPurpose::PASSWORD_RESET] as $purpose) {
             $this->otpService->invalidatePrevious($user, $purpose->value);

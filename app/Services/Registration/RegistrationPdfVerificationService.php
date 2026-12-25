@@ -54,7 +54,8 @@ class RegistrationPdfVerificationService
 
         $status = 'unavailable';
         if ($fileIsVerified) {
-            $status = ! $registration->isSubmitted() || $version->isOutdated()
+            $status = ! $registration->isSubmitted() || ! $registration->isVerified() || $version->isOutdated()
+                || app(VerificationQueueService::class)->hasActiveReopen($registration)
                 ? 'outdated'
                 : ((int) $latestVersionNumber === $version->version_number ? 'current' : 'superseded');
         }

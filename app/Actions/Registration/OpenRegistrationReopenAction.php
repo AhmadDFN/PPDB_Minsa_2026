@@ -9,6 +9,7 @@ use App\Models\Registration;
 use App\Models\RegistrationLog;
 use App\Models\RegistrationReopenWindow;
 use App\Models\User;
+use App\Services\Registration\RegistrationReviewLeaseService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -20,10 +21,17 @@ class OpenRegistrationReopenAction
         Registration $registration,
         User $actor,
         string $reason,
-        string $expiresAt
+        string $expiresAt,
+        array $sections = []
     ): RegistrationReopenWindow {
-        if (! $actor->can('reopen_registration')) {
+        if (! RegistrationReopenWindow::authorizedOperator($actor)) {
             throw new HttpException(403);
+        }
+
+        if ($sections === [] || array_filter($sections, fn ($value) => ! is_string($value)) !== []
+            || array_diff($sections, RegistrationReopenWindow::SECTIONS) !== []
+            || count($sections) !== count(array_unique($sections))) {
+            throw ValidationException::withMessages(['sections' => 'Pilih bagian edit ulang yang valid.']);
         }
 
         $reason = trim($reason);
@@ -41,7 +49,7 @@ class OpenRegistrationReopenAction
             ]);
         }
 
-        return DB::transaction(function () use ($registration, $actor, $reason, $expiration): RegistrationReopenWindow {
+        return DB::transaction(function () use ($registration, $actor, $reason, $expiration, $sections): RegistrationReopenWindow {
             $period = AdmissionPeriod::query()
                 ->whereKey($registration->admission_period_id)
                 ->lockForUpdate()
@@ -52,15 +60,13 @@ class OpenRegistrationReopenAction
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            abort_unless(RegistrationReopenWindow::authorizedOperator($actor), 403);
+            if (app(RegistrationReviewLeaseService::class)->hasActive($lockedRegistration)) {
+                throw ValidationException::withMessages(['registration' => 'Pendaftaran sedang diperiksa petugas.']);
+            }
             if (! $lockedRegistration->isSubmitted()) {
                 throw ValidationException::withMessages([
                     'registration' => 'Akses edit ulang hanya dapat dibuka untuk pendaftaran yang telah dikirim.',
-                ]);
-            }
-
-            if ($period->isOpen()) {
-                throw ValidationException::withMessages([
-                    'registration' => 'Akses edit ulang hanya dapat dibuka setelah periode pendaftaran ditutup.',
                 ]);
             }
 
@@ -83,6 +89,7 @@ class OpenRegistrationReopenAction
                 'reason' => $reason,
                 'opened_at' => $openedAt,
                 'expires_at' => $expiration,
+                'sections' => array_values($sections),
             ]);
 
             RegistrationLog::query()->create([
@@ -93,6 +100,7 @@ class OpenRegistrationReopenAction
                 'to_revision' => $lockedRegistration->data_revision,
                 'changes' => [
                     'reopen_window_id' => $window->id,
+                    'sections' => array_values($sections),
                     'reason' => $reason,
                     'opened_at' => $openedAt->toISOString(),
                     'expires_at' => $expiration->toISOString(),

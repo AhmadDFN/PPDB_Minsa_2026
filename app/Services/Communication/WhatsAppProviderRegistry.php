@@ -6,7 +6,6 @@ namespace App\Services\Communication;
 
 use App\Contracts\WhatsAppProviderInterface;
 use App\Services\Communication\Providers\FonnteProvider;
-use App\Services\Communication\Providers\WatzapProvider;
 use InvalidArgumentException;
 
 class WhatsAppProviderRegistry
@@ -14,7 +13,7 @@ class WhatsAppProviderRegistry
     /** @return array<string, WhatsAppProviderInterface> */
     public function all(): array
     {
-        return ['fonnte' => app(FonnteProvider::class), 'watzap' => app(WatzapProvider::class)];
+        return ['fonnte' => app(FonnteProvider::class), 'watzap' => app(\App\Services\Communication\Providers\WatzapProvider::class)];
     }
 
     public function get(string $code): WhatsAppProviderInterface

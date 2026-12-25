@@ -25,6 +25,15 @@ class OtpWaitlistTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_rehearsal_shared_network_allows_fifty_registrations(): void
+    {
+        config(['ppdb.registration_ip_limit' => 0, 'ppdb.otp.global_max_per_window' => 100]);
+        for ($i = 1; $i <= 50; $i++) {
+            $this->register($i, sprintf('0812345%05d', $i))->assertSessionHasNoErrors();
+        }
+        $this->assertSame(50, User::query()->count());
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

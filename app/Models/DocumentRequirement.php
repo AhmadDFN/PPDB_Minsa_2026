@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Services\Document\DocumentRequirementService;
+use App\Services\Document\DocumentUploadService;
 use Database\Factories\DocumentRequirementFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,8 +21,30 @@ class DocumentRequirement extends Model
     protected static function booted(): void
     {
         static::saving(function (self $requirement): void {
+            $isRecommendation = strtoupper(trim((string) $requirement->code)) === DocumentRequirementService::RECOMMENDATION_CODE;
+            if ($requirement->exists && strtoupper(trim((string) $requirement->getRawOriginal('code'))) === DocumentRequirementService::RECOMMENDATION_CODE
+                && ($requirement->isDirty('code') || $requirement->isDirty('admission_period_id'))) {
+                throw ValidationException::withMessages(['code' => 'Persyaratan rekomendasi Prestasi tidak dapat dipindahkan atau diganti kodenya.']);
+            }
+            if ($isRecommendation) {
+                if ($requirement->exists && $requirement->isDirty('code')) {
+                    throw ValidationException::withMessages(['code' => 'Buat persyaratan rekomendasi baru; jangan ubah jenis dokumen yang ada.']);
+                }
+                if ($requirement->program_id !== null || ! $requirement->is_required) {
+                    throw ValidationException::withMessages(['code' => 'Surat rekomendasi Prestasi wajib dan berlaku untuk semua program.']);
+                }
+                $duplicate = self::query()->where('admission_period_id', $requirement->admission_period_id)
+                    ->whereRaw('UPPER(TRIM(code)) = ?', [DocumentRequirementService::RECOMMENDATION_CODE]);
+                if ($requirement->exists) {
+                    $duplicate->whereKeyNot($requirement->id);
+                }
+                if ($duplicate->exists()) {
+                    throw ValidationException::withMessages(['code' => 'Persyaratan rekomendasi Prestasi sudah tersedia pada periode ini.']);
+                }
+            }
+
             $maxSizeKb = $requirement->max_size_kb;
-            $globalMaxSizeKb = min(5120, (int) config('ppdb.documents.global_max_size_kb', 5120));
+            $globalMaxSizeKb = DocumentUploadService::effectiveGlobalLimitKb();
 
             if ($maxSizeKb !== null && ((int) $maxSizeKb < 1 || (int) $maxSizeKb > $globalMaxSizeKb)) {
                 throw ValidationException::withMessages([

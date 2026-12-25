@@ -40,16 +40,14 @@
             </div>
 
             <div class="flex items-center gap-2">
-                @if ($registration->isSubmitted() && !$registration->isVerified())
-                    <form method="POST" action="{{ route('admin.document-verification.approve-registration', $registration) }}" onsubmit="return confirm('Sahkan seluruh berkas dan terbitkan nomor urut pendaftaran untuk calon siswa ini?');">
-                        @csrf
-                        <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-primary-700 hover:bg-primary-800 shadow-xs transition-colors">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <span>Sahkan Berkas & Terbitkan Nomor</span>
-                        </button>
-                    </form>
-                @endif
-                @can('reopen_registration')
+                @can('verify_documents')
+                    @if ($registration->isSubmitted() && ! $registration->isVerified())
+                        <a href="{{ route('admin.document-verification.index', ['period_id' => $registration->admission_period_id, 'registration_id' => $registration->id]) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-primary-700">
+                            Buka Antrean Verifikasi
+                        </a>
+                    @endif
+                @endcan
+                @if(\App\Models\RegistrationReopenWindow::authorizedOperator(auth()->user()))
                     @if ($registration->isSubmitted())
                         <a
                             href="{{ route('admin.registrations.reopen.create', $registration) }}"
@@ -61,7 +59,7 @@
                             <span>Buka Ulang Akses</span>
                         </a>
                     @endif
-                @endcan
+                @endif
                 <a
                     href="{{ route('admin.applicants.index') }}"
                     class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
@@ -170,6 +168,23 @@
                                 <dt class="text-gray-500 font-medium">Nomor Telepon Akun</dt>
                                 <dd class="mt-0.5 font-mono text-gray-900">{{ $applicant?->user?->phone ?? '-' }}</dd>
                             </div>
+                            @if(auth()->user()?->canRegenerateInitialPassword() && $applicant?->user && \App\Actions\Authentication\RegenerateInitialPasswordAction::eligible($applicant->user))
+                                <div class="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-4">
+                                    <h3 class="text-sm font-semibold text-amber-900">Bantuan Kata Sandi Awal</h3>
+                                    <p class="mt-1 text-xs text-amber-800">Kata sandi awal lama tidak berlaku setelah dibuat ulang. Pastikan identitas wali sudah diperiksa.</p>
+                                    <form method="POST" action="{{ route('admin.applicants.initial-password.store', $applicant) }}" class="mt-3 grid gap-3">
+                                        @csrf
+                                        <input type="hidden" name="credential_version" value="{{ \App\Actions\Authentication\RegenerateInitialPasswordAction::credentialVersion($applicant->user) }}">
+                                        <label class="flex items-start gap-2 text-sm text-gray-700">
+                                            <input type="checkbox" name="identity_verified" value="1" required class="mt-0.5 rounded border-gray-300">
+                                            Saya telah memeriksa identitas orang tua/wali di PTSP.
+                                        </label>
+                                        <x-forms.error name="identity_verified" />
+                                        <x-forms.error name="initial_password" />
+                                        <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700">Buat Ulang Password Awal</button>
+                                    </form>
+                                </div>
+                            @endif
                             @can('verify_applicant_identity')
                                 <div class="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-4">
                                     <h3 class="text-sm font-semibold text-amber-900">Perubahan Nomor melalui PTSP</h3>
@@ -668,6 +683,27 @@
                         </dl>
                     </div>
                 </div>
+
+                @if ($canEditProgramChange ?? false)
+                    <section class="bg-white rounded-xl border border-gray-200 p-5">
+                        <h2 class="font-bold text-gray-900 mb-3">Perubahan Program</h2>
+                        <form method="POST" action="{{ route('admin.registrations.program.change',$registration) }}" class="space-y-3">
+                            @csrf
+                            <input type="hidden" name="expected_data_revision" value="{{ old('expected_data_revision',$registration->data_revision) }}">
+                            <label>Program tujuan
+                                <select name="admission_period_program_id" class="form-input w-full" required>
+                                    @foreach ($programOptions as $option)
+                                        <option value="{{ $option->id }}" @selected((int)old('admission_period_program_id',$registration->admission_period_program_id)===$option->id)>{{ $option->program->name }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                            <label>Alasan <textarea name="reason" required maxlength="1000" class="form-input w-full">{{ old('reason') }}</textarea></label>
+                            <label>Nama orang tua/wali <input name="consent_name" required maxlength="150" class="form-input w-full" value="{{ old('consent_name') }}"></label>
+                            <label><input type="checkbox" name="consent_confirmed" value="1" required> Persetujuan orang tua/wali telah diperoleh.</label>
+                            <button type="submit" class="btn btn-primary">Simpan perubahan program</button>
+                        </form>
+                    </section>
+                @endif
 
                 {{-- 10. RIWAYAT PERUBAHAN DATA (AUDIT LOGS) --}}
                 <div class="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">

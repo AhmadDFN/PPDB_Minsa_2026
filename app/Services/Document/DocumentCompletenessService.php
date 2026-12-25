@@ -34,6 +34,7 @@ class DocumentCompletenessService
             ];
         }
 
+        $recommendationIssues = $this->requirementService->recommendationIssues($registration);
         $configuredRequirements = $this->requirementService->forRegistration($registration);
         $required = $this->requirementService->requiredForRegistration($registration);
 
@@ -41,9 +42,9 @@ class DocumentCompletenessService
             return [
                 'required_count' => 0,
                 'uploaded_count' => 0,
-                'missing' => [],
-                'percentage' => $configuredRequirements->isEmpty() ? 0 : 100,
-                'is_complete' => $configuredRequirements->isNotEmpty(),
+                'missing' => $recommendationIssues,
+                'percentage' => $configuredRequirements->isEmpty() || $recommendationIssues !== [] ? 0 : 100,
+                'is_complete' => $configuredRequirements->isNotEmpty() && $recommendationIssues === [],
             ];
         }
 
@@ -52,7 +53,7 @@ class DocumentCompletenessService
             ->get()
             ->keyBy('document_requirement_id');
         $disk = Storage::disk((string) config('ppdb.documents.disk'));
-        $missing = [];
+        $missing = $recommendationIssues;
         $uploadedCount = 0;
 
         foreach ($required as $requirement) {

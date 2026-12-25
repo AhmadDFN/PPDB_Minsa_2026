@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class InterviewSession extends Model
 {
@@ -55,6 +56,11 @@ class InterviewSession extends Model
     public function lastEditor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'last_edited_by');
+    }
+
+    public function latestAssessment(): HasOne
+    {
+        return $this->hasOne(InterviewAssessmentRevision::class)->latestOfMany('revision');
     }
 
     public function scores(): HasMany

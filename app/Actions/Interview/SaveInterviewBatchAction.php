@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions\Interview;
 
+use App\Models\AdmissionPeriod;
 use App\Models\InterviewBatch;
+use App\Models\InterviewRescheduleRequest;
 use App\Models\User;
 use App\Services\AdminConfigurationAuditService;
+use App\Services\Interview\InterviewScheduleService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -26,7 +29,38 @@ class SaveInterviewBatchAction
     public function execute(array $data, ?InterviewBatch $batch = null, ?User $actor = null): InterviewBatch
     {
         return DB::transaction(function () use ($data, $batch, $actor): InterviewBatch {
+            abort_unless($actor && InterviewScheduleService::operator($actor, true), 403);
             $periodId = (int) ($data['admission_period_id'] ?? $batch?->admission_period_id);
+            AdmissionPeriod::query()->lockForUpdate()->findOrFail($periodId);
+            if ($batch) {
+                $batch = InterviewBatch::query()->lockForUpdate()->findOrFail($batch->id);
+                if ($batch->admission_period_id !== $periodId) {
+                    throw ValidationException::withMessages(['admission_period_id' => 'Periode gelombang tidak dapat dipindahkan.']);
+                }
+            }
+            $data['schedule_kind'] = $data['schedule_kind'] ?? $batch?->schedule_kind ?? 'common';
+            $data['reserved_slots'] = (int) ($data['reserved_slots'] ?? $batch?->reserved_slots ?? 0);
+            validator($data, [
+                'schedule_kind' => ['required', 'in:common,psychology'],
+                'reserved_slots' => ['required', 'integer', 'min:0', 'lte:quota'],
+                'quota' => ['required', 'integer', 'min:1', 'max:500'],
+                'interview_date' => ['required', 'date'],
+                'start_time' => ['required', 'date_format:H:i'],
+                'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
+                'sequence_start' => ['required', 'integer', 'min:1'],
+                'sequence_end' => ['required', 'integer', 'gte:sequence_start'],
+            ])->validate();
+            if ($batch && ($batch->assignedCount() > 0 || InterviewRescheduleRequest::query()->where('target_batch_id', $batch->id)->orWhere('old_batch_id', $batch->id)->exists())) {
+                foreach (['schedule_kind', 'sequence_start', 'sequence_end', 'quota', 'reserved_slots', 'is_active', 'title', 'batch_number', 'interview_date', 'start_time', 'end_time'] as $field) {
+                    if (! array_key_exists($field, $data)) {
+                        continue;
+                    }
+                    $old = $field === 'interview_date' ? $batch->interview_date->toDateString() : (in_array($field, ['start_time', 'end_time']) ? substr((string) $batch->{$field}, 0, 5) : $batch->{$field});
+                    if ((string) $old !== (string) $data[$field] && ! ($field === 'batch_number' && empty($data[$field]))) {
+                        throw ValidationException::withMessages(['batch' => 'Gelombang dengan penempatan atau riwayat tidak dapat diubah langsung. Pindahkan jadwal melalui operasi penjadwalan.']);
+                    }
+                }
+            }
             $start = (int) $data['sequence_start'];
             $end = (int) $data['sequence_end'];
             $batchId = $batch?->id;
@@ -34,6 +68,7 @@ class SaveInterviewBatchAction
             // 1. Double-check overlap inside transaction
             $overlap = InterviewBatch::query()
                 ->where('admission_period_id', $periodId)
+                ->where('schedule_kind', $data['schedule_kind'])
                 ->when($batchId, fn ($q) => $q->where('id', '!=', $batchId))
                 ->where(function ($query) use ($start, $end): void {
                     $query->where('sequence_start', '<=', $end)
@@ -46,6 +81,14 @@ class SaveInterviewBatchAction
                 throw ValidationException::withMessages([
                     'sequence_start' => "Rentang nomor urut ({$start}–{$end}) bertabrakan dengan jadwal '{$overlap->title}' ({$overlap->sequence_start}–{$overlap->sequence_end}).",
                 ]);
+            }
+
+            if (($data['is_active'] ?? true) && InterviewBatch::query()->where('admission_period_id', $periodId)
+                ->where('schedule_kind', $data['schedule_kind'])->where('is_active', true)
+                ->when($batchId, fn ($q) => $q->whereKeyNot($batchId))
+                ->whereDate('interview_date', $data['interview_date'])
+                ->where('start_time', '<', $data['end_time'])->where('end_time', '>', $data['start_time'])->exists()) {
+                throw ValidationException::withMessages(['start_time' => 'Waktu gelombang bertabrakan.']);
             }
 
             // 2. Determine batch_number if not provided

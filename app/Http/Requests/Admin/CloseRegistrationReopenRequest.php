@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\RegistrationReopenWindow;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CloseRegistrationReopenRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('reopen_registration') ?? false;
+        return $this->user() !== null && RegistrationReopenWindow::authorizedOperator($this->user());
     }
 
     public function rules(): array

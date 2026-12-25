@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Actions\Registration\ApproveAndAssignQueueNumberAction;
+use App\Enums\DocumentVerificationStatus;
 use App\Enums\PdfDocumentType;
-use App\Models\Registration;
+use App\Models\InterviewBatch;
 use App\Models\RegistrationPdfVersion;
+use App\Models\User;
+use App\Services\Registration\RegistrationReviewLeaseService;
+use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class RegistrationPdfVerificationTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Support\P07ReadyRegistration;
 
     public function test_valid_token_shows_minimal_public_verification_without_applicant_pii(): void
     {
@@ -80,10 +85,19 @@ class RegistrationPdfVerificationTest extends TestCase
 
     private function createFinalVersion(string $token): RegistrationPdfVersion
     {
-        $registration = Registration::factory()->submitted()->create([
-            'registration_number' => 'PPDB/2026/REGULER/'.substr($token, 0, 5),
-            'data_revision' => 1,
+        $this->seed(RoleAndPermissionSeeder::class);
+        $registration = $this->readyRegistration();
+        $actor = User::factory()->admin()->create();
+        $actor->assignRole('admin_ppdb');
+        InterviewBatch::factory()->create([
+            'admission_period_id' => $registration->admission_period_id,
+            'batch_number' => 1, 'schedule_kind' => 'common', 'sequence_start' => 1,
+            'sequence_end' => 70, 'quota' => 70, 'reserved_slots' => 0,
+            'interview_date' => now()->addDay()->toDateString(),
         ]);
+        $registration->documents()->update(['verification_status' => DocumentVerificationStatus::APPROVED]);
+        $lease = app(RegistrationReviewLeaseService::class)->acquire($registration, $actor);
+        $registration = app(ApproveAndAssignQueueNumberAction::class)->execute($registration, $actor, null, null, $lease->generation)->fresh();
         $path = 'ppdb/pdfs/'.$registration->id.'/final/version-1.pdf';
         $contents = "%PDF-1.7\nVerified registration document";
         Storage::disk('ppdb_private')->put($path, $contents);
@@ -92,7 +106,8 @@ class RegistrationPdfVerificationTest extends TestCase
             'registration_id' => $registration->id,
             'document_type' => PdfDocumentType::FINAL,
             'version_number' => 1,
-            'data_revision' => 1,
+            'data_revision' => $registration->data_revision,
+            'schedule_revision' => $registration->schedule_revision,
             'file_path' => $path,
             'file_hash' => hash('sha256', $contents),
             'storage_disk' => 'ppdb_private',
