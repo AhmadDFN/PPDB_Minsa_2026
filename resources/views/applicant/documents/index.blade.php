@@ -40,6 +40,8 @@
                         $document = $documents->get($requirement->id);
                         $effectiveMaxSizeKb = min($globalMaxSizeKb, (int) $requirement->max_size_kb);
                         $maxSizeText = $effectiveMaxSizeKb >= 1024 ? round($effectiveMaxSizeKb / 1024, 1).' MB' : $effectiveMaxSizeKb.' KB';
+                        $isPhoto = $requirement->isApplicantPhoto();
+                        $fileHint = $isPhoto ? 'Pastikan wajah anak terlihat jelas.' : 'Pastikan tulisannya terbaca.';
                         $isPrestasiRecommendation = $registration
                             && $registration->pathway === 'prestasi'
                             && strtoupper((string) $requirement->code) === 'SURAT_REKOMENDASI_PRESTASI';
@@ -58,6 +60,16 @@
                                 </div>
                                 @if ($requirement->description)
                                     <p class="text-sm text-[#8892A8] mt-1">{{ $requirement->description }}</p>
+                                @endif
+                                @if ($isPhoto)
+                                    <div class="mt-3 rounded-lg border border-accent-500/30 bg-accent-500/10 p-3 text-sm text-[#F0F4F8]">
+                                        <p class="font-semibold">Ketentuan foto</p>
+                                        <ul class="mt-1 list-disc pl-4 space-y-1">
+                                            <li>Foto anak sendiri, bukan foto bersama atau foto orang lain.</li>
+                                            <li>Foto formal, wajah terlihat jelas.</li>
+                                            <li>Pakaian bebas, yang penting rapi.</li>
+                                        </ul>
+                                    </div>
                                 @endif
                                 <p class="text-xs text-[#8892A8] mt-2">
                                     Format: {{ str_replace(['application/pdf', 'image/jpeg', 'image/png', ','], ['PDF', 'JPG/JPEG', 'PNG', ', '], $requirement->allowed_mimes) }}
@@ -144,10 +156,11 @@
                                     accept="{{ $requirement->allowed_mimes }}"
                                     data-max-size-kb="{{ $effectiveMaxSizeKb }}"
                                     data-max-size-text="{{ $maxSizeText }}"
+                                    data-hint="{{ $fileHint }}"
                                     @if ($requirement->is_required && ! $document) required @endif
                                 >
                                 <p class="document-upload-feedback text-xs text-[#8892A8]">
-                                    Ukuran paling besar {{ $maxSizeText }}. Pastikan tulisannya terbaca.
+                                    Ukuran paling besar {{ $maxSizeText }}. {{ $fileHint }}
                                 </p>
 
                                 @if ($document)
@@ -247,7 +260,7 @@
                     feedback.classList.add('text-red-400');
                     input.setCustomValidity('Ukuran file melebihi batas yang ditentukan.');
                 } else {
-                    feedback.textContent = `Ukuran paling besar ${input.dataset.maxSizeText}. Pastikan tulisannya terbaca.`;
+                    feedback.textContent = `Ukuran paling besar ${input.dataset.maxSizeText}. ${input.dataset.hint}`;
                     feedback.classList.remove('text-red-400');
                     input.setCustomValidity('');
                     if (!file) return;
@@ -257,7 +270,7 @@
                             const {naturalWidth: w, naturalHeight: h} = preview;
                             status.textContent = `${w} × ${h} piksel. ` + (w*h > 20000000
                                 ? 'Maksimal 20 megapiksel. Perkecil gambar dahulu.'
-                                : Math.min(w,h) < 480 ? 'Resolusi rendah. Pastikan tulisan terbaca.' : 'Periksa ketajaman dan tepi gambar.');
+                                : Math.min(w,h) < 480 ? `Resolusi rendah. ${input.dataset.hint}` : 'Periksa ketajaman dan tepi gambar.');
                         };
                         preview.onerror = () => { status.textContent = 'Pratinjau gagal. Periksa kembali gambar.'; };
                         preview.src = URL.createObjectURL(file);

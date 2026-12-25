@@ -53,6 +53,7 @@ class FinalPdfOnePageTest extends TestCase
 
         $this->assertSame(1, $this->pageCount($this->finalPdf($registration)));
 
+        $this->assertNotNull($this->finalView?->getData()['photoSize']);
         $html = $this->finalHtml();
         foreach (['FORMULIR PENDAFTARAN (PMB)', 'MIN 1 KOTA MADIUN', 'DATA SISWA', 'DATA ORANG TUA', 'JADWAL', 'REGULER', 'Tidak diketahui', 'Yang membuat pernyataan', 'Synthetic guardian', 'BTA dan Calistung', '2000'] as $text) {
             $this->assertStringContainsString($text, $html);
@@ -145,7 +146,7 @@ class FinalPdfOnePageTest extends TestCase
     {
         $requirement = DocumentRequirement::factory()->create([
             'admission_period_id' => $registration->admission_period_id, 'program_id' => null,
-            'code' => 'PAS_FOTO', 'name' => 'Pas Foto Calon Siswa', 'is_required' => false,
+            'code' => 'FOTO', 'name' => 'Foto Calon Siswa', 'is_required' => false,
         ]);
         $document = RegistrationDocument::factory()->create([
             'registration_id' => $registration->id, 'document_requirement_id' => $requirement->id,
@@ -158,12 +159,8 @@ class FinalPdfOnePageTest extends TestCase
     {
         $version = app(GenerateRegistrationPdfAction::class)
             ->execute($registration, $registration->applicant->user, PdfDocumentType::FINAL);
-        $bytes = (string) Storage::disk('ppdb_private')->get($version->file_path);
-        if ($directory = getenv('PDF_SAMPLE_DIR')) {
-            file_put_contents($directory.'/'.$this->name().'.pdf', $bytes);
-        }
 
-        return $bytes;
+        return (string) Storage::disk('ppdb_private')->get($version->file_path);
     }
 
     private function finalHtml(): string

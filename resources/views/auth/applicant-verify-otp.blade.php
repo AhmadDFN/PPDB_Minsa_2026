@@ -46,7 +46,7 @@
                         />
                         <x-forms.error name="otp" />
                         <p class="mt-2 text-xs text-[#8490AB] text-center">
-                            Kode berlaku selama 5 menit. Jangan berikan kode ini kepada siapapun.
+                            Kode berlaku selama {{ (int) config('ppdb.otp.expiry_minutes') }} menit. Jangan berikan kode ini kepada siapapun.
                         </p>
                     </div>
 

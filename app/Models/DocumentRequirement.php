@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class DocumentRequirement extends Model
@@ -88,6 +89,12 @@ class DocumentRequirement extends Model
     public function registrationDocuments(): HasMany
     {
         return $this->hasMany(RegistrationDocument::class);
+    }
+
+    public function isApplicantPhoto(): bool
+    {
+        return in_array(strtoupper(trim((string) $this->code)), ['FOTO', 'PAS_FOTO'], true)
+            || Str::contains(Str::lower((string) $this->name), 'pas foto');
     }
 
     /**

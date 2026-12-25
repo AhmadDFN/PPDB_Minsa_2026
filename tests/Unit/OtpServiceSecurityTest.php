@@ -162,8 +162,8 @@ class OtpServiceSecurityTest extends TestCase
         $user = User::factory()->create(['phone' => '081234567890']);
         $otpData = $this->otpService->generateAndSend($user, OtpPurpose::ACTIVATION);
 
-        // Travel 6 minutes into future
-        Carbon::setTestNow(Carbon::now()->addMinutes(6));
+        // Travel 11 minutes into future
+        Carbon::setTestNow(Carbon::now()->addMinutes(11));
 
         $result = $this->otpService->verify($user, OtpPurpose::ACTIVATION, $otpData['plain_otp']);
 

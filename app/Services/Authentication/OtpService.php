@@ -283,7 +283,7 @@ class OtpService
 
         RateLimiter::hit('otp-send:global', $globalDecay);
 
-        $expiryMinutes = (int) config('ppdb.otp.expiry_minutes', 5);
+        $expiryMinutes = (int) config('ppdb.otp.expiry_minutes', 10);
 
         $token = UserOtpToken::create([
             'user_id' => $user->id,

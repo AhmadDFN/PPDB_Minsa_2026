@@ -68,7 +68,7 @@ class OtpWaitlistTest extends TestCase
         $this->runJob();
 
         $token = UserOtpToken::query()->where('user_id', $user->id)->sole();
-        $this->assertEqualsWithDelta(300, now()->diffInSeconds($token->expires_at), 2);
+        $this->assertEqualsWithDelta(600, now()->diffInSeconds($token->expires_at), 2);
         $this->assertNotNull(ArrayOtpDelivery::latestOtpFor($user->phone));
         $this->assertSame(0, OtpWaitlistEntry::query()->count());
     }

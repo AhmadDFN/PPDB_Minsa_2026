@@ -402,11 +402,7 @@ class GenerateRegistrationPdfAction
         $photo = $registration->documents()
             ->with('requirement')
             ->get()
-            ->first(function ($document): bool {
-                $label = Str::lower(($document->requirement?->code ?? '').' '.($document->requirement?->name ?? ''));
-
-                return Str::contains($label, ['pas foto', 'pas_foto']);
-            });
+            ->first(fn ($document): bool => $document->requirement?->isApplicantPhoto() ?? false);
 
         if ($photo === null) {
             return null;
