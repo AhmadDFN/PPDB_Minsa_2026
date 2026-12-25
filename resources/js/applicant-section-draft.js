@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             if ([409, 401, 403, 419, 404].includes(response.status)) {
                 conflict = true;
-                setStatus('Versi berubah atau sesi berakhir. Muat ulang sebelum menyimpan.', false, true);
+                setStatus('Isian ini berubah di tempat lain, atau Anda sudah keluar. Muat ulang sebelum menyimpan.', false, true);
                 return null;
             }
             if (!response.ok) throw new Error('draft request failed');
@@ -86,7 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
         clearTimeout(timer);
         if (pendingReview || conflict || leaving || !dirty) return;
         if (!navigator.onLine) {
-            setStatus('Offline - perubahan belum tersimpan di server.', true);
+            setStatus('Tidak ada internet. Isian terbaru belum tersimpan.', true);
             return;
         }
         timer = setTimeout(saveDraft, 1000);
@@ -98,20 +98,20 @@ document.addEventListener('DOMContentLoaded', () => {
         observed = current;
         dirty = current !== saved;
         if (dirty) {
-            setStatus('Perubahan menunggu autosave...');
+            setStatus('Menyimpan sementara…');
             schedule();
         }
     }
     async function saveDraft() {
         if (saving || leaving || conflict || pendingReview || !dirty) return;
         if (!navigator.onLine) {
-            setStatus('Offline - perubahan belum tersimpan di server.', true);
+            setStatus('Tidak ada internet. Isian terbaru belum tersimpan.', true);
             return;
         }
         const fields = snapshot();
         const sent = JSON.stringify(fields);
         failed = false;
-        setStatus('Menyimpan draf ke server...');
+        setStatus('Menyimpan sementara…');
         saving = change('PUT', fields);
         try {
             const reply = await saving;
@@ -119,10 +119,10 @@ document.addEventListener('DOMContentLoaded', () => {
             saved = sent;
             observed = JSON.stringify(snapshot());
             dirty = observed !== saved;
-            setStatus(dirty ? 'Perubahan baru menunggu autosave...' : 'Draf tersimpan di server. Klik Simpan untuk mengesahkan isian formulir.');
+            setStatus(dirty ? 'Menyimpan sementara…' : 'Tersimpan sementara. Tekan Simpan kalau halaman ini sudah selesai.');
         } catch {
             failed = true;
-            setStatus('Autosave belum terkonfirmasi. Coba lagi atau muat ulang untuk memeriksa draf.', true, true);
+            setStatus('Belum bisa tersimpan sementara. Coba lagi, atau tekan Muat ulang.', true, true);
         } finally {
             saving = null;
             if (dirty && !failed && !conflict) schedule();
@@ -130,10 +130,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     addTokens();
     observed = saved = JSON.stringify(snapshot());
-    if (conflict) setStatus('Versi formulir telah berubah. Muat ulang sebelum menyimpan.', false, true);
-    else if (pendingReview) setStatus('Draf tersedia. Pulihkan atau buang sebelum menyimpan.');
-    else if (restored) setStatus(state.base_revision !== state.data_revision ? 'Draf berasal dari versi lama. Tinjau semua isian sebelum menyimpan.' : 'Tinjau isian yang dipulihkan, lalu klik Simpan.');
-    else setStatus('Autosave siap. Simpan manual tetap tersedia.');
+    if (conflict) setStatus('Formulir ini sudah berubah. Muat ulang sebelum menyimpan.', false, true);
+    else if (pendingReview) setStatus('Ada isian yang belum sempat disimpan. Pulihkan atau buang dulu.');
+    else if (restored) setStatus(state.base_revision !== state.data_revision ? 'Isian ini dari versi lama. Periksa semuanya sebelum menyimpan.' : (state.restored ? 'Isian sudah dipulihkan. Periksa, lalu tekan Simpan.' : 'Isian di halaman ini belum tersimpan. Perbaiki yang ditandai, lalu tekan Simpan.'));
+    else setStatus('Isian tersimpan sementara sendiri selama Anda mengetik.');
     for (const event of ['input', 'change', 'pointerup', 'keydown']) {
         form.addEventListener(event, () => {
             interacted = true;
@@ -143,16 +143,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const observer = setInterval(inspect, 650);
     window.addEventListener('pagehide', () => { leaving = true; clearInterval(observer); clearTimeout(timer); });
     window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
-    window.addEventListener('offline', () => { if (dirty) setStatus('Offline - perubahan belum tersimpan di server.', true); });
+    window.addEventListener('offline', () => { if (dirty) setStatus('Tidak ada internet. Isian terbaru belum tersimpan.', true); });
     window.addEventListener('online', () => { if (dirty && !conflict && !pendingReview) schedule(); });
     retry.addEventListener('click', () => { failed = false; inspect(); saveDraft(); });
     restore?.addEventListener('click', event => {
-        if ((dirty || interacted) && !window.confirm('Pulihkan draf server dan ganti isian yang belum disimpan di halaman ini?')) event.preventDefault();
+        if ((dirty || interacted) && !window.confirm('Pulihkan isian yang tersimpan sementara? Yang baru Anda ketik di halaman ini akan diganti.')) event.preventDefault();
     });
     if (discard && !conflict) {
         discard.hidden = false;
         discard.addEventListener('click', async () => {
-            if (saving || !window.confirm('Buang draf otomatis ini? Data yang sudah disimpan manual tetap utuh.')) return;
+            if (saving || !window.confirm('Buang isian yang tersimpan sementara? Data yang sudah disimpan tetap utuh.')) return;
             discard.disabled = true;
             saving = change('DELETE');
             try {
@@ -161,7 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     location.assign(reload.href);
                 }
             } catch {
-                setStatus('Penghapusan belum terkonfirmasi. Muat ulang untuk memeriksa draf.', false, true);
+                setStatus('Belum terhapus. Muat ulang untuk memeriksanya.', false, true);
             } finally {
                 saving = null;
                 discard.disabled = false;
@@ -174,7 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
         clearTimeout(timer);
         if (pendingReview || conflict || failed) {
             event.preventDefault();
-            setStatus(pendingReview ? 'Pulihkan atau buang draf sebelum menyimpan.' : 'Periksa versi draf sebelum menyimpan.', failed, conflict || failed);
+            setStatus(pendingReview ? 'Pulihkan atau buang dulu isian yang tertunda, lalu simpan.' : 'Belum bisa disimpan. Coba lagi atau muat ulang halaman.', failed, conflict || failed);
             return;
         }
         if (saving) {

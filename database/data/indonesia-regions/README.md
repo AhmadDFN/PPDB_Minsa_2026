@@ -21,6 +21,10 @@ CSV UTF-8 dengan header; kode disimpan sebagai string agar leading zero tidak hi
 
 Seeder memetakan `id` ke `code`, kolom induk ke `parent_code`, serta mengimpor per batch setelah tabel `administrative_regions` dimigrasikan.
 
+## Titik tengah wilayah untuk peta
+
+`public/maps/wilayah/{kode kabupaten}.json` berisi titik tengah kabupaten, kecamatan, dan desa (91.560 titik) supaya peta di formulir alamat berpindah ke wilayah yang dipilih tanpa geocoder. Dibuat dengan `php scripts/build-region-centers.php <salinan wilayah_boundaries>` dari [cahyadsn/wilayah_boundaries](https://github.com/cahyadsn/wilayah_boundaries) commit `2c0d8c7`, lisensi MIT (`LICENSE-WILAYAH-BOUNDARIES.txt`). Titik ini hanya membuka peta di daerah yang benar, bukan letak rumah.
+
 ## Memperbarui snapshot
 
 1. Periksa versi dan lisensi sumber sebelum mengganti CSV.

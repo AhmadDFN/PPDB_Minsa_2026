@@ -1,4 +1,4 @@
-<div class="space-y-4" data-parent-address-group="{{ $prefix }}">
+<div class="space-y-4 sm:col-span-2" data-parent-address-group="{{ $prefix }}">
     <button type="button" class="btn btn-outline min-h-11" data-copy-address="{{ $prefix }}" data-copy-label="{{ $prefix === 'father' ? 'Ayah' : ($prefix === 'mother' ? 'Ibu' : 'Wali') }}" data-student-regions="{{ json_encode(['province' => $studentAddress?->province_code, 'city' => $studentAddress?->city_code, 'kecamatan' => $studentAddress?->district_code, 'kelurahan' => $studentAddress?->village_code]) }}" data-student-region-names="{{ json_encode(['province' => $studentAddress?->province, 'city' => $studentAddress?->city, 'kecamatan' => $studentAddress?->kecamatan, 'kelurahan' => $studentAddress?->kelurahan]) }}">Salin dari Alamat Siswa</button>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <x-forms.input name="{{ $prefix }}_residence" label="Domisili" type="text" :value="old($prefix.'_residence', $record?->residence)" :required="$required" data-parent-address="residence" :data-parent="$prefix" :data-student-address="$studentAddress?->city" />

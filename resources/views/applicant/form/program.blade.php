@@ -1,36 +1,5 @@
 <x-layouts.applicant title="Langkah 5: Pilihan Program Pendidikan — PPDBM MIN 1 Kota Madiun">
-    <div class="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        <!-- Header -->
-        <div class="mb-6">
-            <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center min-h-11 gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 hover:underline mb-1">
-                &larr; Kembali ke Beranda
-            </a>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-[#F0F4F8] tracking-tight">Pilihan Program Pendidikan</h1>
-            <p class="mt-1 text-sm text-[#8892A8]">Pilih program peminatan kelas yang dibuka pada periode pendaftaran PPDBM aktif saat ini.</p>
-        </div>
-
-        <!-- Step Indicator -->
-        <x-applicant.form-steps :currentStep="5" />
-
-        <!-- Alerts -->
-        @if (session('success'))
-            <div class="mb-6">
-                <x-ui.alert type="success" dismissible>{{ session('success') }}</x-ui.alert>
-            </div>
-        @endif
-
-        @if ($errors->any())
-            <div class="mb-6">
-                <x-ui.alert type="danger">
-                    <ul class="list-disc list-inside text-xs space-y-1">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
-                        @endforeach
-                    </ul>
-                </x-ui.alert>
-            </div>
-        @endif
-
+    <x-applicant.form-page :step="5" heading="Pilihan Program Pendidikan" lead="Pilih satu program. Masih bisa diganti sebelum pendaftaran dikirim.">
         @if (! $activePeriod)
             <!-- Tidak Ada Periode Aktif -->
             <x-ui.card class="p-8 text-center border-accent-500/30 bg-accent-500/10">
@@ -57,7 +26,7 @@
             </x-ui.card>
         @else
             <!-- Form Pemilihan Program -->
-            <form method="POST" action="{{ route('applicant.program.update') }}" class="space-y-6" novalidate>
+            <form method="POST" action="{{ route('applicant.program.update') }}" class="ap-fields" novalidate>
                 @csrf
                 @if ($registration?->data_revision !== null)
                     <input type="hidden" name="registration_id" value="{{ $registration->id }}">
@@ -89,7 +58,7 @@
                 </x-ui.card>
 
                 <!-- Pilihan Program -->
-                <x-ui.card class="p-6 sm:p-8 border-white/10 shadow-md">
+                <x-ui.card class="ap-sheet">
                     <h3 class="text-base font-bold text-[#F0F4F8] mb-1">
                         Pilih Salah Satu Program Pendidikan <span class="text-red-400 font-bold">*</span>
                     </h3>
@@ -108,10 +77,10 @@
                                 $program = $periodProgram->program;
                                 $isSelected = $selectedId === $periodProgram->id;
                             @endphp
-                            <label class="relative flex flex-col p-5 border-2 rounded-2xl cursor-pointer transition hover:border-primary-400 hover:shadow-md {{ $isSelected ? 'border-primary-600 bg-primary-500/10 ring-2 ring-primary-500/20' : 'border-white/10 bg-[#1A1F35]' }}">
+                            <label class="ap-choice program">
                                 <div class="flex items-start justify-between gap-3 mb-3">
                                     <div class="flex items-center gap-3">
-                                        <div class="w-10 h-10 rounded-xl {{ $isSelected ? 'bg-primary-600 text-[#F0F4F8]' : 'bg-white/5 text-[#8892A8]' }} flex items-center justify-center font-bold text-sm shrink-0">
+                                        <div class="w-10 h-10 rounded-xl bg-white/5 text-[#8892A8] flex items-center justify-center font-bold text-sm shrink-0">
                                             {{ strtoupper(substr($program->code, 0, 3)) }}
                                         </div>
                                         <div>
@@ -125,7 +94,6 @@
                                         type="radio"
                                         name="admission_period_program_id"
                                         value="{{ $periodProgram->id }}"
-                                        class="h-5 w-5 text-primary-600 border-white/10 focus:ring-primary-500 mt-1"
                                         {{ $isSelected ? 'checked' : '' }}
                                         required
                                     />
@@ -150,28 +118,9 @@
 
                     <x-forms.error name="admission_period_program_id" />
 
-                    <!-- Catatan Status Draf -->
-                    <div class="mt-6 p-4 rounded-xl bg-primary-500/10 border border-primary-500/30 text-xs text-primary-300 flex items-start gap-3">
-                        <svg class="w-5 h-5 text-primary-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <div class="leading-relaxed">
-                            <strong>Status Pendaftaran Sementara (DRAFT):</strong> Menyimpan pilihan program ini akan membuat draf formulir pendaftaran. Anda masih dapat mengubah pilihan program selama pendaftaran belum dikunci/diserahkan secara final pada tahap selanjutnya.
-                        </div>
-                    </div>
-
-                    <!-- Action Buttons -->
-                    <div class="pt-6 mt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
-                        <a href="{{ route('applicant.education.edit') }}" class="btn btn-outline w-full sm:w-auto justify-center">
-                            &larr; Sebelumnya: Riwayat Pendidikan
-                        </a>
-
-                        <button type="submit" class="btn btn-primary w-full sm:w-auto justify-center font-semibold shadow-md">
-                            Simpan Pilihan Program & Selesai &rarr;
-                        </button>
-                    </div>
+                    <x-applicant.form-actions next="Simpan dan lanjut ke Berkas" back="Sekolah asal" :back-url="route('applicant.education.edit')" :save="false" />
                 </x-ui.card>
             </form>
         @endif
-    </div>
+    </x-applicant.form-page>
 </x-layouts.applicant>

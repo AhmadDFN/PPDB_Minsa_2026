@@ -3,6 +3,11 @@
 @php
     $shapes = [
         'arrow' => '<path d="M5 12h14M13 6l6 6-6 6"/>',
+        'back' => '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+        'down' => '<path d="M6 9l6 6 6-6"/>',
+        'locate' => '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+        'plus' => '<path d="M12 5v14M5 12h14"/>',
+        'minus' => '<path d="M5 12h14"/>',
         'check' => '<path d="M5 13l4.5 4.5L19 7.5"/>',
         'home' => '<path d="M3.5 11L12 4l8.5 7M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"/>',
         'form' => '<path d="M13 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10M7.5 9h5M7.5 13h3M18.5 9.5L12 16l-.5 3.5L15 19l6.5-6.5z"/>',

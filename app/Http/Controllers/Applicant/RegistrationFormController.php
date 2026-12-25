@@ -340,6 +340,11 @@ class RegistrationFormController extends Controller
                 section: 'program',
             );
 
+            if ($request->input('nav_action') === 'next') {
+                return redirect()->route('applicant.documents.index')
+                    ->with('success', 'Pilihan program tersimpan. Silakan lanjutkan dengan mengunggah berkas.');
+            }
+
             return redirect()->route('applicant.dashboard')
                 ->with('success', 'Pilihan program pendidikan berhasil disimpan sebagai DRAFT pendaftaran.');
         } catch (InvalidArgumentException $e) {

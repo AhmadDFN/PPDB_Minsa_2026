@@ -1,29 +1,5 @@
 <x-layouts.applicant title="Tinjau Pendaftaran — PPDBM MIN 1 Kota Madiun">
-    <div class="max-w-5xl mx-auto space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-        <div>
-            <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center min-h-11 gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 hover:underline mb-1">
-                &larr; Kembali ke Beranda
-            </a>
-            <h1 class="text-2xl font-extrabold tracking-tight text-[#F0F4F8] sm:text-3xl">Tinjau Pendaftaran</h1>
-            <p class="mt-1 text-sm text-[#8892A8]">Periksa kembali data sebelum mengirim pendaftaran secara resmi.</p>
-        </div>
-
-        <x-applicant.form-steps :currentStep="7" />
-
-        @if (session('success'))
-            <x-ui.alert type="success" dismissible>{{ session('success') }}</x-ui.alert>
-        @endif
-
-        @if ($errors->any())
-            <x-ui.alert type="danger">
-                <ul class="list-inside list-disc space-y-1 text-xs">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </x-ui.alert>
-        @endif
-
+    <x-applicant.form-page :step="7" heading="Periksa dan kirim" lead="Baca ulang semuanya. Pendaftaran baru sampai ke panitia setelah tombol kirim ditekan.">
         @if ($registration?->isSubmitted() && !($canResubmit ?? false))
             <x-ui.card class="border-secondary-500/30 bg-secondary-500/10 p-6">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -75,10 +51,20 @@
                         <p class="mb-3 text-sm text-[#F0F4F8]">Nomor resmi tetap: {{ $registration->registration_number }}. Menunggu pengesahan ulang.</p>
                     @endif
                 @endif
+                @php
+                    $fixUrls = [
+                        'biodata' => route('applicant.biodata.edit'),
+                        'address' => route('applicant.address.edit'),
+                        ...array_fill_keys(['father', 'mother', 'guardian', 'contacts'], route('applicant.parents.edit')),
+                        'education' => route('applicant.education.edit'),
+                        'program' => route('applicant.program.edit'),
+                        'documents' => route('applicant.documents.index'),
+                    ];
+                @endphp
                 <h2 class="text-base font-bold text-[#F0F4F8]">Ringkasan Kesiapan</h2>
                 <p class="mt-1 text-sm text-[#8892A8]">Bagian yang belum lengkap harus diperbaiki sebelum formulir dapat dikirim.</p>
                 <ul class="mt-4 grid gap-2 sm:grid-cols-2">
-                    @foreach ($readiness['sections'] as $section)
+                    @foreach ($readiness['sections'] as $key => $section)
                         <li class="flex items-start gap-2 rounded-lg border {{ $section['is_complete'] ? 'border-secondary-500/30 bg-[#1A1F35]' : 'border-accent-500/30 bg-accent-500/10' }} p-3 text-sm">
                             <span class="font-bold {{ $section['is_complete'] ? 'text-secondary-400' : 'text-accent-400' }}">
                                 {{ $section['is_complete'] ? '✓' : '!' }}
@@ -87,6 +73,9 @@
                                 <span class="font-semibold text-[#F0F4F8]">{{ $section['label'] }}</span>
                                 @if (! $section['is_complete'])
                                     <span class="mt-0.5 block text-xs text-[#8892A8]">{{ implode(', ', $section['missing']) }}</span>
+                                    @if ($fixUrl = $fixUrls[$key] ?? null)
+                                        <a href="{{ $fixUrl }}" class="inline-flex min-h-11 items-center font-bold text-accent-300 underline underline-offset-4">Lengkapi</a>
+                                    @endif
                                 @endif
                             </span>
                         </li>
@@ -229,7 +218,7 @@
                         <strong>Perhatian:</strong> {{ ($canResubmit ?? false) ? 'Pengiriman ulang yang sah masuk kembali di belakang antrean siap. Nomor resmi yang telah terbit tetap dipertahankan.' : 'Nomor resmi diterbitkan setelah berkas disahkan panitia.' }} Perubahan data setelah pengiriman memerlukan tinjauan dan pengiriman ulang. Selama sesi pemeriksaan petugas aktif, data tidak dapat diubah.
                     </div>
 
-                    <form method="POST" action="{{ route('applicant.registration.submit') }}" class="mt-5 space-y-4">
+                    <form method="POST" action="{{ route('applicant.registration.submit') }}" class="mt-5 space-y-4" data-busy="Mengirim pendaftaran…">
                         @csrf
                         <input type="hidden" name="registration_id" value="{{ $registration->id }}">
                         <input type="hidden" name="expected_data_revision" value="{{ $expectedDataRevision }}">
@@ -257,5 +246,5 @@
                 </x-ui.card>
             @endif
         @endif
-    </div>
+    </x-applicant.form-page>
 </x-layouts.applicant>

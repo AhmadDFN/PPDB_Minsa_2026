@@ -70,6 +70,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Peta Pemilih Lokasi Rumah
+    |--------------------------------------------------------------------------
+    | Gambar peta diambil browser wali dari penyedia ubin, jadi penyedia tahu
+    | daerah yang dibuka tetapi tidak menerima nama, alamat, atau titik rumah.
+    | Kosongkan PPDB_MAP_TILE_URL untuk memakai peta cadangan sekitar kampus saja.
+    | Ganti alamatnya bila penyedia membatasi; ketentuannya ada di
+    | https://operations.osmfoundation.org/policies/tiles/
+    */
+    'map' => [
+        'tile_url' => (string) env('PPDB_MAP_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+        'max_zoom' => 19,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Registration Submission
     |--------------------------------------------------------------------------
     | The number format uses the configured prefix, academic year, period

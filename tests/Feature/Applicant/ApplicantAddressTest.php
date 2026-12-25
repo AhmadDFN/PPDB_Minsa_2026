@@ -73,7 +73,8 @@ class ApplicantAddressTest extends TestCase
         $response->assertSee('Alamat Domisili Tempat Tinggal');
         $response->assertSee('Kota Madiun');
         $response->assertSee('offline-campus-map');
-        $response->assertSee('Gunakan Lokasi Perangkat');
+        $response->assertSee('Pakai titik ini');
+        $response->assertSee('pakai lokasi HP ini');
         $response->assertSee('OpenStreetMap contributors');
         $this->assertFileExists(public_path('maps/min1-madiun-campus.json'));
     }
