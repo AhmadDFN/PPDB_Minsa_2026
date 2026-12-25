@@ -25,6 +25,7 @@ use App\Models\Registration;
 use App\Models\RegistrationDocument;
 use App\Models\User;
 use App\Services\Interview\InterviewScheduleService;
+use App\Services\Registration\RegistrationNumberGeneratorService;
 use App\Services\Registration\RegistrationReviewLeaseService;
 use Database\Seeders\InterviewMasterSeeder;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -133,20 +134,20 @@ class QueueNumberAndVerificationTest extends TestCase
         $approved1 = $action->execute($registration1, $admin, null, null, $this->lease($registration1, $admin));
         $approved2 = $action->execute($registration2, $admin, null, null, $this->lease($registration2, $admin));
 
-        // Sequence should be 1 and 2 with 4-digit format (270001, 270002)
-        $this->assertSame(1, $approved1->queue_sequence);
-        $this->assertSame('270001', $approved1->registration_number);
+        // Umum starts after the 100 numbers reserved for Undangan.
+        $this->assertSame(101, $approved1->queue_sequence);
+        $this->assertSame('270101', $approved1->registration_number);
         $this->assertNotNull($approved1->verified_at);
         $this->assertSame($admin->id, $approved1->verified_by);
         $this->assertNotNull($approved1->interview_batch_id);
 
         $batch1 = InterviewBatch::find($approved1->interview_batch_id);
         $this->assertNotNull($batch1);
-        $this->assertSame(1, $batch1->sequence_start);
-        $this->assertSame(70, $batch1->sequence_end);
+        $this->assertSame(71, $batch1->sequence_start);
+        $this->assertSame(140, $batch1->sequence_end);
 
-        $this->assertSame(2, $approved2->queue_sequence);
-        $this->assertSame('270002', $approved2->registration_number);
+        $this->assertSame(102, $approved2->queue_sequence);
+        $this->assertSame('270102', $approved2->registration_number);
         $this->assertSame($batch1->id, $approved2->interview_batch_id);
 
         // Audit log must exist
@@ -161,8 +162,8 @@ class QueueNumberAndVerificationTest extends TestCase
         $admin = $this->createAdmin();
         $existing = $this->createCompleteSubmittedRegistration();
         $existing->update([
-            'registration_number' => '270001',
-            'queue_sequence' => 1,
+            'registration_number' => '270101',
+            'queue_sequence' => 101,
             'verified_at' => now(),
             'verified_by' => $admin->id,
         ]);
@@ -170,10 +171,10 @@ class QueueNumberAndVerificationTest extends TestCase
 
         $approved = app(ApproveAndAssignQueueNumberAction::class)->execute($pending, $admin, null, null, $this->lease($pending, $admin));
 
-        $this->assertSame('270001', $existing->fresh()->registration_number);
-        $this->assertSame('270002', $approved->registration_number);
-        $this->assertSame(2, $approved->queue_sequence);
-        $this->assertDatabaseHas('yearly_registration_sequences', ['intake_year' => '27', 'last_sequence' => 2]);
+        $this->assertSame('270101', $existing->fresh()->registration_number);
+        $this->assertSame('270102', $approved->registration_number);
+        $this->assertSame(102, $approved->queue_sequence);
+        $this->assertDatabaseHas('yearly_registration_sequences', ['intake_year' => '27', 'last_sequence' => 102]);
     }
 
     public function test_approve_action_reconciles_existing_number_when_counter_is_behind(): void
@@ -181,14 +182,14 @@ class QueueNumberAndVerificationTest extends TestCase
         $admin = $this->createAdmin();
         $existing = $this->createCompleteSubmittedRegistration();
         $existing->update([
-            'registration_number' => '270004',
-            'queue_sequence' => 4,
+            'registration_number' => '270104',
+            'queue_sequence' => 104,
             'verified_at' => now(),
             'verified_by' => $admin->id,
         ]);
         DB::table('yearly_registration_sequences')->insert([
             'intake_year' => '27',
-            'last_sequence' => 1,
+            'last_sequence' => 101,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -196,9 +197,37 @@ class QueueNumberAndVerificationTest extends TestCase
 
         $approved = app(ApproveAndAssignQueueNumberAction::class)->execute($pending, $admin, null, null, $this->lease($pending, $admin));
 
-        $this->assertSame('270005', $approved->registration_number);
-        $this->assertSame(5, $approved->queue_sequence);
-        $this->assertDatabaseHas('yearly_registration_sequences', ['intake_year' => '27', 'last_sequence' => 5]);
+        $this->assertSame('270105', $approved->registration_number);
+        $this->assertSame(105, $approved->queue_sequence);
+        $this->assertDatabaseHas('yearly_registration_sequences', ['intake_year' => '27', 'last_sequence' => 105]);
+    }
+
+    public function test_undangan_and_umum_are_numbered_from_separate_ranges_in_confirmation_order(): void
+    {
+        $generator = app(RegistrationNumberGeneratorService::class);
+        $issue = fn (string $pathway): string => DB::transaction(fn () => $generator->generateQueueNumber($this->period, $pathway))['registration_number'];
+
+        $this->assertSame(['270001', '270101', '270002', '270102'], [$issue('prestasi'), $issue('umum'), $issue('prestasi'), $issue('umum')]);
+
+        DB::table('yearly_registration_sequences')->where('intake_year', '27')->update(['last_invitation_sequence' => 99]);
+        $this->assertSame('270100', $issue('prestasi'));
+        try {
+            $issue('prestasi');
+            $this->fail('Undangan must never continue into the Umum range.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('Nomor Jalur Undangan sudah habis', $exception->getMessage());
+        }
+        $this->assertSame('270103', $issue('umum'));
+    }
+
+    public function test_numbers_issued_before_the_split_are_kept_and_never_reused(): void
+    {
+        $this->createCompleteSubmittedRegistration()->update(['registration_number' => '270002', 'queue_sequence' => 2]);
+        DB::table('yearly_registration_sequences')->insert(['intake_year' => '27', 'last_sequence' => 2]);
+        $generator = app(RegistrationNumberGeneratorService::class);
+
+        $this->assertSame('270101', $generator->generateQueueNumber($this->period, 'umum')['registration_number']);
+        $this->assertSame('270003', $generator->generateQueueNumber($this->period, 'prestasi')['registration_number']);
     }
 
     public function test_admin_endpoint_sahkan_succeeds_and_updates_status(): void
@@ -216,8 +245,8 @@ class QueueNumberAndVerificationTest extends TestCase
 
         $registration->refresh();
         $this->assertTrue($registration->isVerified());
-        $this->assertSame('270001', $registration->registration_number);
-        $this->assertSame(1, $registration->queue_sequence);
+        $this->assertSame('270101', $registration->registration_number);
+        $this->assertSame(101, $registration->queue_sequence);
     }
 
     public function test_non_admin_cannot_access_sahkan_endpoint(): void

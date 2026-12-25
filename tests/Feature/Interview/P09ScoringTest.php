@@ -39,7 +39,7 @@ class P09ScoringTest extends TestCase
         $reg = $this->readyRegistration();
         $batch = InterviewBatch::factory()->create([
             'admission_period_id' => $reg->admission_period_id, 'batch_number' => 1,
-            'sequence_start' => 1, 'sequence_end' => 10, 'quota' => 10,
+            'sequence_start' => 101, 'sequence_end' => 110, 'quota' => 10,
             'schedule_kind' => 'common', 'interview_date' => now()->addDay()->toDateString(),
         ]);
         $admin = User::factory()->admin()->create();
@@ -165,8 +165,8 @@ class P09ScoringTest extends TestCase
         app(OpenRegistrationReopenAction::class)->execute($reg, $super, 'Synthetic program correction', now()->addHour()->toDateTimeString(), ['program']);
         $reg = app(ChangeRegistrationProgramAction::class)->execute($reg, $reg->applicant->user, $target->id, $reg->data_revision);
         $reg = app(SubmitRegistrationAction::class)->execute($reg->applicant->user, 'Synthetic guardian', null, null, $reg->id, $reg->data_revision);
-        $common = InterviewBatch::factory()->create(['admission_period_id' => $reg->admission_period_id, 'batch_number' => 1, 'sequence_start' => 1, 'sequence_end' => 10, 'quota' => 10, 'schedule_kind' => 'common', 'interview_date' => now()->addDay()->toDateString()]);
-        $psych = InterviewBatch::factory()->create(['admission_period_id' => $reg->admission_period_id, 'batch_number' => 2, 'sequence_start' => 1, 'sequence_end' => 10, 'quota' => 10, 'schedule_kind' => 'psychology', 'interview_date' => now()->addDays(2)->toDateString()]);
+        $common = InterviewBatch::factory()->create(['admission_period_id' => $reg->admission_period_id, 'batch_number' => 1, 'sequence_start' => 101, 'sequence_end' => 110, 'quota' => 10, 'schedule_kind' => 'common', 'interview_date' => now()->addDay()->toDateString()]);
+        $psych = InterviewBatch::factory()->create(['admission_period_id' => $reg->admission_period_id, 'batch_number' => 2, 'sequence_start' => 101, 'sequence_end' => 110, 'quota' => 10, 'schedule_kind' => 'psychology', 'interview_date' => now()->addDays(2)->toDateString()]);
         $reg->documents()->update(['verification_status' => DocumentVerificationStatus::APPROVED]);
         $lease = app(RegistrationReviewLeaseService::class)->acquire($reg, $admin);
         $reg = app(ApproveAndAssignQueueNumberAction::class)->execute($reg, $admin, null, null, $lease->generation);

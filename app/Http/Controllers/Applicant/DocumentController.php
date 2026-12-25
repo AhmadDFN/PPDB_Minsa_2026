@@ -89,7 +89,7 @@ class DocumentController extends Controller
                     }
                     $registration->forceFill(['recommendation_source' => $source])->save();
                 } elseif ($source !== null) {
-                    throw ValidationException::withMessages(['recommendation_source' => 'Sumber rekomendasi hanya untuk surat rekomendasi Prestasi.']);
+                    throw ValidationException::withMessages(['recommendation_source' => 'Sumber rekomendasi hanya untuk surat rekomendasi Jalur Undangan.']);
                 }
                 $document = $registration->documents()->where('document_requirement_id', $requirement->id)->lockForUpdate()->first();
                 if ($registration->isSubmitted() && ! $registration->activeReopenWindow()->exists()

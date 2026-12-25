@@ -44,7 +44,7 @@ class AnnualPublicationService
             $this->validateDateTime($date);
         }
         if ($prestasiStart >= $prestasiEnd || $prestasiEnd > $umumStart || $umumStart >= $umumEnd) {
-            throw new InvalidArgumentException('Jadwal Prestasi harus mendahului Umum, dengan waktu mulai sebelum selesai.');
+            throw new InvalidArgumentException('Jadwal Jalur Undangan harus mendahului Umum, dengan waktu mulai sebelum selesai.');
         }
 
         return DB::transaction(function () use ($actor, $revisionId, $expectedVersion, $windows): AnnualConfigPublication {

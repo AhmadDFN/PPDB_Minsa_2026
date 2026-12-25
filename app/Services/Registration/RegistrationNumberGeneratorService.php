@@ -11,6 +11,9 @@ use RuntimeException;
 
 class RegistrationNumberGeneratorService
 {
+    /** Owner decision, 26 Dec 2026: at most 100 Undangan children; Umum starts right after them. */
+    public const INVITATION_LAST_SEQUENCE = 100;
+
     /**
      * Generate 5-digit YYNNN registration number for an admission period.
      * Sequence runs together across all programs (Reguler & Unggulan) for each intake year.
@@ -57,16 +60,23 @@ class RegistrationNumberGeneratorService
     }
 
     /**
-     * Generate 6-digit YYNNNN queue and registration number for an admission period (Opsi B).
-     * Sequence runs globally across all programs for each intake year.
-     * Starts at 0001 and maxes out at 9999. E.g. '270001'.
+     * Generate the 6-digit YYNNNN queue and registration number, e.g. '280101'.
+     *
+     * Undangan (pathway 'prestasi') uses 0001-0100 and Umum starts at 0101, each
+     * counted separately for the intake year and shared by all programs.
      *
      * @return array{queue_sequence: int, registration_number: string}
      *
      * @throws RuntimeException
      */
-    public function generateQueueNumber(AdmissionPeriod $period): array
+    public function generateQueueNumber(AdmissionPeriod $period, string $pathway): array
     {
+        [$counter, $first, $last] = match ($pathway) {
+            'prestasi' => ['last_invitation_sequence', 1, self::INVITATION_LAST_SEQUENCE],
+            'umum' => ['last_sequence', self::INVITATION_LAST_SEQUENCE + 1, 9999],
+            default => throw new RuntimeException('Jalur pendaftaran tidak dikenal untuk penerbitan nomor resmi.'),
+        };
+
         $year = trim((string) $period->academic_year);
         if (preg_match('/\\A(\\d{4})[\\/\\-](\\d{4})\\z/', $year, $parts) !== 1 || (int) $parts[2] !== (int) $parts[1] + 1) {
             throw new RuntimeException('Tahun ajaran tidak valid untuk penerbitan nomor resmi.');
@@ -80,7 +90,7 @@ class RegistrationNumberGeneratorService
             'updated_at' => now(),
         ]);
 
-        /** @var object{id: int, intake_year: string, last_sequence: int}|null $sequence */
+        /** @var object{id: int, last_sequence: int, last_invitation_sequence: int}|null $sequence */
         $sequence = DB::table('yearly_registration_sequences')
             ->where('intake_year', $intakeYear)
             ->lockForUpdate()
@@ -90,37 +100,38 @@ class RegistrationNumberGeneratorService
             throw new RuntimeException('Urutan nomor antrean pendaftaran tidak dapat dikunci.');
         }
 
-        $highestIssuedNumber = DB::table('registrations')
-            ->where('registration_number', 'like', $intakeYear.'____')
-            ->max('registration_number');
-        if ($highestIssuedNumber !== null && (
-            strlen((string) $highestIssuedNumber) !== 6
-            || ! ctype_digit((string) $highestIssuedNumber)
-        )) {
+        $issued = DB::table('registrations')->where('registration_number', 'like', $intakeYear.'____');
+        $rangeStart = $intakeYear.str_pad((string) $first, 4, '0', STR_PAD_LEFT);
+        $rangeEnd = $intakeYear.str_pad((string) $last, 4, '0', STR_PAD_LEFT);
+        $highestIssuedNumber = (clone $issued)->max('registration_number');
+        if ($highestIssuedNumber !== null && ! ctype_digit((string) $highestIssuedNumber)) {
             throw new RuntimeException('Nomor pendaftaran yang sudah terbit perlu diperiksa sebelum menerbitkan nomor baru.');
         }
 
-        $lastIssuedSequence = $highestIssuedNumber === null ? 0 : (int) substr((string) $highestIssuedNumber, 2);
-        $highestQueueSequence = (int) DB::table('registrations')
-            ->where('registration_number', 'like', $intakeYear.'____')
-            ->max('queue_sequence');
-        $nextSequence = max((int) $sequence->last_sequence, $lastIssuedSequence, $highestQueueSequence) + 1;
-        if ($nextSequence > 9999) {
-            throw new RuntimeException('Urutan nomor antrean telah mencapai batas maksimal (9999). Silakan hubungi administrator.');
+        $highestInRange = (clone $issued)->whereBetween('registration_number', [$rangeStart, $rangeEnd])->max('registration_number');
+        $highestQueueSequence = (clone $issued)->whereBetween('queue_sequence', [$first, $last])->max('queue_sequence');
+        $nextSequence = max(
+            $first - 1,
+            (int) $sequence->{$counter},
+            $highestInRange === null ? 0 : (int) substr((string) $highestInRange, 2),
+            (int) $highestQueueSequence,
+        ) + 1;
+        if ($nextSequence > $last) {
+            throw new RuntimeException($pathway === 'prestasi'
+                ? 'Nomor Jalur Undangan sudah habis (maksimal '.self::INVITATION_LAST_SEQUENCE.'). Silakan hubungi administrator.'
+                : 'Urutan nomor antrean telah mencapai batas maksimal (9999). Silakan hubungi administrator.');
         }
 
         DB::table('yearly_registration_sequences')
             ->where('id', $sequence->id)
             ->update([
-                'last_sequence' => $nextSequence,
+                $counter => $nextSequence,
                 'updated_at' => now(),
             ]);
 
-        $formattedNumber = $intakeYear.str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT);
-
         return [
             'queue_sequence' => $nextSequence,
-            'registration_number' => $formattedNumber,
+            'registration_number' => $intakeYear.str_pad((string) $nextSequence, 4, '0', STR_PAD_LEFT),
         ];
     }
 

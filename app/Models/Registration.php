@@ -110,6 +110,12 @@ class Registration extends Model
         return $this->belongsTo(Applicant::class);
     }
 
+    /** 'prestasi' is the stored value of what every user sees as Jalur Undangan. */
+    public function pathwayLabel(): string
+    {
+        return $this->pathway === 'prestasi' ? 'Undangan' : 'Umum';
+    }
+
     public function pathwayIsOpen(?AdmissionPeriod $period = null): bool
     {
         $period ??= $this->admissionPeriod;

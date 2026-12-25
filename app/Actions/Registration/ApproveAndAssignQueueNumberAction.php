@@ -97,7 +97,7 @@ class ApproveAndAssignQueueNumberAction
                 ]);
             }
 
-            // 2. Terbitkan nomor urut global (Opsi B: 270001..)
+            // 2. Terbitkan nomor resmi per jalur: Undangan 0001-0100, Umum mulai 0101
             $existingNumber = $lockedRegistration->registration_number;
             if ($existingNumber !== null) {
                 if (! ctype_digit($existingNumber) || ! $lockedRegistration->queue_sequence || $lockedRegistration->queue_sequence < 1) {
@@ -106,7 +106,7 @@ class ApproveAndAssignQueueNumberAction
                 $queueSequence = $lockedRegistration->queue_sequence;
                 $registrationNumber = $existingNumber;
             } else {
-                $queueData = $this->numberGenerator->generateQueueNumber($period);
+                $queueData = $this->numberGenerator->generateQueueNumber($period, $lockedRegistration->pathway);
                 $queueSequence = $queueData['queue_sequence'];
                 $registrationNumber = $queueData['registration_number'];
             }

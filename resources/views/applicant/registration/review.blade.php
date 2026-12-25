@@ -20,7 +20,7 @@
                     </div>
                     <div>
                         <dt class="text-xs text-[#8892A8]">Jalur</dt>
-                        <dd class="mt-1 font-semibold text-[#F0F4F8]">{{ in_array($registration?->pathway, ['umum', 'prestasi'], true) ? ucfirst($registration->pathway) : 'Umum' }}</dd>
+                        <dd class="mt-1 font-semibold text-[#F0F4F8]">{{ $registration?->pathwayLabel() ?? 'Umum' }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs text-[#8892A8]">Program</dt>
@@ -179,7 +179,7 @@
                     @endif
                 </div>
                 <dl class="mt-4 space-y-3 text-sm">
-                    <div><dt class="text-xs text-[#8892A8]">Jalur</dt><dd class="font-medium text-[#F0F4F8]">{{ in_array($registration?->pathway, ['umum', 'prestasi'], true) ? ucfirst($registration->pathway) : 'Umum' }}</dd></div>
+                    <div><dt class="text-xs text-[#8892A8]">Jalur</dt><dd class="font-medium text-[#F0F4F8]">{{ $registration?->pathwayLabel() ?? 'Umum' }}</dd></div>
                     <div><dt class="text-xs text-[#8892A8]">Program</dt><dd class="font-medium text-[#F0F4F8]">{{ $program?->name ?? 'Belum dipilih' }}</dd></div>
                     <div><dt class="text-xs text-[#8892A8]">Periode akademik</dt><dd class="font-medium text-[#F0F4F8]">{{ $period?->academic_year ?? 'Belum tersedia' }}</dd></div>
                     <div><dt class="text-xs text-[#8892A8]">Jadwal pendaftaran</dt><dd class="font-medium text-[#F0F4F8]">{{ ($registration?->pathway === 'prestasi' ? $period?->prestasi_start_date : $period?->start_date)?->translatedFormat('d F Y') ?? '—' }} s.d. {{ ($registration?->pathway === 'prestasi' ? $period?->prestasi_end_date : $period?->end_date)?->translatedFormat('d F Y') ?? '—' }}</dd></div>

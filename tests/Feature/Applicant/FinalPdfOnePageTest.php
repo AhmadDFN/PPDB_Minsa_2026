@@ -127,7 +127,7 @@ class FinalPdfOnePageTest extends TestCase
             InterviewBatch::factory()->create([
                 'admission_period_id' => $registration->admission_period_id,
                 'batch_number' => $index + 1, 'schedule_kind' => $kind,
-                'sequence_start' => 1, 'sequence_end' => 70, 'quota' => 70, 'reserved_slots' => 0,
+                'sequence_start' => 101, 'sequence_end' => 170, 'quota' => 70, 'reserved_slots' => 0,
                 'interview_date' => now()->addDays($index + 1)->toDateString(),
             ]);
         }

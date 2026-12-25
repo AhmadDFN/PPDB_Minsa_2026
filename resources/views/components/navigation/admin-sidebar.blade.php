@@ -66,7 +66,7 @@
         @if(auth()->user()?->getRoleNames()->all() === ['superadmin'])
         <x-navigation.admin-link :href="route('admin.annual-config.index')" :active="request()->routeIs('admin.annual-config.*')" icon="sliders">Konfigurasi Tahunan</x-navigation.admin-link>
         @if (Route::has('admin.prestasi-invitations.index'))
-        <x-navigation.admin-link :href="route('admin.prestasi-invitations.index')" :active="request()->routeIs('admin.prestasi-invitations.*')" icon="mail">Undangan Prestasi</x-navigation.admin-link>
+        <x-navigation.admin-link :href="route('admin.prestasi-invitations.index')" :active="request()->routeIs('admin.prestasi-invitations.*')" icon="mail">Undangan</x-navigation.admin-link>
         @endif
         @endif
 
