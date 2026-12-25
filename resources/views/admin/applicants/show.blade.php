@@ -621,7 +621,7 @@
                                 <div>
                                     <dt class="text-gray-500 font-medium">Gelombang / Sesi Wawancara</dt>
                                     <dd class="mt-0.5 font-bold text-primary-700">
-                                        {{ $registration->interviewBatch?->name ?? 'Belum Ditentukan' }}
+                                        {{ $registration->interviewBatch?->title ?? 'Belum Ditentukan' }}
                                     </dd>
                                 </div>
                                 <div>

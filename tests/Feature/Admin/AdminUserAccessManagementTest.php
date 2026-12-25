@@ -101,6 +101,25 @@ class AdminUserAccessManagementTest extends TestCase
         $this->actingAs($superadmin)->get(route('admin.roles.permissions.edit', $root))->assertForbidden();
     }
 
+    public function test_saving_permission_form_unchanged_keeps_every_admin_permission(): void
+    {
+        $superadmin = $this->admin('superadmin');
+        $role = Role::findByName('admin_ppdb', 'web');
+        $before = $role->getPermissionNames()->sort()->values()->all();
+
+        $shown = $this->actingAs($superadmin)
+            ->get(route('admin.roles.permissions.edit', $role))
+            ->assertOk()
+            ->viewData('permissions');
+        $checked = $shown->filter(fn ($permission): bool => $role->hasPermissionTo($permission))->pluck('id')->all();
+
+        $this->actingAs($superadmin)
+            ->put(route('admin.roles.permissions.update', $role), ['permissions' => $checked])
+            ->assertRedirect(route('admin.roles.index'));
+
+        $this->assertSame($before, $role->fresh()->getPermissionNames()->sort()->values()->all());
+    }
+
     public function test_password_reset_uses_notification_without_exposing_token(): void
     {
         Notification::fake();

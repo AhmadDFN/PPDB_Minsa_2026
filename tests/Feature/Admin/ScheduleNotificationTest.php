@@ -63,6 +63,27 @@ class ScheduleNotificationTest extends TestCase
             ->assertSee('Notifikasi Jadwal Wawancara');
     }
 
+    public function test_index_links_to_delivery_status_and_sending_asks_for_confirmation(): void
+    {
+        $admin = $this->createAdmin();
+        $batch = $this->createBatchWithRegistrations(2, consentCount: 1);
+
+        $this->actingAs($admin)
+            ->get(route('admin.schedule-notifications.index'))
+            ->assertOk()
+            ->assertSee(route('admin.schedule-notifications.status', $batch));
+
+        $this->actingAs($admin)
+            ->get(route('admin.schedule-notifications.preview', $batch))
+            ->assertOk()
+            ->assertSee("return confirm('Kirim jadwal wawancara lewat WhatsApp kepada 1 wali sekarang?", false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.schedule-notifications.status', $batch))
+            ->assertOk()
+            ->assertSee("return confirm('Kirim pemberitahuan perubahan jadwal", false);
+    }
+
     public function test_preview_shows_recipients_with_consent_status(): void
     {
         $admin = $this->createAdmin();

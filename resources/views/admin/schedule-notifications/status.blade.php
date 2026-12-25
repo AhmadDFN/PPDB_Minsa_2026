@@ -23,7 +23,7 @@
 
         {{-- Retry button --}}
         @if (($summary['failed'] ?? 0) > 0)
-            <form method="POST" action="{{ route('admin.schedule-notifications.retry', $batch) }}">
+            <form method="POST" action="{{ route('admin.schedule-notifications.retry', $batch) }}" onsubmit="return confirm('Kirim ulang {{ $summary['failed'] }} pesan yang gagal sekarang?');">
                 @csrf
                 <x-ui.button type="submit" variant="accent">Retry Pesan Gagal ({{ $summary['failed'] }})</x-ui.button>
             </form>
@@ -33,7 +33,7 @@
         <x-ui.card class="p-5">
             <h3 class="text-sm font-semibold text-gray-700 mb-2">Perubahan Jadwal</h3>
             <p class="text-sm text-gray-600 mb-3">Kirim notifikasi perubahan jadwal hanya kepada pendaftar yang sudah diberi tahu sebelumnya.</p>
-            <form method="POST" action="{{ route('admin.schedule-notifications.send-change', $batch) }}">
+            <form method="POST" action="{{ route('admin.schedule-notifications.send-change', $batch) }}" onsubmit="return confirm('Kirim pemberitahuan perubahan jadwal lewat WhatsApp kepada semua pendaftar yang sudah diberi tahu sebelumnya?');">
                 @csrf
                 <x-ui.button type="submit" variant="accent">Kirim Notifikasi Perubahan Jadwal</x-ui.button>
             </form>
