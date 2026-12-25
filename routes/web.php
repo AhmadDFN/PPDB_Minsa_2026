@@ -43,8 +43,11 @@ use App\Http\Middleware\AddInertiaPocHeaders;
 use App\Http\Middleware\EnsureInertiaPocEnabled;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AdmissionPeriod;
+use App\Support\FaqSearch;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 /*
 |--------------------------------------------------------------------------
@@ -53,7 +56,7 @@ use Illuminate\Support\Facades\Schema;
 */
 
 // Public Homepage
-Route::get('/', function () {
+Route::get('/', function (Request $request, FaqSearch $faqSearch) {
     $activePeriod = null;
 
     try {
@@ -68,9 +71,23 @@ Route::get('/', function () {
         $activePeriod = null;
     }
 
+    $closedNotice = $activePeriod ? $activePeriod->publicRegistrationNotice() : 'Pendaftaran belum dibuka';
+    $faqQuery = is_string($request->query('tanya')) ? Str::limit(trim($request->query('tanya')), 120, '') : '';
+
     return view('welcome', [
         'activePeriod' => $activePeriod,
-        'closedNotice' => $activePeriod ? $activePeriod->publicRegistrationNotice() : 'Pendaftaran belum dibuka',
+        'closedNotice' => $closedNotice,
+        'faqQuery' => $faqQuery,
+        'faqResults' => $faqQuery === '' ? [] : $faqSearch->search($faqQuery),
+        'faqReplacements' => [
+            '{jadwal}' => $closedNotice === null
+                ? 'Pendaftaran sedang dibuka sampai '.$activePeriod->end_date->translatedFormat('d F Y').'.'
+                : $closedNotice.'.',
+            '{periode}' => $activePeriod
+                ? 'Pendaftaran ini untuk Tahun Ajaran '.$activePeriod->academic_year.'.'
+                : 'Tahun ajaran diumumkan saat jadwal pendaftaran ditetapkan.',
+            '{otp_menit}' => (string) config('ppdb.otp.expiry_minutes'),
+        ],
     ]);
 })->name('home');
 
