@@ -12,9 +12,100 @@ use App\Models\DocumentRequirement;
 use App\Models\Registration;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Storage;
 
 class DocumentRequirementService
 {
+    public const CERTIFICATE_CODE = 'PIAGAM_PRESTASI';
+
+    public const RECOMMENDATION_CODE = 'SURAT_REKOMENDASI_PRESTASI';
+
+    public const RECOMMENDATION_SOURCES = ['tk_ra_paud_asal', 'min_1_kota_madiun'];
+
+    /** @var array<string, Collection<int, DocumentRequirement>> Request-scoped memo. */
+    private array $requirementsByRegistration = [];
+
+    public function recommendationRequirement(Registration $registration): ?DocumentRequirement
+    {
+        if ($registration->pathway !== 'prestasi') {
+            return null;
+        }
+
+        // Deliberately NOT memoized across calls. An earlier period-keyed memo
+        // served a stale answer when configuration changed within one request
+        // (admin edits, or a gate evaluated before the row existed), which broke
+        // fail-closed behaviour. One indexed query per call is the safe trade:
+        // configuration integrity outranks a single saved query.
+        $rows = DocumentRequirement::query()
+            ->where('admission_period_id', (int) $registration->admission_period_id)
+            ->whereRaw('UPPER(TRIM(code)) = ?', [self::RECOMMENDATION_CODE])
+            ->orderBy('id')
+            ->get();
+
+        // Exactly one configuration, global scope, and required. Ambiguous or
+        // partial configuration is never treated as "no requirement".
+        $row = $rows->first();
+
+        return $rows->count() === 1 && $row->program_id === null && $row->is_required ? $row : null;
+    }
+
+    /** Missing or ambiguous configuration is never equivalent to no requirement. */
+    public function recommendationIssues(Registration $registration, bool $requireApproved = false): array
+    {
+        if ($registration->pathway !== 'prestasi') {
+            return [];
+        }
+
+        $requirement = $this->recommendationRequirement($registration);
+        if (! $requirement) {
+            return ['Persyaratan surat rekomendasi Prestasi belum dikonfigurasi dengan benar'];
+        }
+
+        $issues = [];
+        $certificate = $this->certificateRequirement($registration);
+        if (! $certificate) {
+            $issues[] = 'Persyaratan piagam Prestasi belum dikonfigurasi dengan benar';
+        } elseif ($requireApproved) {
+            $document = $registration->documents()->where('document_requirement_id', $certificate->id)
+                ->where('verification_status', DocumentVerificationStatus::APPROVED)->first();
+            if (! $document || ! $document->file_path || ! Storage::disk((string) config('ppdb.documents.disk'))->exists($document->file_path)) {
+                $issues[] = 'Piagam Prestasi belum tersedia dan disetujui';
+            }
+        }
+        if (! in_array($registration->recommendation_source, self::RECOMMENDATION_SOURCES, true)) {
+            $issues[] = 'Sumber surat rekomendasi Prestasi belum valid';
+        }
+
+        if ($requireApproved) {
+            $document = $registration->documents()->where('document_requirement_id', $requirement->id)
+                ->where('verification_status', DocumentVerificationStatus::APPROVED)->first();
+            if (! $document || ! $document->file_path || ! Storage::disk((string) config('ppdb.documents.disk'))->exists($document->file_path)) {
+                $issues[] = 'Surat rekomendasi Prestasi belum tersedia dan disetujui';
+            }
+        }
+
+        return $issues;
+    }
+
+    private function certificateRequirement(Registration $registration): ?DocumentRequirement
+    {
+        if ($registration->pathway !== 'prestasi') {
+            return null;
+        }
+
+        $rows = DocumentRequirement::query()->where('admission_period_id', $registration->admission_period_id)
+            ->whereRaw('UPPER(TRIM(code)) = ?', [self::CERTIFICATE_CODE])->get();
+        $row = $rows->first();
+
+        return $rows->count() === 1 && $row->program_id === null && $row->is_required ? $row : null;
+    }
+
+    public function hasAllRequiredApproved(Registration $registration): bool
+    {
+        return $this->recommendationIssues($registration, true) === []
+            && $this->unapprovedRequiredForRegistration($registration)->isEmpty();
+    }
+
     public function activeRegistrationFor(Applicant $applicant): ?Registration
     {
         $period = AdmissionPeriod::query()
@@ -38,6 +129,21 @@ class DocumentRequirementService
     public function forRegistration(Registration $registration): Collection
     {
         $registration->loadMissing('admissionPeriodProgram');
+        $registration->loadMissing('applicant');
+        // Memoized per registration id + program + NISN exception: the
+        // dashboard asks for the same set several times per request.
+        $cacheKey = implode(':', [
+            $registration->id,
+            (string) $registration->admission_period_id,
+            (string) $registration->admission_period_program_id,
+            (string) $registration->pathway,
+            (string) $registration->recommendation_source,
+            $registration->applicant?->nisn_unavailable_reason ? 'no-nisn' : 'nisn',
+        ]);
+        if (isset($this->requirementsByRegistration[$cacheKey])) {
+            return $this->requirementsByRegistration[$cacheKey];
+        }
+
         $programId = $registration->admissionPeriodProgram?->program_id;
 
         $requirements = DocumentRequirement::query()
@@ -53,6 +159,14 @@ class DocumentRequirementService
             ->orderBy('id')
             ->get();
 
+        $recommendation = $this->recommendationRequirement($registration);
+        $certificate = $this->certificateRequirement($registration);
+        $requirements = $requirements->filter(fn (DocumentRequirement $requirement): bool => match (strtoupper(trim($requirement->code))) {
+            self::RECOMMENDATION_CODE => $requirement->id === $recommendation?->id,
+            self::CERTIFICATE_CODE => $requirement->id === $certificate?->id,
+            default => true,
+        })->values();
+
         $registration->loadMissing('applicant');
         if ($registration->applicant?->nisn_unavailable_reason) {
             $requirements = $requirements
@@ -60,7 +174,7 @@ class DocumentRequirementService
                 ->values();
         }
 
-        return $requirements;
+        return $this->requirementsByRegistration[$cacheKey] = $requirements;
     }
 
     /**

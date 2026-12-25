@@ -19,6 +19,8 @@ class Registration extends Model
     /** @use HasFactory<RegistrationFactory> */
     use HasFactory;
 
+    protected $attributes = ['pathway' => 'umum'];
+
     protected $fillable = [
         'registration_number',
         'queue_sequence',
@@ -31,6 +33,7 @@ class Registration extends Model
         'verified_at',
         'verified_by',
         'data_revision',
+        'family_contact_required',
         'notes',
     ];
 
@@ -42,12 +45,76 @@ class Registration extends Model
             'submitted_at' => 'datetime',
             'verified_at' => 'datetime',
             'data_revision' => 'integer',
+            'submitted_data_revision' => 'integer',
+            'schedule_revision' => 'integer',
+            'common_published_at' => 'datetime',
+            'psychology_published_at' => 'datetime',
+            'review_returned_at' => 'datetime',
+            'family_contact_required' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $registration): void {
+            if ($registration->exists && $registration->getRawOriginal('registration_number') !== null
+                && $registration->isDirty('registration_number')) {
+                throw new \LogicException('Nomor resmi pendaftaran tidak dapat diubah.');
+            }
+            if ($registration->exists && $registration->getRawOriginal('queue_sequence') !== null
+                && $registration->getRawOriginal('registration_number') !== null && $registration->isDirty('queue_sequence')) {
+                throw new \LogicException('Urutan resmi pendaftaran tidak dapat diubah.');
+            }
+            if (! in_array($registration->pathway, ['umum', 'prestasi'], true)
+                || ($registration->exists && $registration->isDirty('pathway'))) {
+                throw new \LogicException('Jalur pendaftaran tidak dapat diubah.');
+            }
+            if ($registration->recommendation_source !== null
+                && ($registration->pathway !== 'prestasi' || ! in_array($registration->recommendation_source, DocumentRequirementService::RECOMMENDATION_SOURCES, true))) {
+                throw new \LogicException('Sumber rekomendasi tidak valid.');
+            }
+            if ($registration->exists && $registration->getRawOriginal('academic_year_config_revision_id') !== null
+                && ($registration->isDirty('academic_year_config_revision_id') || $registration->isDirty('admission_period_id'))) {
+                throw new \LogicException('Revisi konfigurasi pendaftaran tidak dapat diganti.');
+            }
+            if ($registration->exists && $registration->getRawOriginal('family_contact_required')
+                && ! $registration->family_contact_required) {
+                throw new \LogicException('Kewajiban kontak pendaftaran tidak dapat dinonaktifkan.');
+            }
+            if ($registration->academic_year_config_revision_id !== null) {
+                $registration->boundAnnualRevision();
+            }
+        });
+    }
+
+    /** Internal only: no candidate, current draft, or global fallback. */
+    public function boundAnnualRevision(): ?AcademicYearConfigRevision
+    {
+        if ($this->academic_year_config_revision_id === null) {
+            return null;
+        }
+
+        $revision = AcademicYearConfigRevision::query()->findOrFail($this->academic_year_config_revision_id);
+        $year = AcademicYearConfiguration::query()->findOrFail($revision->academic_year_configuration_id);
+        $period = AdmissionPeriod::query()->findOrFail($this->admission_period_id);
+        if ($year->academic_year !== $period->academic_year) {
+            throw new \LogicException('Tahun konfigurasi tidak sesuai dengan periode pendaftaran.');
+        }
+
+        return $revision;
     }
 
     public function applicant(): BelongsTo
     {
         return $this->belongsTo(Applicant::class);
+    }
+
+    public function pathwayIsOpen(?AdmissionPeriod $period = null): bool
+    {
+        $period ??= $this->admissionPeriod;
+
+        return $period !== null && $period->id === $this->admission_period_id
+            && $period->isOpenForPathway($this->pathway);
     }
 
     public function admissionPeriod(): BelongsTo
@@ -73,6 +140,18 @@ class Registration extends Model
     public function pdfVersions(): HasMany
     {
         return $this->hasMany(RegistrationPdfVersion::class);
+    }
+
+    public function submissionSnapshots(): HasMany
+    {
+        return $this->hasMany(RegistrationSubmissionSnapshot::class);
+    }
+
+    public function needsResubmission(): bool
+    {
+        return $this->isSubmitted() && ! $this->isVerified()
+            && ($this->submitted_data_revision === null || $this->submitted_data_revision !== $this->data_revision
+                || $this->review_returned_at !== null);
     }
 
     public function consent(): HasOne
@@ -102,6 +181,11 @@ class Registration extends Model
         return $this->belongsTo(InterviewBatch::class, 'interview_batch_id');
     }
 
+    public function psychologyBatch(): BelongsTo
+    {
+        return $this->belongsTo(InterviewBatch::class, 'psychology_batch_id');
+    }
+
     public function verifiedByAdmin(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by');
@@ -128,9 +212,7 @@ class Registration extends Model
      */
     public function hasAllRequiredDocumentsApproved(): bool
     {
-        return app(DocumentRequirementService::class)
-            ->unapprovedRequiredForRegistration($this)
-            ->isEmpty();
+        return app(DocumentRequirementService::class)->hasAllRequiredApproved($this);
     }
 
     public function isDraft(): bool

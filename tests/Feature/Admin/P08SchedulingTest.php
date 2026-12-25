@@ -1,0 +1,196 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\Actions\Registration\ApproveAndAssignQueueNumberAction;
+use App\Actions\Registration\ChangeRegistrationProgramAction;
+use App\Actions\Registration\OpenRegistrationReopenAction;
+use App\Actions\Registration\SubmitRegistrationAction;
+use App\Enums\DocumentVerificationStatus;
+use App\Models\AdmissionPeriod;
+use App\Models\AdmissionPeriodProgram;
+use App\Models\InterviewBatch;
+use App\Models\InterviewRescheduleRequest;
+use App\Models\Program;
+use App\Models\Registration;
+use App\Models\User;
+use App\Services\Interview\InterviewScheduleService;
+use App\Services\Registration\RegistrationReviewLeaseService;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\Support\P07ReadyRegistration;
+use Tests\TestCase;
+
+class P08SchedulingTest extends TestCase
+{
+    use P07ReadyRegistration, RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RoleAndPermissionSeeder::class);
+        Storage::fake('ppdb_private');
+    }
+
+    private function staff(string $role = 'admin_ppdb'): User
+    {
+        $user = User::factory()->admin()->create();
+        $user->assignRole($role);
+
+        return $user;
+    }
+
+    private function batch(Registration $reg, int $num, int $start, int $end, int $quota, int $reserved = 0, string $kind = 'common', int $day = 1): InterviewBatch
+    {
+        return InterviewBatch::factory()->create(['admission_period_id' => $reg->admission_period_id, 'batch_number' => $num, 'sequence_start' => $start, 'sequence_end' => $end, 'quota' => $quota, 'reserved_slots' => $reserved, 'schedule_kind' => $kind, 'title' => 'Synthetic batch '.$num, 'interview_date' => now()->addDays($day)->toDateString()]);
+    }
+
+    private function approve(Registration $reg, User $admin): Registration
+    {
+        $reg->documents()->update(['verification_status' => DocumentVerificationStatus::APPROVED]);
+        $lease = app(RegistrationReviewLeaseService::class)->acquire($reg, $admin);
+
+        return app(ApproveAndAssignQueueNumberAction::class)->execute($reg, $admin, null, null, $lease->generation);
+    }
+
+    public function test_capacity_reserved_range_and_actual_admin_view(): void
+    {
+        $admin = $this->staff();
+        $first = $this->readyRegistration();
+        $second = $this->readyRegistration();
+        $third = $this->readyRegistration();
+        $batch = $this->batch($first, 1, 1, 3, 2, 1);
+        $outside = $this->batch($first, 2, 50, 60, 10, 0, 'common', 2);
+        $first = $this->approve($first, $admin);
+        $second = $this->approve($second, $admin);
+        $third = $this->approve($third, $admin);
+        $this->assertSame($batch->id, $first->interview_batch_id);
+        $this->assertNull($second->interview_batch_id);
+        $this->assertNull($third->interview_batch_id);
+        $this->assertNotNull($third->registration_number);
+        $this->assertSame(0, $outside->assignedCount());
+        $data = ['kind' => 'common', 'batch_id' => $batch->id, 'expected_schedule_revision' => $second->schedule_revision, 'reason' => 'Synthetic reserve'];
+        $this->actingAs($second->applicant->user)->postJson(route('admin.interview-scheduling.assign', $second), $data)->assertForbidden();
+        $this->actingAs($admin)->post(route('admin.interview-scheduling.assign', $second), $data)->assertSessionHas('success');
+        $this->assertSame(2, $batch->assignedCount());
+        $this->postJson(route('admin.interview-scheduling.assign', $third), array_replace($data, ['expected_schedule_revision' => $third->schedule_revision]))->assertStatus(422);
+        $this->postJson(route('admin.interview-scheduling.assign', $second), $data)->assertStatus(409);
+        $this->get(route('admin.interview-scheduling.index'))->assertOk()->assertSee('Operasi Penjadwalan Wawancara')->assertSee('Synthetic batch 1');
+        $this->actingAs($first->applicant->user)->get(route('applicant.dashboard'))->assertOk()->assertSee('Synthetic batch 1')->assertDontSee('Synthetic batch 2')
+            ->assertSee('Synthetic batch 1 — '.$batch->interview_date->toDateString().', '.substr((string) $batch->start_time, 0, 5).'–'.substr((string) $batch->end_time, 0, 5).' WIB');
+    }
+
+    public function test_manual_publication_reschedule_swap_and_pdf_version(): void
+    {
+        $admin = $this->staff();
+        $super = $this->staff('superadmin');
+        $reg = $this->readyRegistration();
+        $other = $this->readyRegistration();
+        $service = app(InterviewScheduleService::class);
+        $service->setPublicationMode($reg->admissionPeriod, $super, 'manual', null);
+        $a = $this->batch($reg, 1, 1, 1, 2);
+        $b = $this->batch($reg, 2, 2, 2, 2, 0, 'common', 2);
+        $reg = $this->approve($reg, $admin);
+        $other = $this->approve($other, $admin);
+        $user = $reg->applicant->user;
+        $this->assertSame($a->id, $reg->interview_batch_id);
+        $this->assertFalse($service->allRequiredPublished($reg));
+        $this->actingAs($user)->get(route('applicant.dashboard'))->assertOk()->assertDontSee('Synthetic batch 1');
+        $this->post(route('applicant.registration.pdf.final'))->assertSessionHas('error');
+        $this->actingAs($admin)->post(route('admin.interview-scheduling.publish-batch', $a), ['reason' => 'Synthetic publish'])->assertSessionHas('success');
+        $this->post(route('admin.interview-scheduling.publish-batch', $b), ['reason' => 'Synthetic publish'])->assertSessionHas('success');
+        $reg->refresh();
+        $other->refresh();
+        $this->assertTrue($service->allRequiredPublished($reg));
+        $this->actingAs($user)->post(route('applicant.registration.pdf.final'))->assertSessionHas('success');
+        $version = $reg->pdfVersions()->where('document_type', 'final')->firstOrFail();
+        $this->assertFalse($version->isOutdated());
+        $this->assertSame($reg->schedule_revision, $version->schedule_revision);
+        $requestData = ['kind' => 'common', 'target_batch_id' => $b->id, 'expected_schedule_revision' => $reg->schedule_revision, 'reason' => 'Synthetic change'];
+        $this->post(route('applicant.schedule.request', $reg), $requestData)->assertSessionHas('success');
+        $request = InterviewRescheduleRequest::firstOrFail();
+        $this->assertSame($a->id, $reg->fresh()->interview_batch_id);
+        $this->assertFalse($version->fresh()->isOutdated());
+        $this->actingAs($other->applicant->user)->postJson(route('applicant.schedule.cancel', $request))->assertNotFound();
+        $this->actingAs($admin)->post(route('admin.interview-scheduling.decide', $request), ['decision' => 'approve', 'reason' => 'Synthetic approve'])->assertSessionHas('success');
+        $reg->refresh();
+        $this->assertSame($b->id, $reg->interview_batch_id);
+        $this->assertTrue($version->fresh()->isOutdated());
+        $this->assertSame('270001', $reg->registration_number);
+        $service->assign($reg, $admin, 'common', $a->id, $reg->schedule_revision, 'Synthetic return');
+        $reg->refresh();
+        $service->swap($reg, $other, $admin, 'common', $reg->schedule_revision, $other->schedule_revision, 'Synthetic swap');
+        $this->assertSame($b->id, $reg->fresh()->interview_batch_id);
+        $this->assertSame($a->id, $other->fresh()->interview_batch_id);
+        $this->assertSame(1, $a->assignedCount());
+        $this->assertSame(1, $b->assignedCount());
+    }
+
+    public function test_unggulan_separate_day_and_scheduled_publication(): void
+    {
+        $admin = $this->staff();
+        $super = $this->staff('superadmin');
+        $reg = $this->readyRegistration();
+        $target = AdmissionPeriodProgram::factory()->create(['admission_period_id' => $reg->admission_period_id, 'program_id' => Program::factory()->create(['code' => 'UNGGULAN', 'is_active' => true])->id, 'is_active' => true]);
+        // Change program via actual approved workflow, then resubmit.
+        app(OpenRegistrationReopenAction::class)->execute($reg, $super, 'Synthetic program correction', now()->addHour()->toDateTimeString(), ['program']);
+        $reg = app(ChangeRegistrationProgramAction::class)->execute($reg, $reg->applicant->user, $target->id, $reg->data_revision);
+        $reg = app(SubmitRegistrationAction::class)->execute($reg->applicant->user, 'Synthetic guardian', null, null, $reg->id, $reg->data_revision);
+        $service = app(InterviewScheduleService::class);
+        $service->setPublicationMode($reg->admissionPeriod, $super, 'scheduled', now()->addMinutes(5));
+        $common = $this->batch($reg, 1, 1, 2, 2);
+        $same = $this->batch($reg, 2, 1, 1, 2, 0, 'psychology', 1);
+        $valid = $this->batch($reg, 3, 2, 3, 2, 0, 'psychology', 2);
+        $reg = $this->approve($reg, $admin);
+        $this->assertSame($common->id, $reg->interview_batch_id);
+        $this->assertNull($reg->psychology_batch_id);
+        $this->actingAs($admin)->postJson(route('admin.interview-scheduling.assign', $reg), ['kind' => 'psychology', 'batch_id' => $same->id, 'expected_schedule_revision' => $reg->schedule_revision, 'reason' => 'Synthetic conflict'])->assertStatus(422);
+        $service->assign($reg, $admin, 'psychology', $valid->id, $reg->schedule_revision, 'Synthetic alternate');
+        $reg->refresh();
+        $this->assertFalse($service->allRequiredPublished($reg));
+        $this->travel(6)->minutes();
+        $this->assertTrue($service->allRequiredPublished($reg));
+        $this->actingAs($reg->applicant->user)->get(route('applicant.dashboard'))->assertOk()->assertSee('Synthetic batch 1')->assertSee('Synthetic batch 3')->assertDontSee('Synthetic batch 2');
+        $this->assertSame('270001', $reg->registration_number);
+    }
+
+    public function test_scope_cancel_reject_withdraw_and_batch_master(): void
+    {
+        $admin = $this->staff();
+        $super = $this->staff('superadmin');
+        $reg = $this->readyRegistration();
+        $other = $this->readyRegistration();
+        $a = $this->batch($reg, 1, 1, 1, 2);
+        $b = $this->batch($reg, 2, 2, 2, 2, 0, 'common', 2);
+        $reg = $this->approve($reg, $admin)->fresh();
+        $other = $this->approve($other, $admin)->fresh();
+        $this->actingAs($admin)->get(route('admin.interview-batches.index'))->assertForbidden();
+        $this->actingAs($super)->get(route('admin.interview-batches.index'))->assertOk()->assertSee('Synthetic batch 1');
+        $foreign = AdmissionPeriod::factory()->create(['is_active' => false]);
+        $foreignBatch = InterviewBatch::factory()->create(['admission_period_id' => $foreign->id, 'schedule_kind' => 'common']);
+        $this->actingAs($admin)->postJson(route('admin.interview-scheduling.assign', $reg), [
+            'kind' => 'common', 'batch_id' => $foreignBatch->id, 'expected_schedule_revision' => $reg->schedule_revision, 'reason' => 'Synthetic cross period',
+        ])->assertStatus(422);
+        $user = $reg->applicant->user;
+        $requestData = ['kind' => 'common', 'target_batch_id' => $b->id, 'expected_schedule_revision' => $reg->schedule_revision, 'reason' => 'Synthetic request'];
+        $this->actingAs($user)->post(route('applicant.schedule.request', $reg), $requestData)->assertSessionHas('success');
+        $request = InterviewRescheduleRequest::latest('id')->firstOrFail();
+        $this->post(route('applicant.schedule.cancel', $request))->assertSessionHas('success');
+        $this->assertSame('cancelled', $request->fresh()->status);
+        $this->post(route('applicant.schedule.request', $reg), $requestData)->assertSessionHas('success');
+        $request = InterviewRescheduleRequest::latest('id')->firstOrFail();
+        $this->actingAs($admin)->post(route('admin.interview-scheduling.decide', $request), ['decision' => 'reject', 'reason' => 'Synthetic reject'])->assertSessionHas('success');
+        $this->assertSame('rejected', $request->fresh()->status);
+        $this->assertSame($a->id, $reg->fresh()->interview_batch_id);
+        $this->assertSame($reg->schedule_revision, $reg->fresh()->schedule_revision);
+        $this->actingAs($user)->post(route('applicant.registration.pdf.final'))->assertSessionHas('success');
+        $version = $reg->pdfVersions()->where('document_type', 'final')->firstOrFail();
+        $this->actingAs($admin)->post(route('admin.interview-scheduling.publish', $reg), ['kind' => 'common', 'published' => false, 'expected_schedule_revision' => $reg->schedule_revision, 'reason' => 'Synthetic withdraw'])->assertSessionHas('success');
+        $this->assertTrue($version->fresh()->isOutdated());
+        $this->actingAs($user)->get(route('applicant.dashboard'))->assertOk()->assertDontSee('Synthetic batch 1');
+        $this->post(route('applicant.registration.pdf.final'))->assertSessionHas('error');
+    }
+}

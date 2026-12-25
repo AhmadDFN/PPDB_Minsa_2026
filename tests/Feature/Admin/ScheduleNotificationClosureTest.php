@@ -24,15 +24,18 @@ use App\Models\RegistrationDocument;
 use App\Models\User;
 use App\Services\Communication\CommunicationChannelService;
 use App\Services\Communication\ScheduleNotificationService;
+use App\Services\Interview\InterviewScheduleService;
+use App\Services\Registration\RegistrationReviewLeaseService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ScheduleNotificationClosureTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Support\P07ReadyRegistration;
 
     protected function setUp(): void
     {
@@ -71,6 +74,22 @@ class ScheduleNotificationClosureTest extends TestCase
         $this->assertNotSame(OutboxStatus::SENT->value, $entry->status,
             'Stale schedule entry must not be marked as sent.');
         $this->assertNull($entry->sent_at, 'Stale schedule must not have sent_at set.');
+    }
+
+    public function test_withdrawn_schedule_cannot_send_queued_notification(): void
+    {
+        $admin = $this->createAdmin();
+        $batch = $this->createBatchWithRegistrations(1, consentCount: 1);
+        $reg = $batch->registrations()->firstOrFail();
+        $service = app(ScheduleNotificationService::class);
+        $this->assertSame(1, $service->createOutboxEntries($batch, $admin)['sent_count']);
+        app(InterviewScheduleService::class)->publish($reg, $admin, 'common', false, $reg->schedule_revision, 'Synthetic withdrawal');
+        $fake = $this->mock(CommunicationChannelService::class);
+        $fake->shouldNotReceive('sendMessage');
+        $entry = CommunicationOutbox::query()->where('registration_id', $reg->id)->firstOrFail();
+        (new ProcessOutboxMessageJob($entry))->handle($fake);
+        $this->assertSame('stale_schedule', $entry->fresh()->last_error);
+        $this->assertNull($entry->fresh()->sent_at);
     }
 
     // Item 4: Consent revoked — worker aborts.
@@ -182,11 +201,14 @@ class ScheduleNotificationClosureTest extends TestCase
         Http::fake(['*' => Http::response(['status' => true, 'message_id' => 'test-123'])]);
 
         $admin = $this->createAdmin();
-        [$batch, , $reg] = $this->createApprovedRegistrationInBatch();
+        Storage::fake('ppdb_private');
+        $reg = $this->readyRegistration();
+        $reg->documents()->update(['verification_status' => DocumentVerificationStatus::APPROVED, 'verified_at' => now()]);
+        $lease = app(RegistrationReviewLeaseService::class)->acquire($reg, $admin);
 
         // Approve the registration
         $action = app(ApproveAndAssignQueueNumberAction::class);
-        $action->execute($reg, $admin);
+        $action->execute($reg, $admin, null, null, $lease->generation);
 
         // No outbox entries should exist
         $this->assertSame(0, CommunicationOutbox::count(),
@@ -252,6 +274,10 @@ class ScheduleNotificationClosureTest extends TestCase
                 'submitted_at' => now(),
                 'registration_number' => '27000'.($i + 1),
                 'verified_at' => now(),
+                'data_revision' => 1,
+                'submitted_data_revision' => 1,
+                'common_published_at' => now(),
+                'schedule_revision' => 1,
                 'verified_by' => $user->id,
                 'queue_sequence' => $i + 1,
                 'interview_batch_id' => $batch->id,
@@ -302,10 +328,14 @@ class ScheduleNotificationClosureTest extends TestCase
             'is_active' => true,
             'sequence_start' => 1,
             'sequence_end' => 50,
+            'batch_number' => 1,
+            'interview_date' => now()->addDay()->toDateString(),
         ]);
 
         $otherBatch = InterviewBatch::factory()->create([
             'admission_period_id' => $period->id,
+            'batch_number' => 2,
+            'interview_date' => now()->addDays(2)->toDateString(),
             'is_active' => true,
             'sequence_start' => 51,
             'sequence_end' => 100,
@@ -327,6 +357,10 @@ class ScheduleNotificationClosureTest extends TestCase
                 'submitted_at' => now(),
                 'registration_number' => '27000'.$i,
                 'verified_at' => now(),
+                'data_revision' => 1,
+                'submitted_data_revision' => 1,
+                'common_published_at' => now(),
+                'schedule_revision' => 1,
                 'verified_by' => $user->id,
                 'queue_sequence' => $i,
                 'interview_batch_id' => $batch->id,

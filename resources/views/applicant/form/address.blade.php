@@ -22,6 +22,13 @@
         <x-ui.card class="p-6 sm:p-8 border-white/10 shadow-md">
             <form method="POST" action="{{ route('applicant.address.update') }}" class="space-y-6" novalidate>
                 @csrf
+                @if (request()->attributes->has('manualRevision'))
+                    <input type="hidden" name="registration_id" value="{{ old('registration_id', request()->attributes->get('manualRegistrationId')) }}">
+                    <input type="hidden" name="expected_data_revision" value="{{ old('expected_data_revision', request()->attributes->get('manualRevision')) }}">
+                    @unless (request()->attributes->get('sectionCanEdit'))
+                        <p role="status" class="text-sm">Bagian ini terkunci. Hubungi panitia untuk membuka akses koreksi.</p>
+                    @endunless
+                @endif
 
                 <!-- Alamat Jalan / Dusun -->
                 <div>
@@ -81,6 +88,9 @@
                 >
                     <div>
                         <h2 class="text-base font-semibold text-[#F0F4F8]">Tentukan Lokasi Tempat Tinggal</h2>
+                        @if ($pinRequired ?? false)
+                            <p class="mt-1 text-sm font-semibold text-amber-200">Titik lokasi wajib. Pilih pada peta atau isi lintang dan bujur. Jarak dihitung otomatis.</p>
+                        @endif
                         <p class="mt-1 text-sm leading-6 text-[#8892A8]">Gunakan lokasi perangkat atau masukkan koordinat secara manual. Jarak garis lurus ke MIN 1 Kota Madiun Kampus 1 dihitung di perangkat dan diverifikasi kembali oleh server.</p>
                     </div>
 
@@ -124,8 +134,8 @@
                             min="-90"
                             max="90"
                             placeholder="Contoh: -7.659100"
-                            :value="old('latitude')"
-                            help="Koordinat dipakai saat menghitung, lalu tidak disimpan."
+                            :value="old('latitude', $address?->latitude)"
+                            help="Koordinat disimpan secara privat untuk menghitung jarak."
                         />
 
                         <x-forms.input
@@ -136,12 +146,12 @@
                             min="-180"
                             max="180"
                             placeholder="Contoh: 111.514600"
-                            :value="old('longitude')"
+                            :value="old('longitude', $address?->longitude)"
                         />
                     </div>
 
                     <p id="distance-preview" class="text-sm font-semibold text-primary-300" aria-live="polite"></p>
-                    <p class="text-xs leading-5 text-[#8892A8]">Lokasi tidak diminta sampai tombol ditekan. Koordinat tidak dikirim ke layanan peta atau pihak ketiga. Jika izin lokasi tidak tersedia, kosongkan koordinat dan masukkan perkiraan jarak di bawah.</p>
+                    <p class="text-xs leading-5 text-[#8892A8]">Lokasi tidak diminta sampai tombol ditekan. Koordinat tidak dikirim ke layanan peta atau pihak ketiga. Jika izin lokasi tidak tersedia, pilih pin atau masukkan koordinat secara manual.</p>
                 </section>
 
                 <!-- Kode Pos & Estimasi Jarak -->
@@ -158,14 +168,14 @@
 
                     <x-forms.input
                         name="distance_to_school_km"
-                        label="Jarak ke Madrasah (KM)"
+                        label="Jarak garis lurus"
                         type="number"
                         step="0.1"
                         min="0"
                         placeholder="Contoh: 1.5"
                         :value="old('distance_to_school_km', $address?->distance_to_school_km)"
-                        required
-                        help="Dengan koordinat lengkap jarak dihitung otomatis. Tanpa koordinat, isi perkiraan manual dalam kilometer."
+                        readonly
+                        help="Dihitung server dari koordinat. Jarak lama tanpa pin hanya ditampilkan sebagai riwayat."
                     />
                 </div>
 
@@ -207,6 +217,7 @@
             const height = 1000;
             const campusLatitude = Number(section.dataset.campusLat);
             const campusLongitude = Number(section.dataset.campusLon);
+            const campusValid = section.dataset.campusLat !== "" && section.dataset.campusLon !== "" && Number.isFinite(campusLatitude) && Number.isFinite(campusLongitude) && Math.abs(campusLatitude) <= 90 && Math.abs(campusLongitude) <= 180;
             let bounds = null;
             let pin = null;
             let dragging = false;
@@ -253,16 +264,18 @@
                 const lat = Number(latitude.value);
                 const lon = Number(longitude.value);
                 if (latitude.value === '' || longitude.value === '' || !Number.isFinite(lat) || !Number.isFinite(lon)) {
-                    preview.textContent = '';
+                    preview.textContent = 'Masukkan koordinat untuk menghitung jarak garis lurus.';
                     if (pin) pin.setAttribute('visibility', 'hidden');
+                    distance.value = distance.defaultValue;
                     return;
                 }
 
                 if (lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-                    preview.textContent = 'Koordinat belum valid.';
+                    preview.textContent = 'Koordinat di luar rentang valid (lintang: -90 s.d. 90, bujur: -180 s.d. 180).';
                     return;
                 }
 
+                if (!campusValid) { preview.textContent = "Koordinat kampus belum tersedia."; return; }
                 const km = calculateDistanceKm(lat, lon);
                 const rounded = Math.round(km * 100) / 100;
                 distance.value = rounded.toFixed(2);
@@ -278,7 +291,7 @@
                 const point = coordinateAt(event);
                 latitude.value = point.lat.toFixed(6);
                 longitude.value = point.lon.toFixed(6);
-                feedback.textContent = 'Pin lokasi diperbarui. Koordinat hanya dipakai untuk menghitung jarak saat disimpan.';
+                feedback.textContent = 'Pin lokasi diperbarui. Koordinat disimpan secara privat saat disimpan.';
                 updatePreview();
             };
 
@@ -379,7 +392,8 @@
                     updatePreview();
                 } catch {
                     map.setAttribute('aria-busy', 'false');
-                    feedback.textContent = 'Peta offline belum dapat dimuat. Masukkan koordinat atau gunakan perkiraan jarak manual.';
+                    feedback.textContent = 'Peta offline tidak dapat dimuat. Masukkan koordinat atau gunakan perkiraan jarak manual.';
+                    distance.value = distance.defaultValue;
                 }
             };
 
@@ -387,7 +401,7 @@
             longitude.addEventListener('input', updatePreview);
             locateButton.addEventListener('click', () => {
                 if (!navigator.geolocation) {
-                    feedback.textContent = 'Browser ini tidak mendukung lokasi perangkat. Masukkan koordinat atau perkiraan jarak secara manual.';
+                    feedback.textContent = 'Browser ini tidak mendukung fitur lokasi. Masukkan koordinat atau perkiraan jarak secara manual.';
                     return;
                 }
 
@@ -402,9 +416,12 @@
                     }
                     locateButton.disabled = false;
                 }, error => {
-                    feedback.textContent = error.code === error.PERMISSION_DENIED
-                        ? 'Izin lokasi ditolak. Pilih titik pada peta, masukkan koordinat, atau isi jarak manual.'
-                        : 'Lokasi tidak tersedia. Pilih titik pada peta, masukkan koordinat, atau isi jarak manual.';
+                    const messages = {
+                        [error.PERMISSION_DENIED]: 'Izin lokasi ditolak oleh browser. Gunakan titik pada peta atau masukkan koordinat secara manual.',
+                        [error.POSITION_UNAVAILABLE]: 'Informasi lokasi tidak tersedia. Pilih titik pada peta atau masukkan koordinat secara manual.',
+                        [error.TIMEOUT]: 'Waktu tuntut lokasi habis. Coba lagi atau masukkan koordinat secara manual.',
+                    };
+                    feedback.textContent = messages[error.code] || 'Gagal mendapatkan lokasi. Pilih titik pada peta atau masukkan koordinat secara manual.';
                     locateButton.disabled = false;
                 }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
             });

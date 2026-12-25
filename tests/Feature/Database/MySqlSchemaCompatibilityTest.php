@@ -7,12 +7,13 @@ namespace Tests\Feature\Database;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use PDO;
+use Tests\Support\RequiresOwnedMariaDbLab;
 use Tests\TestCase;
-use Throwable;
 
 class MySqlSchemaCompatibilityTest extends TestCase
 {
+    use RequiresOwnedMariaDbLab;
+
     private const TEST_DATABASE = 'ppdb_minsatama_cc_concurrency_test';
 
     protected static bool $mysqlAvailable = false;
@@ -23,35 +24,16 @@ class MySqlSchemaCompatibilityTest extends TestCase
     {
         parent::setUp();
 
-        $database = (string) config('database.connections.mysql_test.database');
-        $applicationDatabase = (string) config('database.connections.mysql.database');
-        $testUrl = (string) config('database.connections.mysql_test.url');
-
-        $this->assertSame(self::TEST_DATABASE, $database, 'MySQL integration tests must use the dedicated ppdb_minsatama_cc_concurrency_test database.');
-        $this->assertNotSame($applicationDatabase, $database, 'MySQL integration tests must not use the application database.');
-        $this->assertSame('', $testUrl, 'MySQL integration tests must not use a URL that can override the isolated database.');
-
-        if (! extension_loaded('pdo_mysql')) {
-            $this->markTestSkipped('Ekstensi pdo_mysql belum aktif di lingkungan PHP.');
+        // Port reachability alone must never activate schema mutation against a
+        // server that is not the owned disposable lab, and this suite always
+        // requires explicit opt-in.
+        if (! $this->requireOwnedMariaDbLab('SCHEMA_MYSQL_COMPATIBILITY', self::TEST_DATABASE)) {
+            return;
         }
 
-        $host = (string) config('database.connections.mysql_test.host', '127.0.0.1');
-        $port = (string) config('database.connections.mysql_test.port', '3306');
-        $username = (string) config('database.connections.mysql_test.username', 'root');
-        $password = (string) config('database.connections.mysql_test.password', '');
-
-        try {
-            $pdo = new PDO("mysql:host={$host};port={$port}", $username, $password, [
-                PDO::ATTR_TIMEOUT => 2,
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            ]);
-
-            self::$mysqlAvailable = true;
-            self::$mysqlVersion = $pdo->query('SELECT VERSION()')->fetchColumn() ?: null;
-        } catch (Throwable $e) {
-            self::$mysqlAvailable = false;
-            $this->markTestSkipped("MySQL server tidak aktif pada {$host}:{$port}. Pengujian MySQL ditandai PENDING.");
-        }
+        $pdo = DB::connection('mysql_test')->getPdo();
+        self::$mysqlAvailable = true;
+        self::$mysqlVersion = $pdo->query('SELECT VERSION()')->fetchColumn() ?: null;
     }
 
     /**

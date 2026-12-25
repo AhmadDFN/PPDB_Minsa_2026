@@ -20,6 +20,7 @@ use App\Models\RegistrationDocumentRevision;
 use App\Models\User;
 use App\Services\Registration\RegistrationEditService;
 use App\Support\NikManager;
+use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
@@ -31,6 +32,22 @@ use Tests\TestCase;
 class DocumentManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_rehearsal_special_filename_preview(): void
+    {
+        [$user, , , $requirement] = $this->createRegistration();
+        Storage::fake('ppdb_private');
+        foreach (['Éka.pdf', 'Foto 100%.pdf', 'Pas Foto – 100%.png'] as $name) {
+            $this->actingAs($user)->post(route('applicant.documents.upload', $requirement->id), [
+                'file' => str_ends_with($name, '.png') ? UploadedFile::fake()->image($name, 30, 40) : $this->pdfFile($name, 1024),
+            ])->assertSessionHasNoErrors();
+            $response = $this->get(route('applicant.documents.preview', RegistrationDocument::sole()->id))->assertOk();
+            $this->assertStringContainsString(rawurlencode($name), $response->headers->get('Content-Disposition'));
+        }
+        $revision = RegistrationDocumentRevision::oldest('id')->firstOrFail();
+        $preview = $this->get(route('applicant.documents.revisions.preview', [RegistrationDocument::sole()->id, $revision->id]))->assertOk();
+        $this->assertStringContainsString(rawurlencode('Éka.pdf'), $preview->headers->get('Content-Disposition'));
+    }
 
     private function createRegistration(?int $limitKb = null): array
     {
@@ -147,7 +164,7 @@ class DocumentManagementTest extends TestCase
         );
 
         $response->assertSessionHasErrors([
-            'file' => 'Ukuran berkas tidak boleh melebihi 5120 KB (5 MB).',
+            'file' => 'Ukuran berkas tidak boleh lebih dari 5120 KB.',
         ]);
         $this->assertDatabaseCount('registration_documents', 0);
     }
@@ -174,14 +191,14 @@ class DocumentManagementTest extends TestCase
         $this->assertDatabaseCount('registration_documents', 1);
     }
 
-    public function test_document_requirement_cannot_exceed_5120_kb(): void
+    public function test_document_requirement_cannot_exceed_global_limit(): void
     {
         [, , $registration] = $this->createRegistration();
 
         try {
             DocumentRequirement::factory()->create([
                 'admission_period_id' => $registration->admission_period_id,
-                'max_size_kb' => 5121,
+                'max_size_kb' => 15361,
             ]);
             $this->fail('A document requirement above the global limit should be rejected.');
         } catch (ValidationException $exception) {
@@ -315,5 +332,117 @@ class DocumentManagementTest extends TestCase
             ->assertSee('1 dari 1 dokumen wajib');
 
         $this->assertSame($registration->id, RegistrationDocument::firstOrFail()->registration_id);
+    }
+
+    public function test_file_just_over_5120_kb_is_accepted_when_requirement_allows(): void
+    {
+        [$user, , , $requirement] = $this->createRegistration(15360);
+        Storage::fake('ppdb_private');
+
+        $response = $this->actingAs($user)->post(
+            route('applicant.documents.upload', $requirement->id),
+            ['file' => $this->pdfFile('diatas-lima-mb.pdf', 5121 * 1024)],
+        );
+
+        $response->assertRedirect(route('applicant.documents.index'));
+        $this->assertDatabaseCount('registration_documents', 1);
+        $this->assertSame(5121 * 1024, RegistrationDocument::firstOrFail()->file_size_bytes);
+    }
+
+    public function test_file_exactly_15360_kb_is_accepted_at_absolute_boundary(): void
+    {
+        [$user, , , $requirement] = $this->createRegistration(15360);
+        Storage::fake('ppdb_private');
+
+        $response = $this->actingAs($user)->post(
+            route('applicant.documents.upload', $requirement->id),
+            ['file' => $this->pdfFile('batas-absolut.pdf', 15360 * 1024)],
+        );
+
+        $response->assertRedirect(route('applicant.documents.index'));
+        $this->assertSame(15360 * 1024, RegistrationDocument::firstOrFail()->file_size_bytes);
+    }
+
+    public function test_file_above_absolute_boundary_is_rejected_with_dynamic_message(): void
+    {
+        [$user, , , $requirement] = $this->createRegistration(15360);
+        Storage::fake('ppdb_private');
+
+        $response = $this->actingAs($user)->post(
+            route('applicant.documents.upload', $requirement->id),
+            ['file' => $this->pdfFile('melebihi-absolut.pdf', 15360 * 1024 + 1)],
+        );
+
+        $response->assertSessionHasErrors([
+            'file' => 'Ukuran berkas tidak boleh lebih dari 15360 KB.',
+        ]);
+        $this->assertDatabaseCount('registration_documents', 0);
+    }
+
+    public function test_lowered_global_clamps_uploads_and_preserves_legacy_requirement_row(): void
+    {
+        [$user, , , $requirement] = $this->createRegistration(5120);
+        Storage::fake('ppdb_private');
+        config(['ppdb.documents.global_max_size_kb' => 1024]);
+
+        $this->actingAs($user)->post(
+            route('applicant.documents.upload', $requirement->id),
+            ['file' => $this->pdfFile('diatas-global-turun.pdf', 2048 * 1024)],
+        )->assertSessionHasErrors([
+            'file' => 'Ukuran berkas tidak boleh lebih dari 1024 KB.',
+        ]);
+        $this->assertDatabaseCount('registration_documents', 0);
+
+        $this->actingAs($user)->post(
+            route('applicant.documents.upload', $requirement->id),
+            ['file' => $this->pdfFile('tepat-global-turun.pdf', 1024 * 1024)],
+        )->assertRedirect(route('applicant.documents.index'));
+        $this->assertDatabaseCount('registration_documents', 1);
+
+        $this->assertSame(5120, $requirement->fresh()->max_size_kb);
+    }
+
+    public function test_admin_new_requirement_default_matches_effective_global(): void
+    {
+        $this->seed(RoleAndPermissionSeeder::class);
+        $admin = User::factory()->admin()->create();
+        $admin->assignRole('superadmin');
+
+        $this->actingAs($admin)
+            ->get(route('admin.document-requirements.create'))
+            ->assertOk()
+            ->assertSee('value="15360"', false);
+    }
+
+    public function test_admin_can_store_requirement_at_effective_global_and_rejects_above_it(): void
+    {
+        $this->seed(RoleAndPermissionSeeder::class);
+        $admin = User::factory()->admin()->create();
+        $admin->assignRole('superadmin');
+        $period = AdmissionPeriod::factory()->create();
+
+        $payload = [
+            'admission_period_id' => $period->id,
+            'program_id' => '',
+            'code' => 'DOC_15MB',
+            'name' => 'Dokumen 15 MB',
+            'description' => '',
+            'is_required' => '1',
+            'allowed_mimes' => 'application/pdf,image/jpeg,image/png',
+            'max_size_kb' => 15360,
+            'sort_order' => 1,
+        ];
+
+        $this->actingAs($admin)
+            ->post(route('admin.document-requirements.store'), $payload)
+            ->assertRedirect(route('admin.document-requirements.index'));
+        $this->assertDatabaseHas('document_requirements', ['code' => 'DOC_15MB', 'max_size_kb' => 15360]);
+
+        $payload['code'] = 'DOC_16MB';
+        $payload['max_size_kb'] = 15361;
+        $this->actingAs($admin)
+            ->post(route('admin.document-requirements.store'), $payload)
+            ->assertSessionHasErrors('max_size_kb');
+        $this->assertDatabaseMissing('document_requirements', ['code' => 'DOC_16MB']);
     }
 }

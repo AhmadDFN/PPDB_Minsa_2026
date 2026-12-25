@@ -32,6 +32,24 @@
                     <x-forms.input name="nik" label="Nomor Induk Kependudukan (NIK) Calon Siswa" type="text" maxlength="16" pattern="[0-9]*" inputmode="numeric" placeholder="16 digit NIK calon siswa (contoh: 357301...)" required help="Tepat 16 digit angka yang tertera pada Kartu Keluarga / Akta Kelahiran anak." />
                     <x-forms.input name="full_name" label="Nama Lengkap Calon Siswa" type="text" placeholder="Nama lengkap calon siswa sesuai Akta Kelahiran" required help="Gunakan nama lengkap resmi sesuai dokumen kependudukan." />
                     <x-forms.input name="phone" label="Nomor Telepon Orang Tua / Wali" type="tel" placeholder="Contoh: 081234567890" required help="Nomor WhatsApp aktif. Kode OTP dan kata sandi akan dikirim melalui WhatsApp." />
+                    <div>
+                        <label for="invitation_code" class="block text-sm font-medium text-[#F0F4F8] mb-1.5">Kode Undangan Prestasi <span class="font-normal text-[#8892A8]">(opsional)</span></label>
+                        <input
+                            type="text"
+                            name="invitation_code"
+                            id="invitation_code"
+                            maxlength="32"
+                            autocomplete="off"
+                            autocapitalize="characters"
+                            spellcheck="false"
+                            placeholder="Kode 32 karakter bila Anda menerima undangan"
+                            class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none {{ $errors->has('invitation_code') ? 'border-red-500/60 text-red-300 placeholder-red-400/70 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 bg-red-500/10' : 'border-white/10 text-[#F0F4F8] placeholder-[#4A5378] focus:border-[#0F7FA3] focus:ring-2 focus:ring-[#0F7FA3]/30 bg-[#131829]' }}"
+                        >
+                        @if ($errors->has('invitation_code'))
+                            <p class="mt-1 text-xs text-red-400">Kode undangan tidak dapat digunakan. Periksa kembali atau hubungi panitia.</p>
+                        @endif
+                        <p class="mt-1 text-xs text-[#4A5378]">Hanya untuk pendaftaran Jalur Prestasi. Biarkan kosong bila tidak memiliki kode undangan.</p>
+                    </div>
                     <div class="pt-2">
                         <label class="flex items-start gap-3 cursor-pointer">
                             <input type="checkbox" name="whatsapp_consent" value="1" required {{ old('whatsapp_consent') ? 'checked' : '' }} class="mt-1 h-4 w-4 rounded border-white/10 bg-[#131829] text-[#0F7FA3] focus:ring-[#0F7FA3]" />
@@ -58,4 +76,34 @@
             </x-ui.card>
         </div>
     </div>
+
+    <script>
+        (function () {
+            var field = document.getElementById('invitation_code');
+            if (!field) {
+                return;
+            }
+
+            function applyInvitationFragment() {
+                var prefix = '#undangan=';
+                var hash = window.location.hash || '';
+                if (hash.indexOf(prefix) !== 0) {
+                    return;
+                }
+
+                var code = hash.slice(prefix.length);
+                window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
+                if (!/^[0-9A-Fa-f]{32}$/.test(code)) {
+                    return;
+                }
+
+                field.value = code.toUpperCase();
+                field.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+
+            window.addEventListener('hashchange', applyInvitationFragment);
+            applyInvitationFragment();
+        })();
+    </script>
 </x-layouts.app>

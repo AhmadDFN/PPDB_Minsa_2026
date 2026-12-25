@@ -133,4 +133,19 @@ class ApplicantEducationTest extends TestCase
         $this->assertSame(1, ApplicantEducation::where('applicant_id', $applicant->id)->count());
         $this->assertSame('TK Harapan Bangsa', $applicant->fresh()->education->school_name);
     }
+
+    public function test_npsn_leading_zero_is_preserved_as_text(): void
+    {
+        [$user, $applicant] = $this->createApplicantUser();
+
+        $this->actingAs($user, 'web')->post(route('applicant.education.update'), [
+            'education_level' => 'tk',
+            'school_name' => 'TK Negeri 01 Madiun',
+            'npsn' => '01234567',
+        ])->assertSessionHasNoErrors();
+
+        $education = $applicant->fresh()->education;
+        $this->assertSame('01234567', $education->npsn);
+        $this->assertSame('01234567', $education->getRawOriginal('npsn'));
+    }
 }

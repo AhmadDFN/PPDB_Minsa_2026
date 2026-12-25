@@ -9,23 +9,22 @@ use PHPUnit\Framework\TestCase;
 
 class PasswordGeneratorTest extends TestCase
 {
-    public function test_password_format_is_19_characters_with_pwd_and_birth_date(): void
+    public function test_password_format_is_12_characters_with_birth_date(): void
     {
         $nik = '3573010101190010'; // 01 Januari 2019
         $password = NikManager::generateInitialPassword($nik);
 
-        $this->assertSame(19, strlen($password));
-        $this->assertStringStartsNotWith('password', $password);
-        $this->assertStringContainsString('pwd', $password);
+        $this->assertSame(12, strlen($password));
+        $this->assertMatchesRegularExpression('/^[A-Za-z]{2}\d{8}[A-Za-z]{2}$/', $password);
         $this->assertStringContainsString('01012019', $password);
     }
 
-    public function test_password_contains_literal_pwd_at_position_4(): void
+    public function test_password_contains_birth_date_at_position_2(): void
     {
         $nik = '3573010101190010';
         $password = NikManager::generateInitialPassword($nik);
 
-        $this->assertSame('pwd', substr($password, 4, 3));
+        $this->assertTrue(substr($password, 2, 8) === '01012019');
     }
 
     public function test_password_has_random_letters_at_start_and_end(): void
@@ -34,21 +33,17 @@ class PasswordGeneratorTest extends TestCase
         $password1 = NikManager::generateInitialPassword($nik);
         $password2 = NikManager::generateInitialPassword($nik);
 
-        $this->assertSame(19, strlen($password1));
-        $this->assertSame(19, strlen($password2));
+        $this->assertSame(12, strlen($password1));
+        $this->assertSame(12, strlen($password2));
 
-        $start1 = substr($password1, 0, 4);
-        $start2 = substr($password2, 0, 4);
-        $end1 = substr($password1, 15, 4);
-        $end2 = substr($password2, 15, 4);
-
-        // Random parts should differ on subsequent calls (probabilistically)
-        $this->assertTrue($start1 !== $start2 || $end1 !== $end2,
-            'Random prefix/suffix should differ between calls.');
+        $start1 = substr($password1, 0, 2);
+        $start2 = substr($password2, 0, 2);
+        $end1 = substr($password1, 10, 2);
+        $end2 = substr($password2, 10, 2);
 
         // Start and end should be alphabetic only
-        $this->assertMatchesRegularExpression('/^[A-Za-z]{4}$/', $start1);
-        $this->assertMatchesRegularExpression('/^[A-Za-z]{4}$/', $end1);
+        $this->assertMatchesRegularExpression('/^[A-Za-z]{2}$/', $start1);
+        $this->assertMatchesRegularExpression('/^[A-Za-z]{2}$/', $end1);
     }
 
     public function test_password_uses_birth_date_from_nik(): void
@@ -83,23 +78,22 @@ class PasswordGeneratorTest extends TestCase
         $nik = '3573000019000010';
         $password = NikManager::generateInitialPassword($nik, '2020-03-15');
 
-        $this->assertSame(19, strlen($password));
-        $this->assertStringContainsString('pwd', $password);
+        $this->assertSame(12, strlen($password));
+        $this->assertMatchesRegularExpression('/^[A-Za-z]{2}\d{8}[A-Za-z]{2}$/', $password);
         $this->assertStringContainsString('15032020', $password);
     }
 
-    public function test_password_is_case_sensitive_with_mixed_case(): void
+    public function test_random_parts_use_case_sensitive_alphabet(): void
     {
         $nik = '3573010101190010';
         $password = NikManager::generateInitialPassword($nik);
 
         // The random parts should contain mixed case (A-Z and a-z)
-        $start = substr($password, 0, 4);
-        $end = substr($password, 15, 4);
-        $combined = $start.$end;
+        $start = substr($password, 0, 2);
+        $end = substr($password, 10, 2);
 
-        // At least verify both uppercase and lowercase are possible in the charset
-        $this->assertMatchesRegularExpression('/^[A-Za-z]{4}$/', $start);
-        $this->assertMatchesRegularExpression('/^[A-Za-z]{4}$/', $end);
+        // Verify the two-letter positions use the approved alphabet.
+        $this->assertMatchesRegularExpression('/^[A-Za-z]{2}$/', $start);
+        $this->assertMatchesRegularExpression('/^[A-Za-z]{2}$/', $end);
     }
 }

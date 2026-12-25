@@ -7,16 +7,20 @@ namespace App\Actions\Registration;
 use App\Enums\DocumentVerificationStatus;
 use App\Enums\PdfDocumentType;
 use App\Exceptions\RegistrationPdfGenerationException;
+use App\Models\AdmissionPeriod;
 use App\Models\ApplicantGuardian;
 use App\Models\Registration;
 use App\Models\RegistrationLog;
 use App\Models\RegistrationPdfVersion;
 use App\Models\User;
+use App\Services\Interview\InterviewScheduleService;
 use App\Services\Registration\RegistrationPdfFileService;
 use App\Services\Registration\RegistrationPdfRenderer;
 use App\Services\Registration\RegistrationReadinessService;
+use App\Services\Registration\VerificationQueueService;
 use App\Support\NikManager;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -70,6 +74,7 @@ class GenerateRegistrationPdfAction
                 $filePath,
                 &$stored
             ): RegistrationPdfVersion {
+                AdmissionPeriod::query()->whereKey($candidate->admission_period_id)->lockForUpdate()->firstOrFail();
                 $registration = Registration::query()
                     ->whereKey($candidate->id)
                     ->whereHas('applicant', fn ($query) => $query->where('user_id', $user->id))
@@ -88,7 +93,8 @@ class GenerateRegistrationPdfAction
                     'interviewBatch',
                 ]);
 
-                if ((int) $registration->data_revision !== $snapshot['data_revision']) {
+                if ((int) $registration->data_revision !== $snapshot['data_revision']
+                    || ($type === PdfDocumentType::FINAL && (int) $registration->schedule_revision !== $snapshot['schedule_revision'])) {
                     throw ValidationException::withMessages([
                         'pdf' => 'Data pendaftaran berubah saat PDF dibuat. Silakan buat ulang PDF.',
                     ]);
@@ -108,6 +114,7 @@ class GenerateRegistrationPdfAction
                     'document_type' => $type,
                     'version_number' => $versionNumber,
                     'data_revision' => $snapshot['data_revision'],
+                    'schedule_revision' => $snapshot['schedule_revision'],
                     'file_path' => $filePath,
                     'file_hash' => $fileHash,
                     'storage_disk' => $diskName,
@@ -167,6 +174,7 @@ class GenerateRegistrationPdfAction
     private function createSnapshot(Registration $candidate, User $user, PdfDocumentType $type): array
     {
         return DB::transaction(function () use ($candidate, $user, $type): array {
+            AdmissionPeriod::query()->whereKey($candidate->admission_period_id)->lockForUpdate()->firstOrFail();
             $registration = Registration::query()
                 ->whereKey($candidate->id)
                 ->whereHas('applicant', fn ($query) => $query->where('user_id', $user->id))
@@ -189,6 +197,7 @@ class GenerateRegistrationPdfAction
 
             return [
                 'data_revision' => (int) $registration->data_revision,
+                'schedule_revision' => $type === PdfDocumentType::FINAL ? (int) $registration->schedule_revision : null,
                 'registration_number' => $registration->registration_number,
                 'document' => $this->documentData($registration, $type),
             ];
@@ -214,11 +223,14 @@ class GenerateRegistrationPdfAction
         if ($type === PdfDocumentType::FINAL) {
             if (
                 ! $registration->isSubmitted()
+                || ! $registration->isVerified()
                 || $registration->registration_number === null
                 || $registration->submitted_at === null
+                || app(VerificationQueueService::class)->hasActiveReopen($registration)
+                || ! app(InterviewScheduleService::class)->allRequiredPublished($registration)
             ) {
                 throw ValidationException::withMessages([
-                    'pdf' => 'Bukti PDF final hanya dapat dibuat setelah pendaftaran disahkan panitia dan diterbitkan nomor urut.',
+                    'pdf' => 'Bukti PDF final hanya dapat dibuat setelah pengesahan dan semua jadwal wajib dipublikasikan.',
                 ]);
             }
 
@@ -239,6 +251,22 @@ class GenerateRegistrationPdfAction
     /**
      * @return array<string, mixed>
      */
+    private function publishedBatchData(Registration $registration, string $kind): ?array
+    {
+        $batch = app(InterviewScheduleService::class)->publishedSchedule($registration)[$kind] ?? null;
+        if ($batch === null) {
+            return null;
+        }
+
+        return [
+            'name' => $batch['title'],
+            'interview_date' => Carbon::parse($batch['date'])->locale('id')->translatedFormat('l, d F Y'),
+            'start_time' => $batch['start_time'].' WIB',
+            'end_time' => $batch['end_time'].' WIB',
+            'description' => null,
+        ];
+    }
+
     private function documentData(Registration $registration, PdfDocumentType $type): array
     {
         $applicant = $registration->applicant;
@@ -257,13 +285,8 @@ class GenerateRegistrationPdfAction
             'registration_number' => $registration->registration_number ?: 'Belum diterbitkan',
             'queue_sequence' => $registration->queue_sequence,
             'verified_at' => $registration->verified_at ? $registration->verified_at->copy()->locale('id')->translatedFormat('d F Y, H:i').' WIB' : null,
-            'interview_batch' => $registration->interviewBatch ? [
-                'name' => $registration->interviewBatch->title,
-                'interview_date' => $registration->interviewBatch->interview_date?->copy()->locale('id')->translatedFormat('l, d F Y'),
-                'start_time' => $registration->interviewBatch->start_time ? substr((string) $registration->interviewBatch->start_time, 0, 5).' WIB' : '-',
-                'end_time' => $registration->interviewBatch->end_time ? substr((string) $registration->interviewBatch->end_time, 0, 5).' WIB' : '-',
-                'description' => $registration->interviewBatch->description,
-            ] : null,
+            'interview_batch' => $type === PdfDocumentType::FINAL ? $this->publishedBatchData($registration, 'common') : null,
+            'psychology_batch' => $type === PdfDocumentType::FINAL ? $this->publishedBatchData($registration, 'psychology') : null,
             'data_revision' => (int) $registration->data_revision,
             'generated_at' => now()->locale('id')->translatedFormat('d F Y, H:i').' WIB',
             'submitted_at' => $registration->submitted_at ? $registration->submitted_at->copy()->locale('id')->translatedFormat('d F Y, H:i').' WIB' : null,

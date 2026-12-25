@@ -8,16 +8,22 @@ use App\Enums\GuardianRelationship;
 use App\Models\AdministrativeRegion;
 use App\Models\Applicant;
 use App\Models\ApplicantGuardian;
+use App\Models\Registration;
+use App\Services\Applicant\FamilyContactService;
 use App\Support\NikManager;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class SaveApplicantParentsAction
 {
     /**
-     * Atomically save or update both mandatory parents (Father & Mother) and optional Guardian.
+     * Atomically save or update both parents and the optional guardian.
+     *
+     * @param  array<string, mixed>  $data
      */
-    public function execute(Applicant $applicant, array $data): void
+    public function execute(Applicant $applicant, array $data, ?Registration $registration = null): void
     {
         $regionCodes = [];
         foreach (['father', 'mother', 'guardian'] as $prefix) {
@@ -25,126 +31,112 @@ class SaveApplicantParentsAction
                 $regionCodes[$prefix.'_'.$level.'_code'] = $data[$prefix.'_'.$level.'_code'] ?? null;
             }
         }
+
         $regionNames = AdministrativeRegion::query()
             ->whereIn('code', array_filter($regionCodes))
             ->pluck('name', 'code');
 
-        DB::transaction(function () use ($applicant, $data, $regionNames) {
-            // 1. Father (Mandatory)
-            ApplicantGuardian::updateOrCreate(
-                [
-                    'applicant_id' => $applicant->id,
-                    'relationship_type' => GuardianRelationship::FATHER->value,
-                ],
-                [
-                    'name' => trim($data['father_name']),
-                    'nik' => null,
-                    'nik_encrypted' => Crypt::encryptString(NikManager::normalize($data['father_nik'])),
-                    'nik_lookup_hash' => NikManager::hash($data['father_nik']),
-                    'birth_place' => ! empty($data['father_birth_place']) ? trim($data['father_birth_place']) : null,
-                    'birth_date' => ! empty($data['father_birth_date']) ? $data['father_birth_date'] : null,
-                    'status_label' => $data['father_status_label'],
-                    'is_alive' => $data['father_status_label'] === 'Masih Hidup',
-                    'education' => ! empty($data['father_education']) ? trim($data['father_education']) : null,
-                    'occupation' => trim($data['father_occupation']),
-                    'monthly_income' => ! empty($data['father_monthly_income']) ? trim($data['father_monthly_income']) : null,
-                    'phone' => ! empty($data['father_phone']) ? trim($data['father_phone']) : null,
-                    'residence' => trim($data['father_residence']),
-                    'address_line' => trim($data['father_address_line']),
-                    'rt' => trim($data['father_rt']),
-                    'rw' => trim($data['father_rw']),
-                    'province' => $regionNames[$data['father_province_code'] ?? ''] ?? trim($data['father_province']),
-                    'province_code' => $data['father_province_code'] ?? null,
-                    'city' => $regionNames[$data['father_city_code'] ?? ''] ?? trim($data['father_city']),
-                    'city_code' => $data['father_city_code'] ?? null,
-                    'kecamatan' => $regionNames[$data['father_district_code'] ?? ''] ?? trim($data['father_kecamatan']),
-                    'district_code' => $data['father_district_code'] ?? null,
-                    'kelurahan' => $regionNames[$data['father_village_code'] ?? ''] ?? trim($data['father_kelurahan']),
-                    'village_code' => $data['father_village_code'] ?? null,
-                    'postal_code' => trim($data['father_postal_code']),
-                    'residence_status' => $data['father_residence_status'],
-                ]
-            );
+        DB::transaction(function () use ($applicant, $data, $regionNames, $registration): void {
+            $applicant = Applicant::query()->lockForUpdate()->findOrFail($applicant->id);
+            foreach ([
+                'father' => GuardianRelationship::FATHER,
+                'mother' => GuardianRelationship::MOTHER,
+            ] as $prefix => $relationship) {
+                ApplicantGuardian::updateOrCreate(
+                    [
+                        'applicant_id' => $applicant->id,
+                        'relationship_type' => $relationship->value,
+                    ],
+                    $this->attributesFor($data, $prefix, $regionNames),
+                );
+            }
 
-            // 2. Mother (Mandatory)
-            ApplicantGuardian::updateOrCreate(
-                [
-                    'applicant_id' => $applicant->id,
-                    'relationship_type' => GuardianRelationship::MOTHER->value,
-                ],
-                [
-                    'name' => trim($data['mother_name']),
-                    'nik' => null,
-                    'nik_encrypted' => Crypt::encryptString(NikManager::normalize($data['mother_nik'])),
-                    'nik_lookup_hash' => NikManager::hash($data['mother_nik']),
-                    'birth_place' => ! empty($data['mother_birth_place']) ? trim($data['mother_birth_place']) : null,
-                    'birth_date' => ! empty($data['mother_birth_date']) ? $data['mother_birth_date'] : null,
-                    'status_label' => $data['mother_status_label'],
-                    'is_alive' => $data['mother_status_label'] === 'Masih Hidup',
-                    'education' => ! empty($data['mother_education']) ? trim($data['mother_education']) : null,
-                    'occupation' => trim($data['mother_occupation']),
-                    'monthly_income' => ! empty($data['mother_monthly_income']) ? trim($data['mother_monthly_income']) : null,
-                    'phone' => ! empty($data['mother_phone']) ? trim($data['mother_phone']) : null,
-                    'residence' => trim($data['mother_residence']),
-                    'address_line' => trim($data['mother_address_line']),
-                    'rt' => trim($data['mother_rt']),
-                    'rw' => trim($data['mother_rw']),
-                    'province' => $regionNames[$data['mother_province_code'] ?? ''] ?? trim($data['mother_province']),
-                    'province_code' => $data['mother_province_code'] ?? null,
-                    'city' => $regionNames[$data['mother_city_code'] ?? ''] ?? trim($data['mother_city']),
-                    'city_code' => $data['mother_city_code'] ?? null,
-                    'kecamatan' => $regionNames[$data['mother_district_code'] ?? ''] ?? trim($data['mother_kecamatan']),
-                    'district_code' => $data['mother_district_code'] ?? null,
-                    'kelurahan' => $regionNames[$data['mother_village_code'] ?? ''] ?? trim($data['mother_kelurahan']),
-                    'village_code' => $data['mother_village_code'] ?? null,
-                    'postal_code' => trim($data['mother_postal_code']),
-                    'residence_status' => $data['mother_residence_status'],
-                ]
-            );
-
-            // 3. Guardian (Optional)
-            $hasGuardian = ! empty($data['has_guardian']) && ! empty($data['guardian_name']);
-            if ($hasGuardian) {
+            if (! empty($data['has_guardian'])) {
                 ApplicantGuardian::updateOrCreate(
                     [
                         'applicant_id' => $applicant->id,
                         'relationship_type' => GuardianRelationship::GUARDIAN->value,
                     ],
-                    [
-                        'name' => trim($data['guardian_name']),
-                        'nik' => null,
-                        'nik_encrypted' => ! empty($data['guardian_nik']) ? Crypt::encryptString(NikManager::normalize($data['guardian_nik'])) : null,
-                        'nik_lookup_hash' => ! empty($data['guardian_nik']) ? NikManager::hash($data['guardian_nik']) : null,
-                        'birth_place' => ! empty($data['guardian_birth_place']) ? trim($data['guardian_birth_place']) : null,
-                        'birth_date' => ! empty($data['guardian_birth_date']) ? $data['guardian_birth_date'] : null,
-                        'status_label' => $data['guardian_status_label'] ?? null,
-                        'is_alive' => ($data['guardian_status_label'] ?? 'Masih Hidup') === 'Masih Hidup',
-                        'education' => ! empty($data['guardian_education']) ? trim($data['guardian_education']) : null,
-                        'occupation' => ! empty($data['guardian_occupation']) ? trim($data['guardian_occupation']) : null,
-                        'monthly_income' => ! empty($data['guardian_monthly_income']) ? trim($data['guardian_monthly_income']) : null,
-                        'phone' => ! empty($data['guardian_phone']) ? trim($data['guardian_phone']) : null,
-                        'residence' => isset($data['guardian_residence']) ? trim($data['guardian_residence']) : null,
-                        'address_line' => isset($data['guardian_address_line']) ? trim($data['guardian_address_line']) : null,
-                        'rt' => isset($data['guardian_rt']) ? trim($data['guardian_rt']) : null,
-                        'rw' => isset($data['guardian_rw']) ? trim($data['guardian_rw']) : null,
-                        'province' => $regionNames[$data['guardian_province_code'] ?? ''] ?? (isset($data['guardian_province']) ? trim($data['guardian_province']) : null),
-                        'province_code' => $data['guardian_province_code'] ?? null,
-                        'city' => $regionNames[$data['guardian_city_code'] ?? ''] ?? (isset($data['guardian_city']) ? trim($data['guardian_city']) : null),
-                        'city_code' => $data['guardian_city_code'] ?? null,
-                        'kecamatan' => $regionNames[$data['guardian_district_code'] ?? ''] ?? (isset($data['guardian_kecamatan']) ? trim($data['guardian_kecamatan']) : null),
-                        'district_code' => $data['guardian_district_code'] ?? null,
-                        'kelurahan' => $regionNames[$data['guardian_village_code'] ?? ''] ?? (isset($data['guardian_kelurahan']) ? trim($data['guardian_kelurahan']) : null),
-                        'village_code' => $data['guardian_village_code'] ?? null,
-                        'postal_code' => isset($data['guardian_postal_code']) ? trim($data['guardian_postal_code']) : null,
-                        'residence_status' => $data['guardian_residence_status'] ?? null,
-                    ]
+                    $this->attributesFor($data, 'guardian', $regionNames),
                 );
             } else {
-                // If user unchecks guardian, remove existing guardian record if present
-                ApplicantGuardian::where('applicant_id', $applicant->id)
+                ApplicantGuardian::query()
+                    ->where('applicant_id', $applicant->id)
                     ->where('relationship_type', GuardianRelationship::GUARDIAN->value)
                     ->delete();
             }
+
+            foreach (['responsibility', 'primary_contact', 'alternative_contact'] as $field) {
+                if (array_key_exists($field, $data)) {
+                    $applicant->{$field} = $this->nullableString($data, $field);
+                }
+            }
+
+            $applicant->load(['father', 'mother', 'guardian']);
+            $required = $registration?->isSubmitted() && $registration->family_contact_required;
+            $errors = app(FamilyContactService::class)->errors($applicant, (bool) $required);
+            if ($errors !== []) {
+                throw ValidationException::withMessages($errors);
+            }
+            $applicant->save();
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, bool|string|null>
+     */
+    private function attributesFor(array $data, string $prefix, Collection $regionNames): array
+    {
+        $status = $data[$prefix.'_status_label'];
+        $nik = $this->nullableString($data, $prefix.'_nik');
+        $provinceCode = $this->nullableString($data, $prefix.'_province_code');
+        $cityCode = $this->nullableString($data, $prefix.'_city_code');
+        $districtCode = $this->nullableString($data, $prefix.'_district_code');
+        $villageCode = $this->nullableString($data, $prefix.'_village_code');
+
+        return [
+            'name' => $this->nullableString($data, $prefix.'_name'),
+            'nik' => null,
+            'nik_encrypted' => $nik === null ? null : Crypt::encryptString(NikManager::normalize($nik)),
+            'nik_lookup_hash' => $nik === null ? null : NikManager::hash($nik),
+            'birth_place' => $this->nullableString($data, $prefix.'_birth_place'),
+            'birth_date' => $this->nullableString($data, $prefix.'_birth_date'),
+            'status_label' => $status,
+            'is_alive' => $status === 'Masih Hidup',
+            'education' => $this->nullableString($data, $prefix.'_education'),
+            'occupation' => $this->nullableString($data, $prefix.'_occupation'),
+            'monthly_income' => $this->nullableString($data, $prefix.'_monthly_income'),
+            'phone' => $this->nullableString($data, $prefix.'_phone'),
+            'residence' => $this->nullableString($data, $prefix.'_residence'),
+            'address_line' => $this->nullableString($data, $prefix.'_address_line'),
+            'rt' => $this->nullableString($data, $prefix.'_rt'),
+            'rw' => $this->nullableString($data, $prefix.'_rw'),
+            'province' => $regionNames->get($provinceCode) ?? $this->nullableString($data, $prefix.'_province'),
+            'province_code' => $provinceCode,
+            'city' => $regionNames->get($cityCode) ?? $this->nullableString($data, $prefix.'_city'),
+            'city_code' => $cityCode,
+            'kecamatan' => $regionNames->get($districtCode) ?? $this->nullableString($data, $prefix.'_kecamatan'),
+            'district_code' => $districtCode,
+            'kelurahan' => $regionNames->get($villageCode) ?? $this->nullableString($data, $prefix.'_kelurahan'),
+            'village_code' => $villageCode,
+            'postal_code' => $this->nullableString($data, $prefix.'_postal_code'),
+            'residence_status' => $this->nullableString($data, $prefix.'_residence_status'),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function nullableString(array $data, string $key): ?string
+    {
+        $value = $data[$key] ?? null;
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+
+        return $value === '' ? null : $value;
     }
 }

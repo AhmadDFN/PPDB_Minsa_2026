@@ -271,6 +271,7 @@ class PtspActivationTest extends TestCase
         $displayResponse = $this->get(route('activation.password_display'));
         $displayResponse->assertOk();
         $displayResponse->assertViewHas('password');
+        $this->assertTrue(preg_match('/^[A-Za-z]{2}\d{8}[A-Za-z]{2}$/', (string) $displayResponse->viewData('password')) === 1);
 
         // Refresh should NOT show the password again (one-time display).
         $this->get(route('activation.password_display'))

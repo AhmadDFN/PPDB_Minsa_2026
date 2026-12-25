@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Authentication\ChangeApplicantPhoneAction;
+use App\Actions\Registration\ChangeRegistrationProgramAction;
 use App\Enums\RegistrationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ChangeApplicantPhoneRequest;
@@ -181,6 +182,9 @@ class ApplicantManagementController extends Controller
             'period' => $period,
             'ageInfo' => $ageInfo,
             'allRequirements' => $allRequirements,
+            'canEditProgramChange' => app(ChangeRegistrationProgramAction::class)->canChange($registration, request()->user()),
+            'programOptions' => $period?->periodPrograms()->where('is_active', true)
+                ->whereHas('program', fn ($query) => $query->where('is_active', true))->with('program')->get() ?? collect(),
         ]);
     }
 

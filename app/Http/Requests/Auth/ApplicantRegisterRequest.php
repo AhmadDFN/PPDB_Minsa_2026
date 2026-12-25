@@ -28,6 +28,9 @@ class ApplicantRegisterRequest extends FormRequest
             'phone' => ['required', 'string', 'regex:/^(\+62|62|0)8[0-9]{8,12}$/'],
             'consent' => ['required', 'accepted'],
             'whatsapp_consent' => ['required', 'accepted'],
+            // P06A: private Prestasi invitation. Optional; format is validated
+            // here, validity (expiry/revocation/binding) only server-side.
+            'invitation_code' => ['nullable', 'string', 'regex:/^[A-Fa-f0-9\s-]{32,40}$/'],
         ];
     }
 

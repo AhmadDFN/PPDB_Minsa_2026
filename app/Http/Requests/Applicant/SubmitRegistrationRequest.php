@@ -20,6 +20,8 @@ class SubmitRegistrationRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'registration_id' => ['required', 'integer', 'min:1'],
+            'expected_data_revision' => ['required', 'integer', 'min:1'],
             'consent' => ['required', 'accepted'],
             'consent_name' => ['required', 'string', 'min:2', 'max:255'],
         ];
@@ -31,6 +33,8 @@ class SubmitRegistrationRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'registration_id.required' => 'Muat ulang halaman tinjau pendaftaran.',
+            'expected_data_revision.required' => 'Muat ulang halaman tinjau pendaftaran.',
             'consent.required' => 'Persetujuan orang tua/wali wajib dicentang sebelum mengirim pendaftaran.',
             'consent.accepted' => 'Persetujuan orang tua/wali wajib dicentang sebelum mengirim pendaftaran.',
             'consent_name.required' => 'Nama orang tua/wali yang menyetujui wajib diisi.',

@@ -1,3 +1,15 @@
+@php
+    $privateDateValue = function ($value): string {
+        if ($value === null || $value === '') {
+            return '';
+        }
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format('Y-m-d\TH:i');
+        }
+
+        return str_replace(' ', 'T', substr((string) $value, 0, 16));
+    };
+@endphp
 <div class="grid gap-4 md:grid-cols-2">
     <label class="text-sm font-semibold">Nama periode
         <input name="name" value="{{ old('name', $period->name) }}" required class="mt-1 w-full rounded-lg border-gray-300">
@@ -5,12 +17,21 @@
     <label class="text-sm font-semibold">Tahun akademik
         <input id="academic_year" name="academic_year" value="{{ old('academic_year', $period->academic_year) }}" placeholder="2027/2028" required class="mt-1 w-full rounded-lg border-gray-300">
     </label>
-    <label class="text-sm font-semibold">Mulai
+    <label class="text-sm font-semibold">Mulai (Umum)
         <input type="datetime-local" name="start_date" value="{{ old('start_date', $period->start_date?->format('Y-m-d\TH:i')) }}" required class="mt-1 w-full rounded-lg border-gray-300">
     </label>
-    <label class="text-sm font-semibold">Selesai
+    <label class="text-sm font-semibold">Selesai (Umum)
         <input type="datetime-local" name="end_date" value="{{ old('end_date', $period->end_date?->format('Y-m-d\TH:i')) }}" required class="mt-1 w-full rounded-lg border-gray-300">
     </label>
+    @if (auth()->user()?->getRoleNames()->all() === ['superadmin'])
+        <label class="text-sm font-semibold">Mulai Jalur Prestasi (privat)
+            <input type="datetime-local" name="prestasi_start_date" value="{{ old('prestasi_start_date', $privateDateValue($period->prestasi_start_date)) }}" class="mt-1 w-full rounded-lg border-gray-300">
+            <span class="mt-1 block text-xs font-normal text-gray-500">Hanya terlihat oleh staf. Tanggal ini tidak ditampilkan pada halaman publik.</span>
+        </label>
+        <label class="text-sm font-semibold">Selesai Jalur Prestasi (privat)
+            <input type="datetime-local" name="prestasi_end_date" value="{{ old('prestasi_end_date', $privateDateValue($period->prestasi_end_date)) }}" class="mt-1 w-full rounded-lg border-gray-300">
+        </label>
+    @endif
     <label class="text-sm font-semibold">Tanggal Acuan Usia Awal Tahun Ajaran
         <input id="age_reference_date" type="date" name="age_reference_date" value="{{ old('age_reference_date', $period->age_reference_date?->format('Y-m-d')) }}" required class="mt-1 w-full rounded-lg border-gray-300">
         <span class="mt-1 block text-xs font-normal text-gray-500">Tanggal ini digunakan untuk menghitung usia calon siswa pada awal masuk tahun ajaran. Default 1 Juli mengikuti tahun pertama tahun akademik; dapat diganti.</span>

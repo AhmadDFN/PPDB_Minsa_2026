@@ -68,7 +68,8 @@ class InterviewAccountSeeder extends Seeder
                     'must_change_password' => false,
                 ]
             );
-            $user->syncRoles(['interviewer_stage_1']);
+            $user->syncRoles(['interviewer']);
+            $user->syncPermissions(['conduct_interview_stage_1']);
         }
 
         // 3. Pewawancara Tahap 2: Calistung Sederhana (3 accounts)
@@ -92,7 +93,8 @@ class InterviewAccountSeeder extends Seeder
                     'must_change_password' => false,
                 ]
             );
-            $user->syncRoles(['interviewer_stage_2']);
+            $user->syncRoles(['interviewer']);
+            $user->syncPermissions(['conduct_interview_stage_2']);
         }
 
         // 4. Pewawancara Tahap 3: Khusus Program Unggulan (3 accounts)
@@ -116,7 +118,8 @@ class InterviewAccountSeeder extends Seeder
                     'must_change_password' => false,
                 ]
             );
-            $user->syncRoles(['interviewer_stage_3']);
+            $user->syncRoles(['interviewer']);
+            $user->syncPermissions(['conduct_interview_stage_3']);
         }
     }
 }

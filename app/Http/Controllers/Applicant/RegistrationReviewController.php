@@ -9,6 +9,7 @@ use App\Models\ApplicantGuardian;
 use App\Services\Applicant\ApplicantProfileService;
 use App\Services\Registration\RegistrationEditService;
 use App\Services\Registration\RegistrationReadinessService;
+use App\Services\Registration\VerificationQueueService;
 use App\Support\NikManager;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -31,8 +32,12 @@ class RegistrationReviewController extends Controller
         ])->firstOrFail();
         $registration = $registrationEditService->registrationForApplicant($applicant);
         $registration?->loadMissing('consent');
-        $period = $registration?->admissionPeriod ?? $profileService->getActiveAdmissionPeriod();
-        $readiness = $readinessService->assess($applicant, $registration);
+        $period = $registration?->admissionPeriod ?? $profileService->getActiveAdmissionPeriod($applicant);
+        $canResubmit = $registration?->needsResubmission() ?? false;
+        $queue = app(VerificationQueueService::class);
+        $canEdit = $registrationEditService->canEdit($registration);
+        $readiness = $readinessService->assess($applicant, $registration,
+            authorizedReopen: $canResubmit && $canEdit && $queue->hasActiveReopen($registration));
 
         $documents = $registration?->documents()
             ->with('requirement')
@@ -45,7 +50,8 @@ class RegistrationReviewController extends Controller
             ]) ?? collect();
 
         $registrationIsDraft = $registration?->isDraft() ?? false;
-        $canSubmit = $registrationIsDraft && $readiness['can_submit_after_consent'];
+        $canSubmit = ($registrationIsDraft || $canResubmit) && $canEdit
+            && $readiness['can_submit_after_consent'] && ! $queue->hasRequiredCorrections($registration);
         $age = $period?->age_reference_date
             ? $applicant->calculateAgeAt($period->age_reference_date)
             : null;
@@ -67,9 +73,10 @@ class RegistrationReviewController extends Controller
             'documents' => $documents,
             'readiness' => $readiness,
             'canSubmit' => $canSubmit,
-            'canEdit' => $registrationEditService->canEdit($registration),
-            'canEditProgram' => ($period?->isOpen() ?? false)
-                && ($registration === null || $registration->isDraft()),
+            'canResubmit' => $canResubmit,
+            'expectedDataRevision' => $registration?->data_revision,
+            'canEdit' => $canEdit,
+            'canEditProgram' => $registrationEditService->canEdit($registration, 'program'),
             'consentStatement' => (string) config('ppdb.registration.consent_statement'),
             'consentVersion' => (string) config('ppdb.registration.consent_version'),
         ]);

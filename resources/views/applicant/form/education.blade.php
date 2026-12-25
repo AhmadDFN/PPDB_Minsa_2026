@@ -26,6 +26,13 @@
 
             <form method="POST" action="{{ route('applicant.education.update') }}" class="space-y-6" novalidate id="educationForm">
                 @csrf
+                @if (request()->attributes->has('manualRevision'))
+                    <input type="hidden" name="registration_id" value="{{ old('registration_id', request()->attributes->get('manualRegistrationId')) }}">
+                    <input type="hidden" name="expected_data_revision" value="{{ old('expected_data_revision', request()->attributes->get('manualRevision')) }}">
+                    @unless (request()->attributes->get('sectionCanEdit'))
+                        <p role="status" class="text-sm">Bagian ini terkunci. Hubungi panitia untuk membuka akses koreksi.</p>
+                    @endunless
+                @endif
 
                 <!-- Pilihan Jenjang Pendidikan Sebelumnya -->
                 <div>

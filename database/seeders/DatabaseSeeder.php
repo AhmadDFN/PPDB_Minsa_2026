@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             ProgramSeeder::class,
             RoleAndPermissionSeeder::class,
             AdministrativeRegionSeeder::class,
+            MasterOptionSeeder::class,
         ]);
 
         if ((bool) env('STAGING_UAT_ACCOUNTS', false)) {

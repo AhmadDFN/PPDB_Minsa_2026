@@ -27,6 +27,7 @@ class RoleAndPermissionSeeder extends Seeder
             'export_reports',
             'verify_documents',
             'verify_applicant_identity',
+            'regenerate_initial_password',
             'reopen_registration',
             'manage_admission_periods',
             'manage_programs',
@@ -62,11 +63,13 @@ class RoleAndPermissionSeeder extends Seeder
             'export_reports',
             'verify_documents',
             'verify_applicant_identity',
+            'regenerate_initial_password',
             'reopen_registration',
             'approve_registration_queue',
-            'view_interview_recaps',
-            'override_interview_scores',
         ]);
+
+        // Dynamic role: authorization is determined by explicit assignments.
+        Role::firstOrCreate(['name' => 'interviewer', 'guard_name' => 'web']);
 
         // Role 3: interviewer_stage_1 (examiner for stage 1: BTQ/Iqro)
         $interviewer1 = Role::firstOrCreate(['name' => 'interviewer_stage_1', 'guard_name' => 'web']);

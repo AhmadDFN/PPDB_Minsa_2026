@@ -61,6 +61,7 @@ class ApplicantLoginController extends Controller
 
         // Prevent session fixation
         $request->session()->regenerate();
+        $request->session()->put('password_hash_web', Auth::guard('web')->hashPasswordForCookie($result['user']->getAuthPassword()));
 
         return redirect()->intended(route('applicant.dashboard'));
     }

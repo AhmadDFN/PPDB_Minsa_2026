@@ -6,205 +6,130 @@ namespace App\Http\Controllers\Interview;
 
 use App\Actions\Interview\LookupApplicantForInterviewAction;
 use App\Actions\Interview\StartInterviewSessionAction;
-use App\Actions\Interview\SubmitAndLockInterviewAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Interview\LookupApplicantRequest;
-use App\Http\Requests\Interview\SubmitInterviewScoreRequest;
-use App\Models\InterviewScore;
+use App\Models\AdmissionPeriod;
+use App\Models\InterviewAssessmentRevision;
 use App\Models\InterviewSession;
+use App\Models\InterviewStage;
+use App\Models\Registration;
 use App\Models\RegistrationDocument;
+use App\Services\Interview\InterviewAccessService;
+use App\Services\Interview\InterviewAttendanceService;
+use App\Services\Interview\InterviewScoringService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class InterviewerPortalController extends Controller
 {
-    /**
-     * Show interviewer main dashboard with QR scan and manual input.
-     */
-    public function index(): View
+    public function __construct(private readonly InterviewAccessService $access) {}
+
+    public function index(): Response
     {
         $user = auth()->user();
-        $stage = LookupApplicantForInterviewAction::resolveStageForUser($user);
-
-        $completedTodayCount = 0;
+        $assignments = $this->access->assignmentsFor($user);
+        $stage = $assignments ? InterviewStage::find($assignments[0]['stage_id']) : null;
         $activeSession = null;
-
-        if ($user) {
-            $completedTodayCount = InterviewSession::query()
-                ->where('interviewer_id', $user->id)
-                ->where('status', 'COMPLETED')
-                ->whereDate('completed_at', today())
-                ->count();
-
-            $activeSession = InterviewSession::query()
-                ->with(['registration.applicant', 'registration.admissionPeriodProgram.program'])
-                ->where('interviewer_id', $user->id)
-                ->where('status', 'IN_PROGRESS')
-                ->latest('started_at')
-                ->first();
+        $completedTodayCount = 0;
+        foreach (InterviewSession::query()->where('interviewer_id', $user->id)
+            ->whereIn('interview_assignment_id', array_column($assignments, 'id'))
+            ->where('status', 'IN_PROGRESS')->latest('started_at')->cursor() as $session) {
+            try {
+                $assignment = $this->access->assertSession($user, $session);
+                app(InterviewAttendanceService::class)->assertReady($session->registration, $assignment->batch);
+                $activeSession = $session->load(['registration.applicant', 'registration.admissionPeriodProgram.program']);
+                break;
+            } catch (HttpException $e) {
+                if (! in_array($e->getStatusCode(), [403, 409], true)) {
+                    throw $e;
+                }
+            }
         }
 
-        return view('interview.index', [
-            'stage' => $stage,
-            'completedTodayCount' => $completedTodayCount,
-            'activeSession' => $activeSession,
-        ]);
+        foreach (InterviewSession::query()->where('interviewer_id', $user->id)
+            ->whereIn('interview_assignment_id', array_column($assignments, 'id'))
+            ->where('status', 'COMPLETED')->whereDate('completed_at', today())
+            ->get(['id', 'registration_id', 'interview_stage_id', 'interview_assignment_id']) as $completed) {
+            try {
+                if ($completed->registration && $completed->stage &&
+                    $this->access->assertRegistration($user, $completed->registration, $completed->stage)->id === (int) $completed->interview_assignment_id) {
+                    $completedTodayCount++;
+                }
+            } catch (HttpException $e) {
+                if (! in_array($e->getStatusCode(), [403, 409], true)) {
+                    throw $e;
+                }
+            }
+        }
+
+        return response()->view('interview.index', compact('stage', 'assignments', 'activeSession', 'completedTodayCount'))->header('Cache-Control', 'private, no-store');
     }
 
-    /**
-     * Lookup an applicant and start or resume an interview session.
-     */
-    public function lookup(
-        LookupApplicantRequest $request,
-        LookupApplicantForInterviewAction $lookupAction,
-        StartInterviewSessionAction $startAction
-    ): RedirectResponse {
-        $user = $request->user();
-        $identifier = $request->validated('identifier');
-
-        $result = $lookupAction->execute($user, $identifier);
-        $session = $startAction->execute($user, $result['registration'], $result['stage']);
+    public function lookup(LookupApplicantRequest $request, LookupApplicantForInterviewAction $lookupAction, StartInterviewSessionAction $startAction): RedirectResponse
+    {
+        $result = $lookupAction->execute($request->user(), $request->validated('identifier'), (int) $request->validated('assignment_id'));
+        $session = $startAction->execute($request->user(), $result['registration'], $result['stage'], $result['assignment_id']);
 
         return redirect()->route('interview.session', $session);
     }
 
-    /**
-     * Display the grading form for an active interview session.
-     */
-    public function showSession(InterviewSession $session): View|RedirectResponse
+    public function showSession(InterviewSession $session): Response
     {
-        $user = auth()->user();
-
-        // Ensure session belongs to current authenticated interviewer
-        if ((int) $session->interviewer_id !== (int) $user->id) {
-            abort(403, 'Akses ditolak. Sesi wawancara ini bukan milik akun Anda.');
-        }
-
-        // Absolute score isolation: locked sessions cannot be viewed or edited by interviewer
-        if ($session->status === 'COMPLETED') {
-            return redirect()
-                ->route('interview.index')
-                ->with('warning', 'Sesi wawancara untuk siswa ini sudah selesai dan dikunci.');
-        }
-
-        // Document mismatch hold: block session access if documents changed after session started
-        $registration = $session->registration;
-        if ($registration && ! $registration->hasAllRequiredDocumentsApproved()) {
-            $session->load(['registration.applicant']);
-            $name = $registration->applicant?->full_name ?? 'Calon siswa';
-
-            return redirect()
-                ->route('interview.index')
-                ->with('error', "Wawancara untuk {$name} ditunda: terdapat dokumen wajib yang belum berstatus APPROVED. Silakan koordinasi dengan panitia verifikasi dokumen.");
-        }
-
-        if ($session->status !== 'IN_PROGRESS') {
-            return redirect()
-                ->route('interview.index')
-                ->with('warning', 'Sesi wawancara tidak valid.');
-        }
-
-        $session->load([
-            'registration.applicant',
-            'registration.admissionPeriodProgram.program',
-            'registration.interviewBatch',
-            'stage.criteria' => function ($query): void {
-                $query->where('is_active', true)->orderBy('sort_order');
-            },
+        $assignment = $this->access->assertSession(auth()->user(), $session);
+        app(InterviewAttendanceService::class)->assertReady($session->registration, $assignment->batch);
+        $session = $session->fresh()->load([
+            'registration.applicant', 'registration.admissionPeriodProgram.program', 'stage',
         ]);
 
-        return view('interview.session', [
-            'session' => $session,
-        ]);
+        $assessment = null;
+        try {
+            $assessment = app(InterviewScoringService::class)->current(auth()->user(), $session);
+        } catch (HttpException $e) {
+            if ($e->getStatusCode() !== 409) {
+                throw $e;
+            }
+        }
+
+        return response()->view('interview.session', ['session' => $session, 'assessment' => $assessment, 'sessionBatch' => $assignment->batch])->header('Cache-Control', 'private, no-store');
     }
 
-    /**
-     * Cancel an in-progress interview session.
-     */
     public function cancelSession(InterviewSession $session): RedirectResponse
     {
         $user = auth()->user();
+        DB::transaction(function () use ($user, $session): void {
+            $registration = $session->registration;
+            abort_unless($registration, 403);
+            AdmissionPeriod::query()->lockForUpdate()->findOrFail($registration->admission_period_id);
+            Registration::query()->lockForUpdate()->findOrFail($registration->id);
+            $locked = InterviewSession::query()->lockForUpdate()->findOrFail($session->id);
+            $this->access->assertSession($user, $locked);
+            // Preserve draft and final data. Only an empty in-progress session is cancellable.
+            abort_if(InterviewAssessmentRevision::query()->where('interview_session_id', $locked->id)->exists() || $locked->scores()->exists() || $locked->notes !== null || $locked->total_score !== null || $locked->average_score !== null, 409, 'Sesi berisi penilaian dan tidak dapat dibatalkan.');
+            $locked->delete();
+        });
 
-        if ((int) $session->interviewer_id !== (int) $user->id) {
-            abort(403, 'Akses ditolak. Sesi wawancara ini bukan milik akun Anda.');
-        }
-
-        if ($session->status !== 'IN_PROGRESS') {
-            return redirect()
-                ->route('interview.index')
-                ->with('warning', 'Hanya sesi yang sedang berlangsung yang dapat dibatalkan.');
-        }
-
-        InterviewScore::query()
-            ->where('interview_session_id', $session->id)
-            ->delete();
-
-        $session->delete();
-
-        return redirect()
-            ->route('interview.index')
-            ->with('info', 'Sesi wawancara berhasil dibatalkan. Calon siswa dapat di-scan kembali.');
+        return redirect()->route('interview.index')->with('info', 'Sesi kosong dibatalkan.');
     }
 
-    /**
-     * Submit scores and permanently lock the session.
-     */
-    public function submitSession(
-        SubmitInterviewScoreRequest $request,
-        InterviewSession $session,
-        SubmitAndLockInterviewAction $submitAction
-    ): RedirectResponse {
-        $user = $request->user();
-
-        if ((int) $session->interviewer_id !== (int) $user->id) {
-            abort(403, 'Akses ditolak. Sesi wawancara ini bukan milik akun Anda.');
-        }
-
-        if ($session->status !== 'IN_PROGRESS') {
-            return redirect()
-                ->route('interview.index')
-                ->with('warning', 'Sesi ini sudah dikunci sebelumnya.');
-        }
-
-        $submitAction->execute(
-            $user,
-            $session,
-            $request->input('scores', []),
-            $request->input('notes')
-        );
-
-        $studentName = $session->registration->applicant?->full_name ?? 'Calon siswa';
-
-        return redirect()
-            ->route('interview.index')
-            ->with('success', "Penilaian untuk {$studentName} berhasil disimpan dan dikunci.");
+    public function submitSession(Request $request, InterviewSession $session): RedirectResponse
+    {
+        $this->access->assertSession($request->user(), $session);
+        // P09B owns the approved stage-specific scoring, draft/final and physical check-in contract.
+        // Do not expose the legacy 0–100 finalization path while that dependency is missing.
+        abort(409, 'Gunakan endpoint penilaian berversi; formulir legacy dinonaktifkan.');
     }
 
-    /**
-     * Stream candidate's 3x4 photo for active in-progress session securely.
-     */
     public function photo(InterviewSession $session): BinaryFileResponse|Response
     {
-        $user = auth()->user();
-
-        if ((int) $session->interviewer_id !== (int) $user->id) {
-            abort(403);
-        }
-
-        if ($session->status !== 'IN_PROGRESS') {
-            abort(403);
-        }
-
-        $photoDoc = RegistrationDocument::query()
-            ->where('registration_id', $session->registration_id)
-            ->whereHas('requirement', function ($query): void {
-                $query->where('code', 'FOTO');
-            })
-            ->first();
-
+        $assignment = $this->access->assertSession(auth()->user(), $session);
+        app(InterviewAttendanceService::class)->assertReady($session->registration, $assignment->batch);
+        $photoDoc = RegistrationDocument::query()->where('registration_id', $session->registration_id)
+            ->whereHas('requirement', fn ($query) => $query->where('code', 'FOTO'))->first();
         if ($photoDoc) {
             $disk = Storage::disk((string) config('ppdb.documents.disk', 'ppdb_private'));
             if ($disk->exists($photoDoc->file_path)) {
@@ -217,12 +142,8 @@ class InterviewerPortalController extends Controller
             }
         }
 
-        // Return fallback SVG avatar if no photo uploaded
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160" width="120" height="160" fill="none"><rect width="120" height="160" fill="#f1f5f9"/><circle cx="60" cy="55" r="28" fill="#cbd5e1"/><path d="M20 145c0-26 18-42 40-42s40 16 40 42z" fill="#cbd5e1"/><text x="60" y="150" font-size="9" text-anchor="middle" fill="#64748b" font-family="sans-serif">Foto Belum Diunggah</text></svg>';
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160"><rect width="120" height="160" fill="#f1f5f9"/><circle cx="60" cy="55" r="28" fill="#cbd5e1"/><text x="60" y="150" font-size="9" text-anchor="middle">Foto Belum Diunggah</text></svg>';
 
-        return response($svg, 200, [
-            'Content-Type' => 'image/svg+xml',
-            'Cache-Control' => 'public, max-age=3600',
-        ]);
+        return response($svg, 200, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 }

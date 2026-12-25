@@ -9,8 +9,8 @@ use App\Enums\AccountType;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Role;
 use RuntimeException;
+use Spatie\Permission\Models\Role;
 
 /**
  * Seven fixed staging/UAT staff accounts (1 superadmin, 3 admin PPDB, 3 interviewers).

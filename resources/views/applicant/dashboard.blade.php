@@ -255,7 +255,7 @@
                             </span>
                         </div>
                     </div>
-                    @if ($canEdit)
+                    @if ($canEditSections['biodata'])
                         <a href="{{ route('applicant.biodata.edit') }}" class="inline-flex items-center justify-center min-h-11 px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['biodata']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
                             {{ $completion['biodata']['is_complete'] ? 'Ubah' : 'Isi' }}
                         </a>
@@ -285,7 +285,7 @@
                             </span>
                         </div>
                     </div>
-                    @if ($canEdit)
+                    @if ($canEditSections['address'])
                         <a href="{{ route('applicant.address.edit') }}" class="inline-flex items-center justify-center min-h-11 px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['address']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
                             {{ $completion['address']['is_complete'] ? 'Ubah' : 'Isi' }}
                         </a>
@@ -293,10 +293,10 @@
                 </div>
 
                 {{-- Step 3: Data Orang Tua & Wali --}}
-                <div class="p-4 sm:p-5 rounded-2xl border {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] ? 'border-primary-500/30 bg-primary-950/20' : 'border-white/10 bg-white/5' }} flex items-start justify-between gap-4 interactive-card">
+                <div class="p-4 sm:p-5 rounded-2xl border {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] && $completion['contacts']['is_complete'] ? 'border-primary-500/30 bg-primary-950/20' : 'border-white/10 bg-white/5' }} flex items-start justify-between gap-4 interactive-card">
                     <div class="flex items-start gap-3.5 min-w-0">
-                        <div class="w-9 h-9 rounded-xl {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] ? 'bg-primary-500/20 text-primary-400 border border-primary-500/30' : 'bg-white/5 text-[#8892A8] border border-white/10' }} flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                            @if ($completion['father']['is_complete'] && $completion['mother']['is_complete'])
+                        <div class="w-9 h-9 rounded-xl {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] && $completion['contacts']['is_complete'] ? 'bg-primary-500/20 text-primary-400 border border-primary-500/30' : 'bg-white/5 text-[#8892A8] border border-white/10' }} flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                            @if ($completion['father']['is_complete'] && $completion['mother']['is_complete'] && $completion['contacts']['is_complete'])
                                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
                                 </svg>
@@ -309,15 +309,15 @@
                             <p class="text-xs text-[#8892A8] mt-0.5 truncate">
                                 {{ $applicant->father?->name ? 'Ayah: ' . $applicant->father->name : 'Data Ayah Kandung, Ibu Kandung, dan Wali' }}
                             </p>
-                            <span class="inline-flex items-center gap-1.5 mt-2 text-[11px] font-semibold {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] ? 'text-primary-400' : 'text-[#8892A8]' }}">
-                                <span class="w-1.5 h-1.5 rounded-full {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] ? 'bg-primary-400' : 'bg-[#4A5378]' }}"></span>
-                                {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] ? 'Lengkap (Ayah & Ibu)' : 'Belum Lengkap' }}
+                            <span class="inline-flex items-center gap-1.5 mt-2 text-[11px] font-semibold {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] && $completion['contacts']['is_complete'] ? 'text-primary-400' : 'text-[#8892A8]' }}">
+                                <span class="w-1.5 h-1.5 rounded-full {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] && $completion['contacts']['is_complete'] ? 'bg-primary-400' : 'bg-[#4A5378]' }}"></span>
+                                {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] && $completion['contacts']['is_complete'] ? 'Lengkap (Keluarga)' : 'Belum Lengkap' }}
                             </span>
                         </div>
                     </div>
-                    @if ($canEdit)
-                        <a href="{{ route('applicant.parents.edit') }}" class="inline-flex items-center justify-center min-h-11 px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
-                            {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] ? 'Ubah' : 'Isi' }}
+                    @if ($canEditSections['parents'])
+                        <a href="{{ route('applicant.parents.edit') }}" class="inline-flex items-center justify-center min-h-11 px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] && $completion['contacts']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
+                            {{ $completion['father']['is_complete'] && $completion['mother']['is_complete'] && $completion['contacts']['is_complete'] ? 'Ubah' : 'Isi' }}
                         </a>
                     @endif
                 </div>
@@ -345,7 +345,7 @@
                             </span>
                         </div>
                     </div>
-                    @if ($canEdit)
+                    @if ($canEditSections['education'])
                         <a href="{{ route('applicant.education.edit') }}" class="inline-flex items-center justify-center min-h-11 px-3 py-1.5 rounded-xl text-xs font-semibold {{ $completion['education']['is_complete'] ? 'bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10' : 'bg-primary-600 hover:bg-primary-500 text-[#F0F4F8] shadow-sm' }} transition shrink-0">
                             {{ $completion['education']['is_complete'] ? 'Ubah' : 'Isi' }}
                         </a>
@@ -365,9 +365,12 @@
                             @endif
                         </div>
                         <div class="min-w-0">
-                            <h4 class="text-sm font-bold text-[#F0F4F8]">Pilihan Program Pendidikan</h4>
+                            <h4 class="text-sm font-bold text-[#F0F4F8]">Pilihan Jalur dan Program Pendidikan</h4>
                             <p class="text-xs text-[#8892A8] mt-0.5 truncate">
-                                {{ $completion['program']['selected_program'] ? 'Program Dipilih: ' . $completion['program']['selected_program'] : 'Pilihan Program Unggulan atau Reguler' }}
+                                Jalur: {{ in_array($registration?->pathway, ['umum', 'prestasi'], true) ? ucfirst($registration->pathway) : 'Umum' }}
+                            </p>
+                            <p class="text-xs text-[#8892A8] mt-0.5 truncate">
+                                {{ $completion['program']['selected_program'] ? 'Program: ' . $completion['program']['selected_program'] : 'Program Unggulan atau Reguler belum dipilih' }}
                             </p>
                             <span class="inline-flex items-center gap-1.5 mt-2 text-[11px] font-semibold {{ $completion['program']['is_complete'] ? 'text-primary-400' : 'text-accent-400' }}">
                                 <span class="w-1.5 h-1.5 rounded-full {{ $completion['program']['is_complete'] ? 'bg-primary-400' : 'bg-accent-400' }}"></span>
@@ -411,13 +414,61 @@
                             </span>
                         </div>
                     </div>
-                    @if ($canEdit)
+                    @if ($canEditSections['documents'])
                         <a href="{{ route('applicant.documents.index') }}" class="inline-flex items-center justify-center min-h-11 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-[#F0F4F8] border border-white/10 transition shrink-0">
                             Kelola Dokumen
                         </a>
                     @endif
                 </div>
             </div>
+
+            {{-- P08: render only published server data --}}
+            @php
+                $scheduleReady = $scheduleReady ?? false;
+            @endphp
+            @if ($registration?->isSubmitted())
+                <section class="mt-8 rounded-2xl border border-white/10 p-5 text-sm text-[#F0F4F8]">
+                    <h2 class="font-bold mb-3">Jadwal Wawancara</h2>
+                    @foreach (['common'=>'BTA dan Calistung','psychology'=>'Psikologi'] as $kind=>$label)
+                        @continue($kind === 'psychology' && $registration->admissionPeriodProgram?->program?->code !== 'UNGGULAN')
+                        @php
+                            $slot = $scheduleSummary[$kind] ?? null;
+                        @endphp
+                        <div class="mb-4">
+                            <h3 class="font-semibold">{{ $label }}</h3>
+                            @if ($slot)
+                                <p>{{ $slot['title'] }} — {{ $slot['date'] }}, {{ $slot['start_time'] }}–{{ $slot['end_time'] }} WIB</p>
+                                @if (!empty($rescheduleOptions[$kind]) && !collect($pendingReschedules ?? [])->contains('kind',$kind))
+                                    <form method="POST" action="{{ route('applicant.schedule.request',$registration) }}" class="mt-2 space-y-2">
+                                        @csrf
+                                        <input type="hidden" name="kind" value="{{ $kind }}">
+                                        <input type="hidden" name="expected_schedule_revision" value="{{ $scheduleRevision }}">
+                                        <label>Jadwal alternatif <select name="target_batch_id" required class="form-input w-full text-gray-900">
+                                            @foreach ($rescheduleOptions[$kind] as $option)
+                                                <option value="{{ $option['id'] }}">{{ $option['title'] }} — {{ $option['date'] }} {{ $option['start_time'] }}–{{ $option['end_time'] }}</option>
+                                            @endforeach
+                                        </select></label>
+                                        <label>Alasan <textarea name="reason" required maxlength="1000" class="form-input w-full text-gray-900"></textarea></label>
+                                        <button class="btn btn-primary" type="submit">Ajukan jadwal ulang</button>
+                                    </form>
+                                @endif
+                            @else
+                                <p>Menunggu jadwal diterbitkan.</p>
+                            @endif
+                        </div>
+                    @endforeach
+                    @foreach ($pendingReschedules ?? [] as $pending)
+                        <form method="POST" action="{{ route('applicant.schedule.cancel',$pending['id']) }}" class="mb-2">
+                            @csrf
+                            <p>Permintaan {{ $pending['kind'] === 'common' ? 'BTA dan Calistung' : 'Psikologi' }} menunggu keputusan. Jadwal lama tetap berlaku.</p>
+                            <button class="btn btn-outline" type="submit">Batalkan permintaan</button>
+                        </form>
+                    @endforeach
+                    @unless($scheduleReady)
+                        <p>PDF final tersedia setelah seluruh jadwal wajib diterbitkan.</p>
+                    @endunless
+                </section>
+            @endif
 
             {{-- PDF SECTION & PTSP INSTRUCTION --}}
             <section class="mt-8 rounded-2xl border border-white/10 bg-[#0A0E1A]/60 p-5 sm:p-6" aria-labelledby="registration-pdf-heading">
@@ -463,7 +514,7 @@
                                     {{ $latestReceiptPdf ? 'Perbarui Bukti Pengiriman' : 'Buat Bukti Pengiriman' }}
                                 </button>
                             </form>
-                        @elseif ($isApproved && $latestFinalStatus !== 'current')
+                        @elseif ($isApproved && $latestFinalStatus !== 'current' && $scheduleReady === true)
                             <form method="POST" action="{{ route('applicant.registration.pdf.final') }}">
                                 @csrf
                                 <button type="submit" class="w-full sm:w-auto min-h-11 px-4 py-2.5 rounded-xl text-xs font-bold text-[#F0F4F8] bg-primary-600 hover:bg-primary-500 transition shadow-md cursor-pointer">

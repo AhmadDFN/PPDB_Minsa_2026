@@ -24,6 +24,8 @@ class InterviewBatch extends Model
         'sequence_start',
         'sequence_end',
         'is_active',
+        'schedule_kind',
+        'reserved_slots',
     ];
 
     protected function casts(): array
@@ -34,6 +36,7 @@ class InterviewBatch extends Model
             'sequence_start' => 'integer',
             'sequence_end' => 'integer',
             'is_active' => 'boolean',
+            'reserved_slots' => 'integer',
         ];
     }
 
@@ -45,5 +48,15 @@ class InterviewBatch extends Model
     public function registrations(): HasMany
     {
         return $this->hasMany(Registration::class);
+    }
+
+    public function psychologyRegistrations(): HasMany
+    {
+        return $this->hasMany(Registration::class, 'psychology_batch_id');
+    }
+
+    public function assignedCount(): int
+    {
+        return (int) $this->registrations()->count() + (int) $this->psychologyRegistrations()->count();
     }
 }

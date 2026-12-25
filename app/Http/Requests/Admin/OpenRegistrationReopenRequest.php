@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\RegistrationReopenWindow;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class OpenRegistrationReopenRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('reopen_registration') ?? false;
+        return $this->user() !== null && RegistrationReopenWindow::authorizedOperator($this->user());
     }
 
     public function rules(): array
     {
         return [
+            'sections' => ['required', 'array', 'min:1', 'max:6'],
+            'sections.*' => ['required', 'string', 'distinct', Rule::in(RegistrationReopenWindow::SECTIONS)],
             'reason' => ['required', 'string', 'max:1000'],
             'expires_at' => ['required', 'date', 'after:now'],
         ];

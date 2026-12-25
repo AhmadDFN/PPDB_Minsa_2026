@@ -8,10 +8,12 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AdmissionPeriodController;
+use App\Http\Controllers\Admin\AnnualConfigEditorController;
 use App\Http\Controllers\Admin\ApplicantManagementController;
 use App\Http\Controllers\Admin\CommunicationChannelController;
 use App\Http\Controllers\Admin\DocumentRequirementController;
 use App\Http\Controllers\Admin\DocumentVerificationController;
+use App\Http\Controllers\Admin\InitialPasswordRegenerationController;
 use App\Http\Controllers\Admin\InterviewBatchController;
 use App\Http\Controllers\Admin\InterviewCriterionController;
 use App\Http\Controllers\Admin\InterviewRecapController;
@@ -22,6 +24,7 @@ use App\Http\Controllers\Admin\RegistrationReopenController;
 use App\Http\Controllers\Admin\RolePermissionController;
 use App\Http\Controllers\Admin\ScheduleNotificationController;
 use App\Http\Controllers\Admin\SystemSettingController;
+use App\Http\Controllers\Applicant\AddressPocController;
 use App\Http\Controllers\Applicant\AdministrativeRegionController;
 use App\Http\Controllers\Applicant\ApplicantPasswordChangeController;
 use App\Http\Controllers\Applicant\ApplicantPhoneChangeController;
@@ -31,8 +34,14 @@ use App\Http\Controllers\Applicant\RegistrationFormController;
 use App\Http\Controllers\Applicant\RegistrationPdfController;
 use App\Http\Controllers\Applicant\RegistrationReviewController;
 use App\Http\Controllers\Applicant\RegistrationSubmissionController;
+use App\Http\Controllers\Applicant\SectionDraftController;
+use App\Http\Controllers\Interview\InterviewAssessmentController;
+use App\Http\Controllers\Interview\InterviewAttendanceController;
 use App\Http\Controllers\Interview\InterviewerPortalController;
 use App\Http\Controllers\RegistrationPdfVerificationController;
+use App\Http\Middleware\AddInertiaPocHeaders;
+use App\Http\Middleware\EnsureInertiaPocEnabled;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\AdmissionPeriod;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -70,7 +79,7 @@ require __DIR__.'/auth.php';
 // Generic authenticated dashboard redirector
 Route::middleware(['auth', 'active'])->get('/dashboard', function () {
     $user = auth()->user();
-    if ($user->hasAnyRole(['interviewer_stage_1', 'interviewer_stage_2', 'interviewer_stage_3'])) {
+    if ($user->hasAnyRole(['interviewer', 'interviewer_stage_1', 'interviewer_stage_2', 'interviewer_stage_3'])) {
         return redirect()->route('interview.index');
     }
 
@@ -87,7 +96,7 @@ Route::get('/verifikasi/bukti-pendaftaran/{token}', [RegistrationPdfVerification
     ->name('public.registration-pdfs.verify');
 
 // Protected Applicant Area
-Route::middleware(['auth', 'active', 'applicant'])->prefix('pendaftar')->name('applicant.')->group(function () {
+Route::middleware(['auth', 'active', 'applicant', 'auth.session'])->prefix('pendaftar')->name('applicant.')->group(function () {
     Route::get('/wilayah', [AdministrativeRegionController::class, 'index'])->name('regions.index');
     // Mandatory Password Change (accessible even when on temporary password)
     Route::get('/ganti-password', [ApplicantPasswordChangeController::class, 'show'])->name('password.change');
@@ -101,7 +110,12 @@ Route::middleware(['auth', 'active', 'applicant'])->prefix('pendaftar')->name('a
 
     // Portal Features (guarded by ensure.password.not.temporary)
     Route::middleware('ensure.password.not.temporary')->group(function () {
+        require __DIR__.'/interview-scheduling-applicant.php';
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('/draf/{registration}/{section}', [SectionDraftController::class, 'show'])->whereNumber('registration')->name('draft.show');
+        Route::put('/draf/{registration}/{section}', [SectionDraftController::class, 'update'])->whereNumber('registration')->middleware('throttle:60,1')->name('draft.update');
+        Route::delete('/draf/{registration}/{section}', [SectionDraftController::class, 'destroy'])->whereNumber('registration')->middleware('throttle:60,1')->name('draft.destroy');
 
         // Multi-Step Registration Profile Forms
         Route::get('/biodata', [RegistrationFormController::class, 'editBiodata'])->name('biodata.edit');
@@ -109,6 +123,16 @@ Route::middleware(['auth', 'active', 'applicant'])->prefix('pendaftar')->name('a
 
         Route::get('/alamat', [RegistrationFormController::class, 'editAddress'])->name('address.edit');
         Route::post('/alamat', [RegistrationFormController::class, 'updateAddress'])->name('address.update');
+
+        // P01 POC: address page rendered by Inertia + Svelte 5 + TypeScript.
+        // Flag `ppdb.features.inertia_poc_address` default OFF -> redirects to Blade.
+        Route::middleware([EnsureInertiaPocEnabled::class, AddInertiaPocHeaders::class, HandleInertiaRequests::class])
+            ->prefix('alamat-v2')
+            ->name('address_v2.')
+            ->group(function () {
+                Route::get('/', [AddressPocController::class, 'edit'])->name('edit');
+                Route::post('/', [AddressPocController::class, 'store'])->name('update');
+            });
 
         Route::get('/orang-tua', [RegistrationFormController::class, 'editParents'])->name('parents.edit');
         Route::post('/orang-tua', [RegistrationFormController::class, 'updateParents'])->name('parents.update');
@@ -136,7 +160,20 @@ Route::middleware(['auth', 'active', 'applicant'])->prefix('pendaftar')->name('a
 });
 
 // Protected Administrator Area
-Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'active', 'admin', 'auth.session'])->prefix('admin')->name('admin.')->group(function () {
+    require __DIR__.'/prestasi-invitations.php';
+    require __DIR__.'/interview-scheduling-admin.php';
+    require __DIR__.'/interview-assignments-admin.php';
+    Route::middleware('role:superadmin')->prefix('interview-assessment')->name('interview-assessment.')->group(function () {
+        Route::get('/rubrics', [InterviewAssessmentController::class, 'rubrics'])->name('rubrics');
+        Route::put('/rubric/{stage}', [InterviewAssessmentController::class, 'configure'])->name('rubric');
+        Route::get('/sessions/{session}/history', [InterviewAssessmentController::class, 'history'])->name('history');
+        Route::post('/sessions/{session}/reopen', [InterviewAssessmentController::class, 'reopen'])->name('reopen');
+    });
+    Route::get('interview-attendance', [InterviewAttendanceController::class, 'index'])->name('interview-attendance.index');
+    Route::get('interview-attendance/{registration}/{batch}', [InterviewAttendanceController::class, 'status'])->name('interview-attendance.status');
+    Route::post('interview-attendance/{registration}/{batch}/check-in', [InterviewAttendanceController::class, 'checkIn'])->name('interview-attendance.check-in');
+    Route::post('interview-attendance/{registration}/{batch}/physical', [InterviewAttendanceController::class, 'physical'])->name('interview-attendance.physical');
     Route::get('/', function () {
         return redirect()->route('admin.dashboard');
     });
@@ -163,6 +200,13 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->name('admin.')-
         ->middleware('can:verify_applicant_identity')
         ->name('applicants.ptsp-activation.issue');
 
+    Route::post('/pendaftar/{applicant}/buat-ulang-password-awal', [InitialPasswordRegenerationController::class, 'store'])
+        ->middleware(['can:regenerate_initial_password', 'throttle:20,1'])
+        ->name('applicants.initial-password.store');
+    Route::get('/bantuan/password-awal/hasil', [InitialPasswordRegenerationController::class, 'show'])
+        ->middleware('can:regenerate_initial_password')
+        ->name('applicants.initial-password.show');
+
     Route::middleware('can:export_reports')->prefix('reports')->name('reports.')->group(function () {
         Route::get('/', [AdminReportController::class, 'index'])->name('index');
         Route::get('/export', [AdminReportController::class, 'export'])->name('export');
@@ -171,6 +215,8 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->name('admin.')-
     Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])
         ->middleware('can:view_activity_logs')
         ->name('audit-logs.index');
+
+    require __DIR__.'/registration-review-leases.php';
 
     Route::middleware('can:verify_documents')->prefix('document-verification')->name('document-verification.')->group(function () {
         Route::get('/', [DocumentVerificationController::class, 'index'])->name('index');
@@ -202,6 +248,7 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->name('admin.')-
         Route::get('/registrations', [RegistrationReopenController::class, 'index'])->name('registrations.index');
         Route::get('/registrations/{registration}/reopen', [RegistrationReopenController::class, 'create'])->name('registrations.reopen.create');
         Route::post('/registrations/{registration}/reopen', [RegistrationReopenController::class, 'store'])->name('registrations.reopen.store');
+        Route::post('/registrations/{registration}/program', [RegistrationReopenController::class, 'changeProgram'])->name('registrations.program.change');
         Route::post('/registration-reopen-windows/{reopenWindow}/close', [RegistrationReopenController::class, 'close'])->name('registrations.reopen.close');
     });
 
@@ -232,7 +279,7 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->name('admin.')-
         Route::post('/{documentRequirement}/toggle', [DocumentRequirementController::class, 'toggle'])->name('toggle');
     });
 
-    Route::middleware('can:manage_admin_users')->prefix('admin-users')->name('admin-users.')->group(function () {
+    Route::middleware(['role:superadmin', 'can:manage_admin_users'])->prefix('admin-users')->name('admin-users.')->group(function () {
         Route::get('/', [AdminUserController::class, 'index'])->name('index');
         Route::get('/create', [AdminUserController::class, 'create'])->name('create');
         Route::post('/', [AdminUserController::class, 'store'])->name('store');
@@ -243,14 +290,25 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->name('admin.')-
         Route::post('/{user}/invitation-resend', [AdminUserController::class, 'resendInvitation'])->name('invitation-resend');
     });
 
-    Route::middleware('can:manage_admin_users')->prefix('roles')->name('roles.')->group(function () {
+    Route::middleware(['role:superadmin', 'can:manage_admin_users'])->prefix('roles')->name('roles.')->group(function () {
         Route::get('/', [RolePermissionController::class, 'index'])->name('index');
         Route::get('/{role}/permissions/edit', [RolePermissionController::class, 'edit'])->name('permissions.edit');
         Route::put('/{role}/permissions', [RolePermissionController::class, 'update'])->name('permissions.update');
     });
 
-    // Rekap Nilai Wawancara & Koreksi Ber-Audit (Admin PPDB & Superadmin)
-    Route::middleware('can:view_interview_recaps')->prefix('interview-recaps')->name('interview-recaps.')->group(function () {
+    // Editor Konfigurasi Tahunan — Superadmin tunggal aktif, DRAFT internal saja (seal ≠ publikasi)
+    Route::middleware('role:superadmin')->prefix('konfigurasi-tahunan')->name('annual-config.')->group(function () {
+        Route::get('/', [AnnualConfigEditorController::class, 'index'])->name('index');
+        Route::post('/draft', [AnnualConfigEditorController::class, 'store'])->name('store');
+        Route::post('/klon', [AnnualConfigEditorController::class, 'cloneDraft'])->name('clone');
+        Route::get('/{annualConfig}', [AnnualConfigEditorController::class, 'show'])->name('show');
+        Route::post('/{annualConfig}/detail', [AnnualConfigEditorController::class, 'details'])->name('details');
+        Route::post('/{annualConfig}/pilihan', [AnnualConfigEditorController::class, 'option'])->name('option');
+        Route::post('/{annualConfig}/bekukan', [AnnualConfigEditorController::class, 'seal'])->name('seal');
+    });
+
+    // Rekap Nilai Wawancara & Koreksi Ber-Audit (Superadmin only)
+    Route::middleware(['role:superadmin', 'can:view_interview_recaps'])->prefix('interview-recaps')->name('interview-recaps.')->group(function () {
         Route::get('/', [InterviewRecapController::class, 'index'])->name('index');
         Route::get('/export', [InterviewRecapController::class, 'export'])->name('export');
         Route::put('/sessions/{session}', [InterviewRecapController::class, 'override'])
@@ -299,11 +357,17 @@ Route::middleware(['auth', 'active', 'admin'])->prefix('admin')->name('admin.')-
 });
 
 // Portal Pewawancara (Mobile-First, Non-SPA)
-Route::middleware(['auth', 'active', 'role:interviewer_stage_1|interviewer_stage_2|interviewer_stage_3'])
+Route::middleware(['auth', 'active', 'auth.session', 'role:interviewer'])
     ->prefix('wawancara')
     ->name('interview.')
     ->group(function () {
         Route::get('/', [InterviewerPortalController::class, 'index'])->name('index');
+        Route::get('/sesi/{session}/assessment', [InterviewAssessmentController::class, 'current'])->name('assessment.current');
+        Route::post('/sesi/{session}/assessment/draft', [InterviewAssessmentController::class, 'draft'])->name('assessment.draft');
+        Route::post('/sesi/{session}/assessment/final', [InterviewAssessmentController::class, 'final'])->name('assessment.final');
+        Route::post('/attendance/lookup', [InterviewAttendanceController::class, 'lookup'])->name('attendance.lookup');
+        Route::get('/attendance/{registration}/{batch}', [InterviewAttendanceController::class, 'status'])->name('attendance.status');
+        Route::post('/attendance/{registration}/{batch}/check-in', [InterviewAttendanceController::class, 'checkIn'])->name('attendance.check-in');
         Route::post('/lookup', [InterviewerPortalController::class, 'lookup'])->name('lookup');
         Route::get('/sesi/{session}', [InterviewerPortalController::class, 'showSession'])->name('session');
         Route::post('/sesi/{session}/batal', [InterviewerPortalController::class, 'cancelSession'])->name('session.cancel');

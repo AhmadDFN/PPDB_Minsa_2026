@@ -26,6 +26,8 @@ class SubmitAndLockInterviewAction
      */
     public function execute(User $interviewer, InterviewSession $session, array $scores, ?string $notes = null): InterviewSession
     {
+        abort(409, 'Jalur nilai legacy dinonaktifkan; gunakan penilaian berversi.');
+
         if ($session->status !== 'IN_PROGRESS') {
             throw ValidationException::withMessages([
                 'scores' => 'Sesi wawancara ini sudah selesai dan tidak dapat diubah.',

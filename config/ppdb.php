@@ -20,6 +20,9 @@ return [
     | One-Time Password (OTP) Configuration
     |--------------------------------------------------------------------------
     */
+    // Set to zero only for a supervised shared-network rehearsal.
+    'registration_ip_limit' => (string) env('PPDB_REGISTRATION_IP_LIMIT', '30') === '0' ? 0 : 30,
+
     'otp' => [
         'hmac_key' => env('OTP_HMAC_KEY'),
         'length' => (int) env('OTP_LENGTH', 6),
@@ -48,7 +51,7 @@ return [
         'disk' => 'ppdb_private',
         'base_path' => 'ppdb/documents',
         'pdf_path' => 'ppdb/pdfs',
-        'global_max_size_kb' => 5120,
+        'global_max_size_kb' => 15360,
     ],
 
     'pdf' => [
@@ -83,8 +86,21 @@ return [
         ),
     ],
 
+    // O06 local candidate value; NOT a confirmed production policy. Confirm before deployment.
+    'review_lease_minutes' => (int) env('PPDB_REVIEW_LEASE_MINUTES', 15),
+
     'whatsapp_consent' => [
         'version' => 'v1.0',
         'statement' => 'Saya menyetujui penggunaan nomor ini untuk menerima kode OTP, kata sandi sementara, dan informasi layanan PPDBM melalui WhatsApp.',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Feature Flags
+    |--------------------------------------------------------------------------
+    */
+    'features' => [
+        // P01 POC (Inertia + Svelte address page). Default OFF: Blade is the default.
+        'inertia_poc_address' => env('PPDB_INERTIA_POC_ADDRESS', false),
     ],
 ];

@@ -20,7 +20,7 @@ class CloseRegistrationReopenAction
         User $actor,
         string $reason
     ): RegistrationReopenWindow {
-        if (! $actor->can('reopen_registration')) {
+        if (! RegistrationReopenWindow::authorizedOperator($actor)) {
             throw new HttpException(403);
         }
 
@@ -48,6 +48,7 @@ class CloseRegistrationReopenAction
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            abort_unless(RegistrationReopenWindow::authorizedOperator($actor), 403);
             if ($lockedWindow->closed_at !== null || $lockedWindow->expires_at->lessThanOrEqualTo(now())) {
                 throw ValidationException::withMessages([
                     'reopen_window' => 'Akses edit ulang sudah ditutup atau kedaluwarsa.',

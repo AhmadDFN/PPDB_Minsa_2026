@@ -8,6 +8,7 @@ use App\Models\InterviewScore;
 use App\Models\InterviewSession;
 use App\Models\User;
 use App\Services\AdminConfigurationAuditService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -31,6 +32,12 @@ class AdminOverrideInterviewScoreAction
         string $reason,
         ?string $notes = null
     ): InterviewSession {
+        if (! $admin->canManageInterviewScores()) {
+            throw new AuthorizationException('Hanya superadmin yang berwenang mengoreksi nilai wawancara.');
+        }
+
+        abort(409, 'Koreksi langsung legacy dinonaktifkan; gunakan reopen berversi.');
+
         $trimmedReason = trim($reason);
         if (mb_strlen($trimmedReason) < 10) {
             throw ValidationException::withMessages([

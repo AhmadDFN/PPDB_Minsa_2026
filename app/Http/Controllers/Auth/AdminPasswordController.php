@@ -35,7 +35,7 @@ class AdminPasswordController
     {
         $data = $request->validate(['token' => ['required', 'string'], 'email' => ['required', 'email'], 'password' => ['required', 'string', 'min:8', 'confirmed']]);
         $status = Password::broker()->reset($data, function (User $user, string $password): void {
-            if ($user->account_type !== AccountType::ADMIN || ! $user->hasAnyRole(['superadmin', 'admin_ppdb'])) {
+            if ($user->account_type !== AccountType::ADMIN || ! (count($user->getRoleNames()) === 1 && in_array($user->getRoleNames()->first(), ['superadmin', 'admin_ppdb', 'interviewer'], true))) {
                 throw ValidationException::withMessages(['email' => 'Tautan password tidak valid.']);
             }
             $before = ['account_status' => $user->account_status?->value, 'must_change_password' => $user->must_change_password];

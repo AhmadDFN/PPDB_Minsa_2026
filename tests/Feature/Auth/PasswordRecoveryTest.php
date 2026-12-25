@@ -14,6 +14,7 @@ use App\Services\Authentication\OtpService;
 use App\Support\NikManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class PasswordRecoveryTest extends TestCase
@@ -119,11 +120,11 @@ class PasswordRecoveryTest extends TestCase
             'password' => Hash::make('KataSandiLama123'),
         ]);
 
-        $response = $this->withSession(['password_reset_verified_user_id' => $user->id])
-            ->post(route('password.reset.store'), [
-                'password' => 'KataSandiBaru2026!',
-                'password_confirmation' => 'KataSandiBaru2026!',
-            ]);
+        $this->verifyRecovery($user);
+        $response = $this->post(route('password.reset.store'), [
+            'password' => 'KataSandiBaru2026!',
+            'password_confirmation' => 'KataSandiBaru2026!',
+        ]);
 
         $response->assertRedirect(route('login'));
         $response->assertSessionHas('success');
@@ -139,5 +140,62 @@ class PasswordRecoveryTest extends TestCase
 
         $loginResponse->assertRedirect(route('applicant.dashboard'));
         $this->assertAuthenticatedAs($user, 'web');
+    }
+
+    private function verifyRecovery(User $user): void
+    {
+        $proof = $this->otpService->generateAndSend($user, OtpPurpose::PASSWORD_RESET);
+        $this->withSession(['password_reset_user_id' => $user->id])
+            ->post(route('password.reset.verify'), ['otp' => $proof['plain_otp']])
+            ->assertRedirect(route('password.reset.form'));
+        $this->assertTrue(session('password_reset_verified_user_id') === $user->id);
+    }
+
+    private function assertRecoveryCannotChange(User $user): void
+    {
+        $before = $user->fresh()->password;
+        $candidate = Str::random(24);
+        $this->post(route('password.reset.store'), ['password' => $candidate, 'password_confirmation' => $candidate]);
+        $this->assertTrue(hash_equals($before, $user->fresh()->password), 'Invalid recovery proof changed credential.');
+    }
+
+    public function test_recovery_proof_is_invalid_after_suspension(): void
+    {
+        $user = User::factory()->applicant()->create();
+        $this->verifyRecovery($user);
+        $user->update(['account_status' => AccountStatus::SUSPENDED]);
+        $this->assertRecoveryCannotChange($user);
+    }
+
+    public function test_recovery_proof_is_invalid_after_password_change(): void
+    {
+        $user = User::factory()->applicant()->create();
+        $this->verifyRecovery($user);
+        $user->update(['password' => Hash::make(Str::random(24)), 'password_is_initial' => false]);
+        $this->assertRecoveryCannotChange($user);
+    }
+
+    public function test_recovery_proof_expires(): void
+    {
+        $user = User::factory()->applicant()->create();
+        $this->verifyRecovery($user);
+        $this->travel(11)->minutes();
+        $this->assertRecoveryCannotChange($user);
+    }
+
+    public function test_legacy_session_without_proof_cannot_reset_password(): void
+    {
+        $user = User::factory()->applicant()->create();
+        $this->withSession(['password_reset_verified_user_id' => $user->id]);
+        $this->assertRecoveryCannotChange($user);
+    }
+
+    public function test_recovery_proof_is_invalid_after_phone_change(): void
+    {
+        $user = User::factory()->applicant()->create();
+        $this->verifyRecovery($user);
+        $other = User::factory()->applicant()->make();
+        $user->update(['phone' => $other->phone, 'phone_verified_at' => now()]);
+        $this->assertRecoveryCannotChange($user);
     }
 }

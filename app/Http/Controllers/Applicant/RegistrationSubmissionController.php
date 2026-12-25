@@ -20,6 +20,8 @@ class RegistrationSubmissionController extends Controller
             $request->validated('consent_name'),
             $request->ip(),
             $request->userAgent(),
+            (int) $request->validated('registration_id'),
+            (int) $request->validated('expected_data_revision'),
         );
 
         return redirect()

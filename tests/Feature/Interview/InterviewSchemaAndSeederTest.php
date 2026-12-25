@@ -61,8 +61,9 @@ class InterviewSchemaAndSeederTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'penguji3a@minsatama.sch.id']);
 
         $userStage1 = User::where('email', 'penguji1a@minsatama.sch.id')->first();
-        $this->assertTrue($userStage1->hasRole('interviewer_stage_1'));
-        $this->assertFalse($userStage1->hasRole('interviewer_stage_2'));
+        $this->assertSame(['interviewer'], $userStage1->getRoleNames()->all());
+        $this->assertTrue($userStage1->hasDirectPermission('conduct_interview_stage_1'));
+        $this->assertFalse($userStage1->hasPermissionTo('conduct_interview_stage_2'));
 
         // 3. Stages
         $period = AdmissionPeriod::where('is_active', true)->first();

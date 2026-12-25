@@ -59,6 +59,10 @@
             <!-- Form Pemilihan Program -->
             <form method="POST" action="{{ route('applicant.program.update') }}" class="space-y-6" novalidate>
                 @csrf
+                @if ($registration?->data_revision !== null)
+                    <input type="hidden" name="registration_id" value="{{ $registration->id }}">
+                    <input type="hidden" name="expected_data_revision" value="{{ old('expected_data_revision', $registration->data_revision) }}">
+                @endif
 
                 <!-- Banner Periode Pendaftaran Aktif -->
                 <x-ui.card class="p-6 border-primary-500/30 bg-primary-500/10">

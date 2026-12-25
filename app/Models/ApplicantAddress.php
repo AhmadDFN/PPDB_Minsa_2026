@@ -29,12 +29,16 @@ class ApplicantAddress extends Model
         'city_code',
         'district_code',
         'village_code',
+        'latitude',
+        'longitude',
     ];
 
     protected function casts(): array
     {
         return [
             'distance_to_school_km' => 'decimal:2',
+            'latitude' => 'decimal:6',
+            'longitude' => 'decimal:6',
         ];
     }
 

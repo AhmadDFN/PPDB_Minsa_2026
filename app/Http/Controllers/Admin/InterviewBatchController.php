@@ -9,22 +9,26 @@ use App\Http\Requests\Admin\StoreInterviewBatchRequest;
 use App\Http\Requests\Admin\UpdateInterviewBatchRequest;
 use App\Models\AdmissionPeriod;
 use App\Models\InterviewBatch;
+use App\Models\InterviewRescheduleRequest;
 use App\Services\AdminConfigurationAuditService;
+use App\Services\Interview\InterviewScheduleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class InterviewBatchController
 {
     public function index(Request $request): View
     {
+        abort_unless(InterviewScheduleService::operator($request->user(), true), 403);
         $period = AdmissionPeriod::query()->where('is_active', true)->first()
             ?? AdmissionPeriod::query()->latest('start_date')->first();
 
         $batches = $period
             ? InterviewBatch::query()
                 ->where('admission_period_id', $period->id)
-                ->withCount('registrations')
+                ->withCount(['registrations', 'psychologyRegistrations'])
                 ->orderBy('batch_number')
                 ->get()
             : collect();
@@ -74,22 +78,19 @@ class InterviewBatchController
         InterviewBatch $interviewBatch,
         AdminConfigurationAuditService $auditService
     ): RedirectResponse {
-        if ($interviewBatch->registrations()->exists()) {
-            return back()->with(
-                'error',
-                "Jadwal gelombang '{$interviewBatch->title}' sudah memiliki pendaftar terplot dan tidak dapat dihapus. Anda dapat menonaktifkan statusnya."
-            );
-        }
+        abort_unless(InterviewScheduleService::operator($request->user(), true), 403);
 
-        $before = $interviewBatch->toArray();
-        $batchId = (int) $interviewBatch->id;
-        $title = $interviewBatch->title;
+        return DB::transaction(function () use ($request, $interviewBatch, $auditService) {
+            AdmissionPeriod::query()->lockForUpdate()->findOrFail($interviewBatch->admission_period_id);
+            $batch = InterviewBatch::query()->lockForUpdate()->findOrFail($interviewBatch->id);
+            if ($batch->assignedCount() || InterviewRescheduleRequest::query()->where('target_batch_id', $batch->id)->orWhere('old_batch_id', $batch->id)->exists()) {
+                return back()->with('error', 'Gelombang dengan penempatan atau riwayat tidak dapat dihapus.');
+            }
+            $before = $batch->toArray();
+            $batch->delete();
+            $auditService->record('interview_batch', $batch->id, 'deleted', $request->user(), $before, null);
 
-        $interviewBatch->delete();
-
-        $auditService->record('interview_batch', $batchId, 'deleted', $request->user(), $before, null);
-
-        return redirect()->route('admin.interview-batches.index')
-            ->with('success', "Jadwal gelombang '{$title}' berhasil dihapus.");
+            return redirect()->route('admin.interview-batches.index')->with('success', 'Gelombang dihapus.');
+        });
     }
 }

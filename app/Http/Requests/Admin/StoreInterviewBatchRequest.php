@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Admin;
 
 use App\Models\InterviewBatch;
+use App\Services\Interview\InterviewScheduleService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -12,9 +13,7 @@ class StoreInterviewBatchRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('interview.manage_master')
-            || $this->user()?->can('manage_interview_settings')
-            || ($this->user()?->hasRole('superadmin') ?? false);
+        return $this->user() && InterviewScheduleService::operator($this->user(), true);
     }
 
     public function rules(): array
@@ -24,8 +23,10 @@ class StoreInterviewBatchRequest extends FormRequest
             'batch_number' => ['nullable', 'integer', 'min:1'],
             'title' => ['required', 'string', 'max:100'],
             'interview_date' => ['required', 'date'],
-            'start_time' => ['required', 'string'],
-            'end_time' => ['required', 'string'],
+            'schedule_kind' => ['sometimes', 'in:common,psychology'],
+            'reserved_slots' => ['sometimes', 'integer', 'min:0', 'lte:quota'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
             'quota' => ['required', 'integer', 'min:1', 'max:500'],
             'sequence_start' => ['required', 'integer', 'min:1'],
             'sequence_end' => ['required', 'integer', 'gte:sequence_start'],
@@ -70,7 +71,7 @@ class StoreInterviewBatchRequest extends FormRequest
 
             if ($periodId > 0 && $start > 0 && $end >= $start) {
                 $overlap = InterviewBatch::query()
-                    ->where('admission_period_id', $periodId)
+                    ->where('admission_period_id', $periodId)->where('schedule_kind', $this->input('schedule_kind', 'common'))
                     ->where(function ($query) use ($start, $end): void {
                         $query->where('sequence_start', '<=', $end)
                             ->where('sequence_end', '>=', $start);

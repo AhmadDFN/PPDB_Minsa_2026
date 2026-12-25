@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo(fn (Request $request): string => $request->is('admin', 'admin/*')
+        $middleware->redirectGuestsTo(fn (Request $request): string => $request->is('admin', 'admin/*', 'wawancara', 'wawancara/*')
             ? route('admin.login')
             : route('login'));
         $middleware->alias([

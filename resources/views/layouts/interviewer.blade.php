@@ -33,7 +33,7 @@
                     <div class="hidden sm:block text-right">
                         <div class="text-xs font-semibold text-gray-800">{{ auth()->user()->name }}</div>
                         <div class="text-[10px] text-emerald-600 font-medium">
-                            @if(auth()->user()->hasRole('interviewer_stage_1'))
+                            @if(auth()->user()->hasRole('interviewer')) Pewawancara @elseif(auth()->user()->hasRole('interviewer_stage_1'))
                                 Tahap 1 (BTQ)
                             @elseif(auth()->user()->hasRole('interviewer_stage_2'))
                                 Tahap 2 (Calistung)

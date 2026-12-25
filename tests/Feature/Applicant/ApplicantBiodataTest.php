@@ -67,15 +67,18 @@ class ApplicantBiodataTest extends TestCase
 
     public function test_applicant_can_update_biodata_and_redirect_back(): void
     {
-        [$user, $applicant] = $this->createApplicantUser();
+        [$user, $applicant] = $this->createApplicantUser([], ['student_phone' => '081234567890']);
 
         $response = $this->actingAs($user, 'web')->post(route('applicant.biodata.update'), [
             'full_name' => 'Muhammad Rizqi Pratama',
             'gender' => 'L',
             'birth_place' => 'Kota Madiun',
             'birth_date' => '2019-08-20',
-            'student_phone' => '081234567890',
+            'student_phone' => '081234567890', // Deprecated v2: input ignored
             'nisn' => '0123456789',
+            'height_cm' => 115.5,
+            'weight_kg' => 22.4,
+            'family_status' => 'anak_kandung',
             'child_order' => 2,
             'siblings_count' => 3,
             'nav_action' => 'save',
@@ -89,7 +92,10 @@ class ApplicantBiodataTest extends TestCase
         $this->assertSame(Gender::MALE, $applicant->gender);
         $this->assertSame('Kota Madiun', $applicant->birth_place);
         $this->assertSame('2019-08-20', $applicant->birth_date->format('Y-m-d'));
-        $this->assertSame('081234567890', $applicant->student_phone);
+        $this->assertSame(115.5, (float) $applicant->height_cm);
+        $this->assertSame(22.4, (float) $applicant->weight_kg);
+        $this->assertSame('anak_kandung', $applicant->family_status);
+        $this->assertSame('081234567890', $applicant->student_phone); // Legacy value preserved
         $this->assertSame('0123456789', $applicant->nisn);
         $this->assertSame(2, $applicant->child_order);
         $this->assertSame(3, $applicant->siblings_count);
@@ -106,6 +112,9 @@ class ApplicantBiodataTest extends TestCase
             'birth_date' => '2019-04-10',
             'nisn' => null,
             'nisn_unavailable' => '1',
+            'height_cm' => 112,
+            'weight_kg' => 21,
+            'family_status' => 'anak_sambung',
             'child_order' => 1,
             'siblings_count' => 1,
             'nav_action' => 'next',
@@ -154,19 +163,24 @@ class ApplicantBiodataTest extends TestCase
         $response->assertSessionHasErrors(['gender']);
     }
 
-    public function test_biodata_validation_rejects_invalid_student_phone(): void
+    public function test_deprecated_student_phone_input_is_no_longer_accepted_from_form(): void
     {
         [$user] = $this->createApplicantUser();
 
+        // v2 deprecation: no validation rule exists, so no student_phone error key
         $this->actingAs($user, 'web')->post(route('applicant.biodata.update'), [
             'full_name' => 'Testing Name',
             'gender' => 'L',
             'birth_place' => 'Madiun',
             'birth_date' => '2019-01-01',
             'student_phone' => 'telepon-rumah',
+            'height_cm' => 115,
+            'weight_kg' => 22,
+            'family_status' => 'anak_kandung',
             'child_order' => 1,
             'siblings_count' => 1,
-        ])->assertSessionHasErrors('student_phone');
+        ])->assertSessionDoesntHaveErrors('student_phone')
+            ->assertSessionHasNoErrors();
     }
 
     public function test_biodata_update_ignores_tampered_nik_field(): void
@@ -199,6 +213,9 @@ class ApplicantBiodataTest extends TestCase
             'birth_place' => $applicant->birth_place,
             'birth_date' => $applicant->birth_date->format('Y-m-d'),
             'nisn_unavailable' => '1',
+            'height_cm' => 110,
+            'weight_kg' => 20,
+            'family_status' => 'anak_kandung',
             'child_order' => 1,
             'siblings_count' => 1,
         ])->assertSessionHas('success');
@@ -207,7 +224,7 @@ class ApplicantBiodataTest extends TestCase
         $this->assertNotNull($applicant->fresh()->nisn_unavailable_reason);
     }
 
-    public function test_siblings_count_accepts_zero_and_twenty_but_rejects_twenty_one(): void
+    public function test_siblings_count_accepts_zero_and_twelve_but_rejects_thirteen(): void
     {
         [$user, $applicant] = $this->createApplicantUser();
         $data = [
@@ -216,16 +233,19 @@ class ApplicantBiodataTest extends TestCase
             'birth_place' => $applicant->birth_place,
             'birth_date' => $applicant->birth_date->format('Y-m-d'),
             'nisn_unavailable' => '1',
+            'height_cm' => 110,
+            'weight_kg' => 20,
+            'family_status' => 'anak_kandung',
             'child_order' => 1,
         ];
 
-        foreach ([0, 20] as $count) {
+        foreach ([0, 12] as $count) {
             $this->actingAs($user)->post(route('applicant.biodata.update'), $data + ['siblings_count' => $count])
                 ->assertSessionHasNoErrors();
             $this->assertSame($count, $applicant->fresh()->siblings_count);
         }
 
-        $this->actingAs($user)->post(route('applicant.biodata.update'), $data + ['siblings_count' => 21])
+        $this->actingAs($user)->post(route('applicant.biodata.update'), $data + ['siblings_count' => 13])
             ->assertSessionHasErrors('siblings_count');
     }
 
@@ -241,6 +261,9 @@ class ApplicantBiodataTest extends TestCase
             'gender' => 'L',
             'birth_place' => 'Madiun',
             'birth_date' => '2019-01-01',
+            'height_cm' => 110,
+            'weight_kg' => 20,
+            'family_status' => 'anak_kandung',
             'child_order' => 1,
             'siblings_count' => 1,
         ]);

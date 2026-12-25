@@ -148,8 +148,8 @@ class PasswordDisplaySecurityTest extends TestCase
         $this->assertNotNull($encryptedPassword);
         $password = Crypt::decryptString($encryptedPassword);
         $this->assertTrue(Hash::check($password, $user->fresh()->password));
-        $this->assertSame(19, strlen($password));
-        $this->assertMatchesRegularExpression('/^[A-Za-z]{4}pwd\\d{8}[A-Za-z]{4}$/', $password);
+        $this->assertSame(12, strlen($password));
+        $this->assertMatchesRegularExpression('/^[A-Za-z]{2}\\d{8}[A-Za-z]{2}$/', $password);
         $this->assertNotSame($password, $encryptedPassword);
     }
 

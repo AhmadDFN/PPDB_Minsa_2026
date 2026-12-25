@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Authentication\ResetPasswordAction;
-use App\Actions\Authentication\VerifyOtpAction;
 use App\Enums\AccountStatus;
 use App\Enums\AccountType;
 use App\Enums\OtpPurpose;
@@ -39,6 +38,7 @@ class ApplicantPasswordResetController extends Controller
         ForgotPasswordRequest $request,
         OtpService $otpService
     ): RedirectResponse {
+        $request->session()->forget(['password_reset_user_id', 'password_reset_verified_user_id', 'password_reset_proof']);
         $nik = $request->validated('nik');
         $throttleKey = 'forgot-password:'.$request->ip();
 
@@ -117,7 +117,7 @@ class ApplicantPasswordResetController extends Controller
      */
     public function verifyResetOtp(
         VerifyOtpRequest $request,
-        VerifyOtpAction $action
+        OtpService $otpService
     ): RedirectResponse {
         $userId = session('password_reset_user_id');
 
@@ -126,7 +126,12 @@ class ApplicantPasswordResetController extends Controller
                 ->with('error', 'Sesi pemulihan kata sandi tidak ditemukan atau telah kedaluwarsa.');
         }
 
-        $user = User::findOrFail($userId);
+        $user = User::find($userId);
+        if (! $user || ! ResetPasswordAction::eligible($user)) {
+            $request->session()->forget(['password_reset_user_id', 'password_reset_verified_user_id', 'password_reset_proof']);
+
+            return redirect()->route('password.request')->with('warning', 'Sesi pemulihan tidak berlaku. Silakan hubungi PTSP jika membutuhkan bantuan.');
+        }
 
         $throttleKey = 'verify-reset-otp:'.$user->id.'|'.$request->ip();
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
@@ -139,16 +144,23 @@ class ApplicantPasswordResetController extends Controller
 
         RateLimiter::hit($throttleKey, 300);
 
-        $result = $action->execute($user, OtpPurpose::PASSWORD_RESET, $request->validated('otp'));
+        $result = $otpService->verify($user, OtpPurpose::PASSWORD_RESET, $request->validated('otp'));
 
         if (! $result['success']) {
             return back()->withErrors(['otp' => $result['message']]);
+        }
+
+        if (! $result['token'] || preg_replace('/\D/', '', $result['token']->phone) !== preg_replace('/\D/', '', $user->phone)) {
+            $request->session()->forget(['password_reset_user_id', 'password_reset_verified_user_id', 'password_reset_proof']);
+
+            return redirect()->route('password.request')->with('warning', 'Sesi pemulihan tidak berlaku. Silakan ulangi pemulihan.');
         }
 
         RateLimiter::clear($throttleKey);
 
         session([
             'password_reset_verified_user_id' => $user->id,
+            'password_reset_proof' => ResetPasswordAction::proof($user, $result['token']),
         ]);
         session()->forget('password_reset_user_id');
 
@@ -209,10 +221,10 @@ class ApplicantPasswordResetController extends Controller
 
         $user = User::find($userId);
 
-        if (! $user) {
-            session()->forget('password_reset_verified_user_id');
+        if (! $user || ! ResetPasswordAction::validProof($user, session('password_reset_proof'))) {
+            session()->forget(['password_reset_verified_user_id', 'password_reset_proof']);
 
-            return redirect()->route('password.request');
+            return redirect()->route('password.request')->with('warning', 'Sesi pemulihan tidak berlaku. Silakan ulangi pemulihan.');
         }
 
         return view('auth.reset-password', [
@@ -237,16 +249,18 @@ class ApplicantPasswordResetController extends Controller
         $user = User::findOrFail($userId);
 
         try {
-            $action->execute($user, $request->validated('password'));
+            $action->execute($user, $request->validated('password'), session('password_reset_proof'));
 
-            session()->forget('password_reset_verified_user_id');
+            session()->forget(['password_reset_verified_user_id', 'password_reset_proof']);
 
             return redirect()->route('login')->with(
                 'success',
                 'Kata sandi Anda berhasil diperbarui! Silakan masuk menggunakan kata sandi baru Anda.'
             );
         } catch (InvalidArgumentException $e) {
-            return back()->withErrors(['password' => $e->getMessage()]);
+            session()->forget(['password_reset_verified_user_id', 'password_reset_proof']);
+
+            return redirect()->route('password.request')->with('warning', $e->getMessage());
         }
     }
 

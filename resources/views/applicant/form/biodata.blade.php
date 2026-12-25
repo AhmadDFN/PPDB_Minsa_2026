@@ -19,6 +19,19 @@
             </div>
         @endif
 
+        @if ($errors->any())
+            <div id="form-error-summary" tabindex="-1" aria-labelledby="form-error-title" class="mb-6 rounded-xl border border-red-300/50 bg-red-950/30 p-4 text-[#F0F4F8] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400">
+                <h2 id="form-error-title" class="text-sm font-bold text-red-200">Periksa kembali data yang perlu diperbaiki.</h2>
+                <ul class="mt-2 list-inside list-disc space-y-1 text-sm">
+                    @foreach ($errors->getMessages() as $field => $messages)
+                        @foreach ($messages as $message)
+                            <li><a href="#{{ $field }}" class="underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400">{{ $message }}</a></li>
+                        @endforeach
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <x-ui.card class="p-6 sm:p-8 border-white/10 shadow-md">
             <!-- NIK & Dynamic Age Informational Banner -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6 p-4 rounded-xl bg-primary-500/10 border border-primary-500/20">
@@ -49,8 +62,15 @@
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('applicant.biodata.update') }}" class="space-y-6" novalidate>
+            <form method="POST" action="{{ route('applicant.biodata.update') }}" class="space-y-6 [&_.text-red-600]:text-red-300" novalidate>
                 @csrf
+                @if (request()->attributes->has('manualRevision'))
+                    <input type="hidden" name="registration_id" value="{{ old('registration_id', request()->attributes->get('manualRegistrationId')) }}">
+                    <input type="hidden" name="expected_data_revision" value="{{ old('expected_data_revision', request()->attributes->get('manualRevision')) }}">
+                    @unless (request()->attributes->get('sectionCanEdit'))
+                        <p role="status" class="text-sm">Bagian ini terkunci. Hubungi panitia untuk membuka akses koreksi.</p>
+                    @endunless
+                @endif
 
                 <!-- Nama Lengkap -->
                 <x-forms.input
@@ -91,7 +111,11 @@
                     <x-forms.select name="religion" label="Agama" :selected="old('religion', $applicant->religion)" :options="['Islam'=>'Islam','Kristen Protestan'=>'Kristen Protestan','Katolik'=>'Katolik','Hindu'=>'Hindu','Buddha'=>'Buddha','Konghucu'=>'Konghucu']" required />
                 </div>
 
-                <x-forms.input name="student_phone" label="No. Handphone Calon Siswa" type="tel" inputmode="tel" autocomplete="tel" :value="old('student_phone', $applicant->student_phone)" required help="Jika belum memiliki nomor sendiri, isi nomor yang dapat dihubungi." />
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                    <x-forms.select name="family_status" label="Status Dalam Keluarga" placeholder="Pilih status dalam keluarga" :selected="old('family_status', $applicant->family_status)" :options="['anak_kandung'=>'Anak Kandung','anak_sambung'=>'Anak Sambung']" :required="!($historicalBiodata ?? false)" />
+                    <x-forms.input name="height_cm" label="Tinggi Badan (cm)" type="number" step="0.1" min="1" max="300" inputmode="decimal" placeholder="Contoh: 115" :value="old('height_cm', $applicant->height_cm)" :required="!($historicalBiodata ?? false)" />
+                    <x-forms.input name="weight_kg" label="Berat Badan (kg)" type="number" step="0.1" min="1" max="500" inputmode="decimal" placeholder="Contoh: 22" :value="old('weight_kg', $applicant->weight_kg)" :required="!($historicalBiodata ?? false)" />
+                </div>
 
                 <label for="nisn_unavailable" class="flex items-start gap-3 rounded-xl border border-white/10 p-4 text-sm text-[#F0F4F8]">
                     <input id="nisn_unavailable" name="nisn_unavailable" type="checkbox" value="1" @checked(old('nisn_unavailable', $education?->nisn_unavailable ?? false)) class="mt-1 h-5 w-5 rounded border-white/10 text-primary-600" />
@@ -107,7 +131,7 @@
                     <x-forms.select name="residence_status" label="Status Tempat Tinggal" :selected="old('residence_status', $applicant->residence_status)" :options="['Rumah orang tua'=>'Rumah orang tua','Rumah Saudara/ kerabat'=>'Rumah Saudara/kerabat','Rumah Dinas'=>'Rumah Dinas','Rumah Sewa / kontrak'=>'Rumah Sewa/kontrak','Lainnya'=>'Lainnya']" required />
                     <x-forms.select name="travel_time" label="Waktu Tempuh" :selected="old('travel_time', $applicant->travel_time)" :options="['1 - 10 menit'=>'1 - 10 menit','10 - 19 menit'=>'10 - 19 menit','20 - 29 menit'=>'20 - 29 menit','30 - 39 menit'=>'30 - 39 menit','> 1 jam'=>'> 1 jam']" required />
                     <x-forms.select name="transportation" label="Transportasi ke Sekolah" :selected="old('transportation', $applicant->transportation)" :options="['Jalan Kaki'=>'Jalan Kaki','Sepeda'=>'Sepeda','Antar Jemput Sekolah'=>'Antar Jemput Sekolah']" required />
-                    <x-forms.input name="social_assistance_number" label="Nomor KIP / PKH / KKS" type="text" :value="old('social_assistance_number', $applicant->social_assistance_number)" required help="Jika tidak memiliki kartu, isi Tidak Ada." />
+                    <x-forms.input name="social_assistance_number" label="Nomor KIP / PKH / KKS" type="text" :value="old('social_assistance_number', $applicant->social_assistance_number)" help="Opsional: isi nomor jika memiliki; biarkan kosong jika tidak memiliki kartu." />
                 </div>
 
                 <!-- Tempat & Tanggal Lahir -->
@@ -136,7 +160,7 @@
                         label="Anak ke-"
                         type="number"
                         min="1"
-                        max="20"
+                        max="12"
                         placeholder="Contoh: 1"
                         :value="old('child_order', $applicant->child_order)"
                         required
@@ -148,7 +172,7 @@
                         label="Jumlah Saudara Kandung"
                         type="number"
                         min="0"
-                        max="20"
+                        :max="max(12, (int) $applicant->siblings_count)"
                         placeholder="Contoh: 2 (isi 0 jika anak tunggal)"
                         :value="old('siblings_count', $applicant->siblings_count)"
                         required
@@ -187,6 +211,9 @@
             checkbox.addEventListener('change', syncNisnRequirement);
             syncNisnRequirement();
         })();
+        @if ($errors->any())
+            document.getElementById('form-error-summary')?.focus();
+        @endif
     </script>
     @endpush
 </x-layouts.applicant>

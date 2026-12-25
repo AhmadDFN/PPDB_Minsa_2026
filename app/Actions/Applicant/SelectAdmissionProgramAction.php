@@ -9,6 +9,7 @@ use App\Models\AdmissionPeriod;
 use App\Models\AdmissionPeriodProgram;
 use App\Models\Applicant;
 use App\Models\Registration;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class SelectAdmissionProgramAction
@@ -20,44 +21,55 @@ class SelectAdmissionProgramAction
      */
     public function execute(Applicant $applicant, int $admissionPeriodProgramId, AdmissionPeriod $activePeriod): Registration
     {
-        if (! $activePeriod->isOpen()) {
-            throw new InvalidArgumentException('Periode pendaftaran sedang ditutup.');
-        }
+        return DB::transaction(function () use ($applicant, $admissionPeriodProgramId, $activePeriod): Registration {
+            $activePeriod = AdmissionPeriod::query()->lockForUpdate()->findOrFail($activePeriod->id);
+            $registration = Registration::query()
+                ->where('applicant_id', $applicant->id)
+                ->where('admission_period_id', $activePeriod->id)
+                ->lockForUpdate()->first();
 
-        // 1. Verify that the selected period-program belongs to the active period and is open
-        /** @var AdmissionPeriodProgram|null $periodProgram */
-        $periodProgram = AdmissionPeriodProgram::query()
-            ->where('id', $admissionPeriodProgramId)
-            ->where('admission_period_id', $activePeriod->id)
-            ->where('is_active', true)
-            ->whereHas('program', fn ($query) => $query->where('is_active', true))
-            ->with('program')
-            ->first();
+            if (! $activePeriod->isOpenForPathway($registration?->pathway ?? 'umum')) {
+                throw new InvalidArgumentException('Periode pendaftaran sedang ditutup.');
+            }
 
-        if (! $periodProgram) {
-            throw new InvalidArgumentException('Program pendidikan yang dipilih tidak tersedia atau tidak aktif pada periode ini.');
-        }
+            Applicant::query()->lockForUpdate()->findOrFail($applicant->id);
 
-        // 2. Find or create registration draft for this applicant in this period
-        $registration = Registration::firstOrNew([
-            'applicant_id' => $applicant->id,
-            'admission_period_id' => $activePeriod->id,
-        ]);
+            // 1. Verify that the selected period-program belongs to the active period and is open
+            /** @var AdmissionPeriodProgram|null $periodProgram */
+            $periodProgram = AdmissionPeriodProgram::query()
+                ->where('id', $admissionPeriodProgramId)
+                ->where('admission_period_id', $activePeriod->id)
+                ->where('is_active', true)
+                ->whereHas('program', fn ($query) => $query->where('is_active', true))
+                ->with('program')
+                ->first();
 
-        if ($registration->exists && $registration->isSubmitted()) {
-            throw new InvalidArgumentException('Program tidak dapat diubah setelah pendaftaran dikirim.');
-        }
+            if (! $periodProgram) {
+                throw new InvalidArgumentException('Program pendidikan yang dipilih tidak tersedia atau tidak aktif pada periode ini.');
+            }
 
-        $registration->admission_period_program_id = $periodProgram->id;
+            // 2. Find or create registration draft for this applicant in this period
+            $registration ??= new Registration([
+                'applicant_id' => $applicant->id,
+                'admission_period_id' => $activePeriod->id,
+            ]);
 
-        // Set status to DRAFT if newly created
-        if (! $registration->exists) {
-            $registration->status = RegistrationStatus::DRAFT;
-            $registration->data_revision = 1;
-        }
+            if ($registration->exists && $registration->isSubmitted()) {
+                throw new InvalidArgumentException('Program tidak dapat diubah setelah pendaftaran dikirim.');
+            }
 
-        $registration->save();
+            $registration->admission_period_program_id = $periodProgram->id;
 
-        return $registration->fresh(['admissionPeriodProgram.program']);
+            // Set status to DRAFT if newly created
+            if (! $registration->exists) {
+                $registration->status = RegistrationStatus::DRAFT;
+                $registration->data_revision = 1;
+                $registration->family_contact_required = true;
+            }
+
+            $registration->save();
+
+            return $registration->fresh(['admissionPeriodProgram.program']);
+        });
     }
 }
