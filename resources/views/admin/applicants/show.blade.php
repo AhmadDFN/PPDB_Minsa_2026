@@ -186,6 +186,9 @@
                                 </div>
                             @endif
                             @can('verify_applicant_identity')
+                                @if ($applicant?->user?->account_status === \App\Enums\AccountStatus::PENDING_ACTIVATION)
+                                    @include('admin.applicants.partials.ptsp-activation')
+                                @endif
                                 <div class="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-4">
                                     <h3 class="text-sm font-semibold text-amber-900">Perubahan Nomor melalui PTSP</h3>
                                     <p class="mt-1 text-xs text-amber-800">Gunakan hanya setelah identitas orang tua/wali diperiksa. Sistem tidak menyimpan salinan atau nomor dokumen identitas.</p>
@@ -295,7 +298,7 @@
                                     <dt class="text-gray-500 font-medium">Status Keberadaan</dt>
                                     <dd class="mt-0.5 text-gray-900">
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium {{ $applicant->father->is_alive ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600' }}">
-                                            {{ $applicant->father->is_alive ? 'Masih Hidup' : 'Meninggal Dunia' }}
+                                            {{ $applicant->father->livingStatusLabel() }}
                                         </span>
                                     </dd>
                                 </div>
@@ -347,7 +350,7 @@
                                     <dt class="text-gray-500 font-medium">Status Keberadaan</dt>
                                     <dd class="mt-0.5 text-gray-900">
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium {{ $applicant->mother->is_alive ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600' }}">
-                                            {{ $applicant->mother->is_alive ? 'Masih Hidup' : 'Meninggal Dunia' }}
+                                            {{ $applicant->mother->livingStatusLabel() }}
                                         </span>
                                     </dd>
                                 </div>

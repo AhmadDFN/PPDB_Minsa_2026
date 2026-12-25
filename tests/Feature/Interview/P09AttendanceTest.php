@@ -77,6 +77,33 @@ class P09AttendanceTest extends TestCase
         $this->assertDatabaseCount('interview_sessions', 1);
     }
 
+    public function test_scanned_proof_link_finds_the_same_child_as_the_typed_number(): void
+    {
+        [$reg, $batch, , $actor, $assignment, $admin] = $this->scenario();
+        $link = route('public.registration-pdfs.verify', ['token' => str_repeat('a', 64), 'registration_number' => $reg->registration_number]);
+        $lookup = ['identifier' => $link, 'assignment_id' => $assignment->id];
+
+        $this->actingAs($actor)->post(route('interview.attendance.lookup'), $lookup)
+            ->assertSessionHasNoErrors()->assertSee($reg->registration_number);
+
+        $data = ['data_revision' => $reg->data_revision, 'schedule_revision' => $reg->schedule_revision];
+        $this->actingAs($admin)->postJson(route('admin.interview-attendance.check-in', [$reg, $batch]), $data)->assertOk();
+        $this->postJson(route('admin.interview-attendance.physical', [$reg, $batch]), $data + ['physical' => 'matched', 'expected_revision' => 0, 'reason' => 'Synthetic originals checked'])->assertOk();
+        $this->actingAs($actor)->post(route('interview.lookup'), $lookup)->assertRedirect();
+        $this->assertSame($reg->id, InterviewSession::query()->sole()->registration_id);
+    }
+
+    public function test_other_scanned_links_are_not_accepted_as_a_registration_number(): void
+    {
+        [$reg, , , $actor, $assignment] = $this->scenario();
+
+        foreach (['https://example.test/?registration_number='.$reg->registration_number, route('public.registration-pdfs.verify', ['token' => str_repeat('a', 64)])] as $link) {
+            $this->actingAs($actor)->post(route('interview.attendance.lookup'), ['identifier' => $link, 'assignment_id' => $assignment->id])
+                ->assertSessionHasErrors('identifier');
+        }
+        $this->assertDatabaseCount('interview_sessions', 0);
+    }
+
     public function test_status_allowlist_and_wrong_actor_are_denied(): void
     {
         [$reg, $batch, $stage, $actor, $assignment, $admin] = $this->scenario();

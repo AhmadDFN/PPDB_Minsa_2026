@@ -125,7 +125,8 @@ class DocumentUploadService
         ];
 
         $name = $file->getClientOriginalName();
-        if (preg_match('/\A[^.\p{C}\/\\\\]+\.[a-zA-Z]+\z/u', $name) !== 1 || trim(pathinfo($name, PATHINFO_FILENAME)) === '') {
+        // Phone names such as "at 10.30.15.jpeg" are fine; a dot before a letter could hide a second extension.
+        if (preg_match('/\A[^.\p{C}\/\\\\]+(?:\.[\d ][^.\p{C}\/\\\\]*)*\.[a-zA-Z]+\z/u', $name) !== 1 || trim(pathinfo($name, PATHINFO_FILENAME)) === '') {
             throw ValidationException::withMessages([
                 'file' => 'Gunakan nama sederhana dengan satu ekstensi, misalnya Kartu Keluarga.pdf.',
             ]);

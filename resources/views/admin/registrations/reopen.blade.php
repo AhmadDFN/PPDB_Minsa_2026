@@ -163,11 +163,12 @@
                 var all = document.querySelectorAll('[data-reopen-section]').length;
                 var checked = document.querySelectorAll('[data-reopen-section]:checked').length;
                 document.querySelector('[data-reopen-select-all]').indeterminate = checked > 0 && checked < all;
+                document.querySelector('[data-reopen-select-all]').checked = checked === all;
             });
         });
-        document.querySelector('[data-reopen-select-all]')?.addEventListener('change', function () {
+        document.querySelector('[data-reopen-select-all]')?.addEventListener('change', function (event) {
             document.querySelectorAll('[data-reopen-section]').forEach(function (el) {
-                el.checked = this.checked;
+                el.checked = event.target.checked;
             });
         });
     </script>
