@@ -31,9 +31,8 @@ class StagingUatAccountSeederTest extends TestCase
     private function setValidTarget(): void
     {
         config(['app.url' => 'https://ahmaddanyfn.biz.id']);
-        config(['database.connections.sqlite.database' => ':memory:']);
         $this->setEnv('STAGING_UAT_DOMAIN', 'ahmaddanyfn.biz.id');
-        $this->setEnv('STAGING_UAT_DATABASE', ':memory:');
+        $this->setEnv('STAGING_UAT_DATABASE', (string) config('database.connections.'.config('database.default').'.database'));
     }
 
     protected function tearDown(): void

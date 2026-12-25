@@ -10,6 +10,8 @@ use App\Models\CommunicationChannelCredential;
 use App\Models\CommunicationSetting;
 use App\Models\User;
 use App\Services\Communication\CommunicationCredentialService;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
@@ -58,6 +60,10 @@ class MySqlCommunicationCenterConcurrencyTest extends TestCase
             $this->fail('CI concurrency flag is enabled but the expected MySQL connection is unavailable: '.$exception->getMessage());
         }
         $this->runId = bin2hex(random_bytes(8));
+
+        // Worker processes need committed rows, so make the next RefreshDatabase test rebuild the schema.
+        RefreshDatabaseState::$migrated = false;
+        $this->seed(RoleAndPermissionSeeder::class);
 
         // Reset communication data from prior test classes sharing the disposable database.
         CommunicationAuditLog::query()->delete();
@@ -191,8 +197,8 @@ class MySqlCommunicationCenterConcurrencyTest extends TestCase
     private function user(): User
     {
         $user = User::factory()->admin()->create(['email' => 'ci-cc-'.$this->runId.'-'.count($this->userIds).'@example.test']);
-        $user->assignRole('superadmin');
         $this->userIds[] = $user->id;
+        $user->assignRole('superadmin');
 
         return $user;
     }
