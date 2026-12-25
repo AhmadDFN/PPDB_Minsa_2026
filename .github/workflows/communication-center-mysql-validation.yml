@@ -99,6 +99,9 @@ jobs:
             exit 1
           fi
 
+      - name: Seed roles for concurrency fixtures on disposable MySQL
+        run: php artisan db:seed --database=mysql_test --class=RoleAndPermissionSeeder --force
+
       - name: Run Communication Center MySQL concurrency tests
         run: php artisan test tests/Feature/Database/MySqlCommunicationCenterConcurrencyTest.php --compact
 
