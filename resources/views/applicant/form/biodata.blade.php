@@ -3,7 +3,7 @@
         <!-- Header -->
         <div class="mb-6">
             <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center min-h-11 gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 hover:underline mb-1">
-                &larr; Kembali ke Dasbor
+                &larr; Kembali ke Beranda
             </a>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-[#F0F4F8] tracking-tight">Formulir Pendaftaran Siswa Baru</h1>
             <p class="mt-1 text-sm text-[#8892A8]">Lengkapi data identitas calon siswa sesuai dokumen resmi Akta Kelahiran dan Kartu Keluarga.</p>
@@ -159,7 +159,7 @@
                 <!-- Action Buttons -->
                 <div class="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
                     <a href="{{ route('applicant.dashboard') }}" class="btn btn-outline w-full sm:w-auto justify-center">
-                        &larr; Dasbor
+                        &larr; Beranda
                     </a>
 
                     <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">

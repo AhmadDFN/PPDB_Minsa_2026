@@ -78,14 +78,14 @@
                             type="submit"
                             class="btn btn-primary w-full justify-center py-3 text-base font-semibold"
                         >
-                            Simpan Kata Sandi & Lanjut ke Dasbor
+                            Simpan Kata Sandi & Lanjut ke Beranda
                         </button>
                     </div>
                 </form>
 
                 <div class="mt-6 pt-5 border-t border-white/10 flex items-center justify-between text-xs text-[#8892A8]">
                     <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center min-h-11 gap-1 text-[#0B6E3F] hover:text-[#0B6E3F]/80 font-semibold hover:underline">
-                        &larr; Kembali ke Dasbor
+                        &larr; Kembali ke Beranda
                     </a>
                     <form method="POST" action="{{ route('logout') }}" class="inline">
                         @csrf

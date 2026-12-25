@@ -92,6 +92,14 @@ class NikManager
     }
 
     /**
+     * Space a masked NIK in groups of four so it is easy to read on screen.
+     */
+    public static function readableMask(string $masked): string
+    {
+        return str_replace('*', '•', implode(' ', str_split($masked, 4)));
+    }
+
+    /**
      * Extract birth date from a 16-digit NIK.
      *
      * NIK encodes the birth date in digits 7-12 (1-indexed): DDMMYY.

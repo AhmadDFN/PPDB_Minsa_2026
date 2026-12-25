@@ -319,7 +319,7 @@ class RegistrationWorkflowTest extends TestCase
             ->get(route('applicant.dashboard'))
             ->assertOk()
             ->assertSee('Anda tinggal menunggu')
-            ->assertSee('Muncul setelah berkas diterima panitia')
+            ->assertSee('Nomor pendaftaran muncul di sini setelah berkas diterima panitia.')
             ->assertSee('Sudah dikirim');
     }
 

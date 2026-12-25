@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Applicant;
 
 use App\Enums\DocumentVerificationStatus;
+use App\Enums\PreviousEducationLevel;
 use App\Models\AdmissionPeriod;
+use App\Models\Applicant;
 use App\Models\DocumentRequirement;
 use App\Models\InterviewStage;
 use App\Models\Registration;
@@ -20,6 +22,7 @@ use Illuminate\Support\Str;
  * RegistrationEditService, dan syarat kirim tetap ada di aksi pengiriman.
  *
  * @phpstan-type HomeAction array{label: string, url: string, method: 'GET'|'POST'}
+ * @phpstan-type HomePart array{key: string, name: string, detail: string, done: bool, current: bool, url: string}
  */
 class ApplicantHomeService
 {
@@ -29,14 +32,14 @@ class ApplicantHomeService
 
     public const TURN_NONE = 'none';
 
-    /** Urutan isian, sama dengan urutan halaman formulir. */
+    /** Urutan isian, sama dengan urutan halaman formulir: nama, halaman, dan yang perlu disiapkan. */
     private const SECTIONS = [
-        'biodata' => ['Data Anak', 'applicant.biodata.edit'],
-        'address' => ['Alamat', 'applicant.address.edit'],
-        'father' => ['Data Ayah', 'applicant.parents.edit'],
-        'mother' => ['Data Ibu', 'applicant.parents.edit'],
-        'education' => ['Sekolah Asal', 'applicant.education.edit'],
-        'program' => ['Pilihan Program', 'applicant.program.edit'],
+        'biodata' => ['Data Anak', 'applicant.biodata.edit', 'Siapkan Kartu Keluarga dan akta kelahiran anak.'],
+        'address' => ['Alamat', 'applicant.address.edit', 'Siapkan Kartu Keluarga.'],
+        'father' => ['Data Ayah', 'applicant.parents.edit', 'Siapkan KTP ayah.'],
+        'mother' => ['Data Ibu', 'applicant.parents.edit', 'Siapkan KTP ibu.'],
+        'education' => ['Sekolah Asal', 'applicant.education.edit', 'TK, RA, PAUD, atau belum sekolah.'],
+        'program' => ['Pilihan Program', 'applicant.program.edit', 'Pilih program yang dituju.'],
     ];
 
     public function __construct(
@@ -54,11 +57,14 @@ class ApplicantHomeService
      *     hint: string|null,
      *     action: HomeAction|null,
      *     fixes: list<array{name: string, note: string|null, url: string}>,
-     *     sections: list<array{name: string, done: bool, url: string}>,
-     *     steps: list<array{name: string, note: string|null, status: 'done'|'current'|'todo'}>
+     *     status: string,
+     *     parts: list<HomePart>,
+     *     steps: list<array{name: string, note: string|null, status: 'done'|'current'|'todo'}>,
+     *     progress: array{unit: string, done: int, total: int, segments: list<'done'|'current'|'todo'>}
      * }
      */
     public function build(
+        Applicant $applicant,
         ?Registration $registration,
         array $completion,
         bool $canEdit,
@@ -68,16 +74,113 @@ class ApplicantHomeService
         $fixes = $this->fixes($registration);
         $card = $this->card($registration, $completion, $canEdit, $proofAction, $sections, $fixes);
 
+        $parts = $this->parts($applicant, $completion, $sections, $card['state']);
+        $steps = $this->steps($card['state'], $registration, $completion, $sections, $fixes);
+
         return [
             ...$card,
             'fixes' => $fixes,
-            'sections' => $sections,
-            'steps' => $this->steps($card['state'], $registration, $completion, $sections, $fixes),
+            'status' => $this->statusText($card['state'], $registration),
+            'parts' => $parts,
+            'steps' => $steps,
+            'progress' => $this->progress($registration, $parts, $steps),
         ];
     }
 
     /**
-     * @param  list<array{name: string, done: bool, url: string}>  $sections
+     * Tujuh bagian yang harus lengkap sebelum dikirim: enam isian dan berkas.
+     *
+     * @param  list<array{key: string, name: string, done: bool, url: string}>  $sections
+     * @return list<HomePart>
+     */
+    private function parts(Applicant $applicant, array $completion, array $sections, string $state): array
+    {
+        $firstMissing = collect($sections)->firstWhere('done', false);
+
+        $parts = array_map(fn (array $section): array => [
+            ...$section,
+            'detail' => $section['done']
+                ? $this->savedDetail($section['key'], $applicant, $completion)
+                : self::SECTIONS[$section['key']][2],
+            'current' => $state === 'filling' && $section['key'] === $firstMissing['key'],
+        ], $sections);
+
+        $documents = $completion['documents'];
+
+        $parts[] = [
+            'key' => 'documents',
+            'name' => 'Foto berkas',
+            'detail' => match (true) {
+                $documents['required_count'] === 0 => 'Daftar berkas belum tersedia.',
+                (bool) $documents['is_complete'] => $documents['uploaded_count'].' dari '.$documents['required_count'].' berkas wajib',
+                default => $documents['uploaded_count'].' dari '.$documents['required_count'].' berkas wajib sudah masuk.',
+            },
+            'done' => (bool) $documents['is_complete'],
+            'current' => $state === 'upload',
+            'url' => route('applicant.documents.index'),
+        ];
+
+        return $parts;
+    }
+
+    private function savedDetail(string $key, Applicant $applicant, array $completion): string
+    {
+        $detail = match ($key) {
+            'biodata' => $applicant->full_name,
+            'address' => collect([$applicant->address?->kelurahan, $applicant->address?->city])->filter()->implode(', '),
+            'father' => $applicant->father?->name,
+            'mother' => $applicant->mother?->name,
+            'education' => $applicant->education?->education_level === PreviousEducationLevel::NONE
+                ? 'Belum sekolah'
+                : $applicant->education?->school_name,
+            'program' => $completion['program']['selected_program'],
+        };
+
+        return filled($detail) ? $detail : 'Sudah lengkap';
+    }
+
+    private function statusText(string $state, ?Registration $registration): string
+    {
+        return match (true) {
+            in_array($state, ['fix', 'fix_locked'], true) => 'Perlu diperbaiki',
+            $state === 'reopened' => 'Data dibuka lagi',
+            $registration === null => 'Belum mendaftar',
+            ! $registration->isSubmitted() => 'Belum dikirim ke panitia',
+            $state === 'upload' => 'Berkas belum lengkap',
+            $registration->isVerified() => 'Berkas sudah diterima',
+            default => 'Sedang diperiksa panitia',
+        };
+    }
+
+    /**
+     * Sebelum dikirim yang dihitung bagian isian, sesudahnya tahap pendaftaran.
+     *
+     * @param  list<HomePart>  $parts
+     * @param  list<array{name: string, note: string|null, status: string}>  $steps
+     * @return array{unit: string, done: int, total: int, segments: list<string>}
+     */
+    private function progress(?Registration $registration, array $parts, array $steps): array
+    {
+        $isSubmitted = (bool) $registration?->isSubmitted();
+
+        $segments = $isSubmitted
+            ? array_column($steps, 'status')
+            : array_map(fn (array $part): string => match (true) {
+                $part['done'] => 'done',
+                $part['current'] => 'current',
+                default => 'todo',
+            }, $parts);
+
+        return [
+            'unit' => $isSubmitted ? 'tahap' : 'bagian',
+            'done' => count(array_keys($segments, 'done', true)),
+            'total' => count($segments),
+            'segments' => $segments,
+        ];
+    }
+
+    /**
+     * @param  list<array{key: string, name: string, done: bool, url: string}>  $sections
      * @param  list<array{name: string, code: string, note: string|null, url: string}>  $fixes
      * @return array{state: string, turn: string, title: string, message: string|null, hint: string|null, action: HomeAction|null}
      */
@@ -239,7 +342,7 @@ class ApplicantHomeService
     }
 
     /**
-     * @param  list<array{name: string, done: bool, url: string}>  $sections
+     * @param  list<array{key: string, name: string, done: bool, url: string}>  $sections
      */
     private function fillingCard(?Registration $registration, array $completion, array $sections): array
     {
@@ -262,7 +365,7 @@ class ApplicantHomeService
                     $sharesPage => $sections[$index - 1]['name'].' sudah tersimpan. Siapkan KTP ayah dan ibu, karena keduanya diisi di satu halaman.',
                     default => $sections[$index - 1]['name'].' sudah tersimpan.',
                 },
-                'Boleh berhenti setelah satu halaman disimpan. Saat masuk lagi, tombol ini membuka halaman yang belum selesai.',
+                $isFirst ? 'Boleh berhenti setelah satu halaman disimpan, lalu dilanjutkan lain waktu.' : null,
                 $this->link($isFirst ? 'Mulai isi' : 'Lanjutkan', $section['url']),
             );
         }
@@ -313,7 +416,7 @@ class ApplicantHomeService
     }
 
     /**
-     * @return list<array{name: string, done: bool, url: string}>
+     * @return list<array{key: string, name: string, done: bool, url: string}>
      */
     private function sections(array $completion): array
     {
@@ -321,6 +424,7 @@ class ApplicantHomeService
 
         foreach (self::SECTIONS as $key => [$name, $route]) {
             $sections[] = [
+                'key' => $key,
                 'name' => $name,
                 'done' => (bool) $completion[$key]['is_complete'],
                 'url' => route($route),
@@ -369,7 +473,7 @@ class ApplicantHomeService
     }
 
     /**
-     * @param  list<array{name: string, done: bool, url: string}>  $sections
+     * @param  list<array{key: string, name: string, done: bool, url: string}>  $sections
      * @param  list<array{name: string, code: string, note: string|null, url: string}>  $fixes
      * @return list<array{name: string, note: string|null, status: string}>
      */

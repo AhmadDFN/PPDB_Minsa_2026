@@ -3,7 +3,7 @@
         <!-- Header -->
         <div class="mb-6">
             <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center min-h-11 gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 hover:underline mb-1">
-                &larr; Kembali ke Dasbor
+                &larr; Kembali ke Beranda
             </a>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-[#F0F4F8] tracking-tight">Alamat Domisili Tempat Tinggal</h1>
             <p class="mt-1 text-sm text-[#8892A8]">Isikan alamat domisili calon siswa yang ditempati saat ini sesuai Kartu Keluarga.</p>

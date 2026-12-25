@@ -94,27 +94,27 @@ class ApplicantHomeTest extends TestCase
 
     public function test_new_applicant_is_sent_to_the_first_form_instead_of_the_review_page(): void
     {
-        $this->assertHome('filling', 'Giliran Anda', 'Mulai isi Data Anak', 'Mulai isi', route('applicant.biodata.edit'))
+        $this->assertHome('filling', 'Langkah Anda sekarang', 'Mulai isi Data Anak', 'Mulai isi', route('applicant.biodata.edit'))
             ->assertSee('Siapkan Kartu Keluarga dan akta kelahiran anak.')
-            ->assertSee('1 dari 6 selesai');
+            ->assertSee('1 dari 7 bagian selesai');
     }
 
     public function test_returning_applicant_continues_at_the_first_unfinished_section(): void
     {
         $this->completeBiodata();
-        $this->assertHome('filling', 'Giliran Anda', 'Lanjut isi Alamat', 'Lanjutkan', route('applicant.address.edit'))
+        $this->assertHome('filling', 'Langkah Anda sekarang', 'Lanjut isi Alamat', 'Lanjutkan', route('applicant.address.edit'))
             ->assertSee('Data Anak sudah tersimpan.');
 
         $this->completeAddress();
-        $this->assertHome('filling', 'Giliran Anda', 'Lanjut isi Data Ayah dan Ibu', 'Lanjutkan', route('applicant.parents.edit'))
+        $this->assertHome('filling', 'Langkah Anda sekarang', 'Lanjut isi Data Ayah dan Ibu', 'Lanjutkan', route('applicant.parents.edit'))
             ->assertSee('keduanya diisi di satu halaman');
 
         $this->completeGuardian('father');
-        $this->assertHome('filling', 'Giliran Anda', 'Lanjut isi Data Ibu', 'Lanjutkan', route('applicant.parents.edit'))
+        $this->assertHome('filling', 'Langkah Anda sekarang', 'Lanjut isi Data Ibu', 'Lanjutkan', route('applicant.parents.edit'))
             ->assertSee('Data Ayah sudah tersimpan.');
 
         $this->completeGuardian('mother');
-        $this->assertHome('filling', 'Giliran Anda', 'Lanjut isi Sekolah Asal', 'Lanjutkan', route('applicant.education.edit'));
+        $this->assertHome('filling', 'Langkah Anda sekarang', 'Lanjut isi Sekolah Asal', 'Lanjutkan', route('applicant.education.edit'));
     }
 
     public function test_applicant_without_a_program_is_sent_to_the_program_page(): void
@@ -122,16 +122,16 @@ class ApplicantHomeTest extends TestCase
         $this->completeForms();
         $this->registration->update(['admission_period_program_id' => null]);
 
-        $this->assertHome('filling', 'Giliran Anda', 'Lanjut isi Pilihan Program', 'Lanjutkan', route('applicant.program.edit'));
+        $this->assertHome('filling', 'Langkah Anda sekarang', 'Lanjut isi Pilihan Program', 'Lanjutkan', route('applicant.program.edit'));
     }
 
     public function test_missing_documents_are_requested_one_at_a_time(): void
     {
         $this->completeForms();
-        $this->assertHome('upload', 'Giliran Anda', 'Foto Kartu Keluarga', 'Foto KK', $this->documentUrl($this->familyCard));
+        $this->assertHome('upload', 'Langkah Anda sekarang', 'Foto Kartu Keluarga', 'Foto KK', $this->documentUrl($this->familyCard));
 
         $this->upload($this->familyCard);
-        $this->assertHome('upload', 'Giliran Anda', 'Foto Akta Kelahiran', 'Foto akta', $this->documentUrl($this->birthCertificate))
+        $this->assertHome('upload', 'Langkah Anda sekarang', 'Foto Akta Kelahiran', 'Foto akta', $this->documentUrl($this->birthCertificate))
             ->assertSee('1 dari 2 berkas wajib sudah masuk.');
     }
 
@@ -149,7 +149,7 @@ class ApplicantHomeTest extends TestCase
         $this->upload($this->familyCard);
         $this->upload($this->birthCertificate);
 
-        $this->assertHome('ready_to_submit', 'Giliran Anda', 'Periksa, lalu kirim', 'Periksa dan kirim', route('applicant.registration.review'))
+        $this->assertHome('ready_to_submit', 'Langkah Anda sekarang', 'Periksa, lalu kirim', 'Periksa dan kirim', route('applicant.registration.review'))
             ->assertSee('belum terkirim ke panitia');
     }
 
@@ -167,7 +167,7 @@ class ApplicantHomeTest extends TestCase
         $this->submit();
         $this->review($this->familyCard, DocumentVerificationStatus::REVISION_REQUIRED, 'Bagian bawah kartu terpotong.');
 
-        $this->assertHome('fix', 'Giliran Anda', 'Foto ulang Kartu Keluarga', 'Foto ulang KK', $this->documentUrl($this->familyCard))
+        $this->assertHome('fix', 'Langkah Anda sekarang', 'Foto ulang Kartu Keluarga', 'Foto ulang KK', $this->documentUrl($this->familyCard))
             ->assertSee('Catatan panitia: Bagian bawah kartu terpotong.')
             ->assertSee('1 perlu diperbaiki')
             ->assertDontSee('Anda tinggal menunggu');
@@ -179,7 +179,7 @@ class ApplicantHomeTest extends TestCase
         $this->review($this->familyCard, DocumentVerificationStatus::REVISION_REQUIRED, 'Buram.');
         $this->review($this->birthCertificate, DocumentVerificationStatus::REJECTED, 'Bukan akta anak ini.');
 
-        $this->assertHome('fix', 'Giliran Anda', 'Perbaiki 2 berkas', 'Mulai perbaiki', $this->documentUrl($this->familyCard))
+        $this->assertHome('fix', 'Langkah Anda sekarang', 'Perbaiki 2 berkas', 'Mulai perbaiki', $this->documentUrl($this->familyCard))
             ->assertSee('Catatan panitia: Buram.')
             ->assertSee('Catatan panitia: Bukan akta anak ini.');
     }
@@ -209,7 +209,7 @@ class ApplicantHomeTest extends TestCase
         $this->review($this->familyCard, DocumentVerificationStatus::REVISION_REQUIRED, 'Buram.');
         $this->period->update(['end_date' => now()->subHour()]);
 
-        $this->assertHome('fix_locked', 'Giliran Anda', 'Kartu Keluarga perlu diperbaiki')
+        $this->assertHome('fix_locked', 'Langkah Anda sekarang', 'Kartu Keluarga perlu diperbaiki')
             ->assertSee('Datang ke loket PTSP')
             ->assertDontSee('Foto ulang KK');
     }
@@ -225,7 +225,7 @@ class ApplicantHomeTest extends TestCase
             'opened_at' => now(),
         ]);
 
-        $this->assertHome('reopened', 'Giliran Anda', 'Perbaiki data Anda', 'Buka data saya', route('applicant.registration.review'))
+        $this->assertHome('reopened', 'Langkah Anda sekarang', 'Perbaiki data Anda', 'Buka data saya', route('applicant.registration.review'))
             ->assertSee('Nama ibu belum sesuai KK.')
             ->assertSee('19 November 2026, 10.00 WIB');
     }
@@ -242,7 +242,7 @@ class ApplicantHomeTest extends TestCase
     {
         $this->schedule('2026-11-25');
 
-        $this->assertHome('come_to_school', 'Giliran Anda', 'Datang ke madrasah')
+        $this->assertHome('come_to_school', 'Langkah Anda sekarang', 'Datang ke madrasah')
             ->assertSee('Rabu, 25 November 2026, pukul 08.00 sampai 10.00 WIB.');
     }
 
@@ -255,7 +255,7 @@ class ApplicantHomeTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->assertHome('schedule_passed', 'Giliran Anda', 'Jadwal Anda sudah lewat');
+        $this->assertHome('schedule_passed', 'Langkah Anda sekarang', 'Jadwal Anda sudah lewat');
 
         InterviewSession::query()->create([
             'registration_id' => $this->registration->id,
@@ -281,6 +281,72 @@ class ApplicantHomeTest extends TestCase
         $this->period->update(['start_date' => '2026-12-01 08:00:00', 'end_date' => '2026-12-31 15:00:00']);
         $this->assertHome('not_open_yet', 'Giliran panitia', 'Pendaftaran belum dibuka')
             ->assertSee('Selasa, 1 Desember 2026, 08.00 WIB');
+    }
+
+    public function test_unfinished_and_saved_parts_are_listed_apart(): void
+    {
+        $this->completeBiodata();
+        $this->completeAddress();
+        $this->completeGuardian('father');
+
+        $response = $this->assertHome('filling', 'Langkah Anda sekarang', 'Lanjut isi Data Ibu');
+        $home = $response->viewData('home');
+        $parts = collect($home['parts'])->keyBy('key');
+
+        $this->assertSame(['mother', 'education', 'documents'], $parts->where('done', false)->keys()->all());
+        $this->assertSame(['mother'], $parts->where('current', true)->keys()->all());
+        $this->assertSame('Aisyah Contoh', $parts['biodata']['detail']);
+        $this->assertSame('Program Reguler', $parts['program']['detail']);
+        $this->assertSame(['done', 'done', 'done', 'current', 'todo', 'done', 'todo'], $home['progress']['segments']);
+
+        $response->assertSee('4 dari 7 bagian selesai')
+            ->assertSee('Belum dikirim ke panitia')
+            ->assertSee('Pendaftaran dibuka sampai 25 November 2026.')
+            ->assertSeeInOrder(['Masih perlu diisi', 'Tinggal 3 bagian lagi', 'Data Ibu', 'Isi sekarang', 'Sekolah Asal', 'Foto berkas', 'Sudah tersimpan', 'Data Anak', 'Selesaikan 3 bagian lagi'])
+            ->assertSee('aria-label="Ubah Data Anak"', false)
+            ->assertDontSee('aria-label="Ubah Data Ibu"', false);
+    }
+
+    public function test_saved_answers_cannot_be_opened_while_registration_is_closed(): void
+    {
+        $this->completeBiodata();
+        $this->period->update(['end_date' => now()->subHour()]);
+
+        $this->assertHome('closed', null, 'Pendaftaran sedang ditutup')
+            ->assertSee('Sudah tersimpan')
+            ->assertDontSee('aria-label="Ubah Data Anak"', false)
+            ->assertDontSee('Isi sekarang')
+            ->assertDontSee('Pendaftaran dibuka sampai');
+    }
+
+    public function test_proof_is_locked_until_the_registration_is_sent(): void
+    {
+        $this->assertHome('filling', 'Langkah Anda sekarang', 'Mulai isi Data Anak')
+            ->assertSee('setelah pendaftaran dikirim')
+            ->assertSee('Buat cetakan sementara')
+            ->assertDontSee('Cetak, lalu serahkan ke loket PTSP madrasah, Senin sampai Jumat, 07.00 sampai 15.00 WIB. Bukti ini');
+
+        $this->submit();
+        $this->registration->update(['verified_at' => now(), 'registration_number' => '270001']);
+
+        $this->assertHome('waiting_schedule', 'Giliran panitia', 'Tunggu jadwal datang')
+            ->assertSee('270001')
+            ->assertSee('Berkas sudah diterima')
+            ->assertSee('3 dari 5 tahap selesai')
+            ->assertDontSee('Buat cetakan sementara');
+    }
+
+    public function test_every_applicant_page_offers_the_same_menu_and_sign_out(): void
+    {
+        foreach (['applicant.dashboard', 'applicant.biodata.edit', 'applicant.documents.index'] as $page) {
+            $this->actingAs($this->user)
+                ->get(route($page))
+                ->assertOk()
+                ->assertSeeInOrder(['Beranda', 'Formulir', 'Berkas', 'Ringkasan', 'Akun', 'Ganti kata sandi', 'Keluar dari akun'])
+                ->assertSee('action="'.route('logout').'"', false)
+                ->assertSee('3573 •••• •••• 0001')
+                ->assertDontSee('3573000000000001');
+        }
     }
 
     private function assertHome(

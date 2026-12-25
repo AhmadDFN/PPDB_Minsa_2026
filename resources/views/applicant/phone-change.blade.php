@@ -81,7 +81,7 @@
         @endif
 
         <div class="text-center">
-            <a href="{{ route('applicant.dashboard') }}" class="text-xs text-[#8892A8] hover:text-[#0F7FA3] underline">&larr; Kembali ke Dasbor</a>
+            <a href="{{ route('applicant.dashboard') }}" class="text-xs text-[#8892A8] hover:text-[#0F7FA3] underline">&larr; Kembali ke Beranda</a>
         </div>
     </div>
 </x-layouts.applicant>

@@ -11,6 +11,7 @@ use App\Services\Applicant\ApplicantHomeService;
 use App\Services\Applicant\ApplicantProfileService;
 use App\Services\Registration\RegistrationEditService;
 use App\Support\NikManager;
+use App\Support\PhoneNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -24,7 +25,7 @@ class DashboardController extends Controller
     ) {}
 
     /**
-     * Display the applicant home: one next step first, then the five registration stages.
+     * Display the applicant home: one next step first, then what is still missing.
      */
     public function index(Request $request): View
     {
@@ -65,17 +66,19 @@ class DashboardController extends Controller
         $proofAction = $this->proofAction($registration, $pdfVersions, $pdfVersionStatuses);
 
         return view('applicant.dashboard', [
-            'home' => $this->homeService->build($registration, $completion, $canEdit, $proofAction),
+            'home' => $this->homeService->build($applicant, $registration, $completion, $canEdit, $proofAction),
             'proofAction' => $proofAction,
             'user' => $user,
             'applicant' => $applicant,
-            'maskedNik' => $maskedNik,
-            'completion' => $completion,
+            'documents' => $completion['documents'],
+            'nikDisplay' => NikManager::readableMask($maskedNik),
+            'phoneDisplay' => PhoneNumber::readable($user->phone),
             'age' => $age,
             'registration' => $registration,
             'pdfVersions' => $pdfVersions,
             'pdfVersionStatuses' => $pdfVersionStatuses,
             'canEdit' => $canEdit,
+            'closesAt' => $canEdit && $registration?->isSubmitted() !== true ? $completionPeriod?->end_date : null,
             'canEditProgram' => ($activePeriod?->isOpen() ?? false)
                 && ($registration === null || $registration->isDraft()),
         ]);

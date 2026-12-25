@@ -20,6 +20,14 @@ final class PhoneNumber
         return str_starts_with($digits, '8') ? '0'.$digits : $digits;
     }
 
+    /**
+     * Same number grouped in fours for display: 0812 3456 7890.
+     */
+    public static function readable(?string $phone): string
+    {
+        return implode(' ', str_split(self::canonical((string) $phone), 4));
+    }
+
     public static function same(?string $first, ?string $second): bool
     {
         return self::canonical((string) $first) === self::canonical((string) $second);

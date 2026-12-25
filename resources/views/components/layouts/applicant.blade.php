@@ -15,7 +15,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="bg-[#0A0E1A] text-[#F0F4F8] antialiased min-h-screen flex flex-col font-sans selection:bg-primary-600 selection:text-white">
+<body class="applicant-portal bg-[#0A0E1A] text-[#F0F4F8] antialiased min-h-screen flex flex-col font-sans selection:bg-primary-600 selection:text-white">
     {{-- Skip to main content for accessibility --}}
     <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 btn btn-primary">
         Langsung ke konten utama
@@ -57,28 +57,14 @@
     </main>
 
     {{-- Dedicated Applicant Footer --}}
-    <footer class="bg-[#060912] border-t border-white/5 text-[#8892A8] mt-auto text-xs">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <div class="w-7 h-7 rounded-lg bg-primary-600/20 text-primary-400 border border-primary-600/30 flex items-center justify-center font-bold text-xs">
-                        M1
-                    </div>
-                    <div>
-                        <span class="font-bold text-[#F0F4F8]">PPDBM MIN 1 Kota Madiun</span>
-                        <span class="text-[#4A5378] text-[11px] block sm:inline sm:ml-2">Portal Calon Siswa Baru T.A. {{ $activePeriod->academic_year ?? '2026/2027' }}</span>
-                    </div>
-                </div>
-
-                <div class="text-center sm:text-right text-[11px] text-[#8892A8] space-y-1">
-                    <p>
-                        Pelayanan Loket PTSP: <span class="font-semibold text-[#F0F4F8]">Senin - Jumat, 07.00 - 15.00 WIB</span>
-                    </p>
-                    <p class="text-[#4A5378]">
-                        Keamanan Kriptografis NIK &bull; &copy; {{ date('Y') }} MIN 1 Kota Madiun
-                    </p>
-                </div>
+    <footer class="ap-foot">
+        <div class="in">
+            <img src="{{ asset('images/logo-minsatama.png') }}" alt="" width="52" height="52">
+            <div class="t">
+                <b>Butuh bantuan? Datang ke loket PTSP</b>
+                Senin sampai Jumat, pukul 07.00 sampai 15.00 WIB.
             </div>
+            <div class="cp">&copy; {{ date('Y') }} MIN 1 Kota Madiun</div>
         </div>
     </footer>
 
