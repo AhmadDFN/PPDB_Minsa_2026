@@ -17,6 +17,7 @@ use App\Models\Program;
 use App\Models\Registration;
 use App\Models\User;
 use App\Services\Interview\InterviewScheduleService;
+use App\Services\Registration\RegistrationEditService;
 use App\Services\Registration\RegistrationReviewLeaseService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -54,6 +55,40 @@ class P08SchedulingTest extends TestCase
         $lease = app(RegistrationReviewLeaseService::class)->acquire($reg, $admin);
 
         return app(ApproveAndAssignQueueNumberAction::class)->execute($reg, $admin, null, null, $lease->generation);
+    }
+
+    public function test_legacy_verified_registration_recovers_via_audited_resubmission(): void
+    {
+        $admin = $this->staff();
+        $super = $this->staff('superadmin');
+        $reg = $this->readyRegistration();
+        $this->batch($reg, 1, 1, 1, 2);
+        $reg = $this->approve($reg, $admin);
+        $number = $reg->registration_number;
+        $reg->submissionSnapshots()->delete();
+        $reg->forceFill(['submitted_data_revision' => null])->save();
+        $applicant = $reg->applicant;
+        $schedule = app(InterviewScheduleService::class);
+        $this->assertFalse($schedule->allRequiredPublished($reg));
+        $this->actingAs($applicant->user)->post(route('applicant.registration.pdf.final'))->assertSessionHas('error');
+        $this->assertFalse($reg->submissionSnapshots()->exists());
+
+        app(OpenRegistrationReopenAction::class)->execute($reg, $super, 'Synthetic legacy record confirmation', now()->addHour()->toDateTimeString(), ['address']);
+        app(RegistrationEditService::class)->run($applicant, $applicant->user, null, null,
+            fn () => $applicant->address()->update(['address_line' => 'Synthetic confirmed address']),
+            section: 'address', expectedDataRevision: $reg->data_revision, expectedRegistrationId: $reg->id);
+        $reg->refresh();
+        $this->assertFalse($reg->isVerified());
+        $this->assertFalse($reg->submissionSnapshots()->exists());
+        $reg = app(SubmitRegistrationAction::class)->execute($applicant->user, 'Synthetic guardian', null, null, $reg->id, $reg->data_revision);
+        $this->assertSame($reg->data_revision, $reg->submitted_data_revision);
+        $this->assertSame(1, $reg->submissionSnapshots()->whereNull('data_revision')->count());
+        $this->assertSame(1, $reg->submissionSnapshots()->where('data_revision', $reg->data_revision)->count());
+        $this->assertFalse($schedule->allRequiredPublished($reg));
+        $reg = $this->approve($reg, $admin);
+        $this->assertSame($number, $reg->registration_number);
+        $this->assertTrue($schedule->allRequiredPublished($reg));
+        $this->post(route('applicant.registration.pdf.final'))->assertSessionHas('success');
     }
 
     public function test_capacity_reserved_range_and_actual_admin_view(): void

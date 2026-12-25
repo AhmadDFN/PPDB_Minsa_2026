@@ -92,7 +92,7 @@ class InterviewAccessService
                 ->where('admission_period_id', $reg->admission_period_id)
                 ->where('stage_order', $order)->where('code', 'STAGE_'.$order))
                 ->whereHas('latestAssessment', fn ($revision) => $revision->where('status', 'final')
-                    ->where('data_revision', $reg->data_revision)->where('schedule_revision', $reg->schedule_revision))->exists(), 403);
+                    ->where('data_revision', $reg->data_revision)->whereBetween('schedule_revision', [$reg->common_schedule_revision, $reg->schedule_revision]))->exists(), 403);
         }
 
         return $assignment;

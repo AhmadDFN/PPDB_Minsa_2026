@@ -53,6 +53,16 @@ class AdminLoginTest extends TestCase
         $this->assertAuthenticatedAs($admin, 'web');
     }
 
+    public function test_legacy_interviewer_gets_migration_guidance_without_a_session(): void
+    {
+        $staff = User::factory()->admin()->create(['password' => Hash::make('Synthetic-rock-2026!')]);
+        $staff->assignRole('interviewer_stage_1');
+
+        $this->post(route('admin.login.store'), ['email' => $staff->email, 'password' => 'Synthetic-rock-2026!'])
+            ->assertSessionHasErrors(['email' => 'Akun pewawancara belum dimigrasikan. Hubungi Superadmin.']);
+        $this->assertGuest();
+    }
+
     public function test_applicant_cannot_login_through_admin_login(): void
     {
         User::factory()->create([

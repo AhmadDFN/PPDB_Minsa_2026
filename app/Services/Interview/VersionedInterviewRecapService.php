@@ -57,7 +57,8 @@ class VersionedInterviewRecapService
             ->whereHas('stage', fn ($stage) => $stage->where('admission_period_id', $period->id)->where('code', $code)->where('stage_order', $order))
             ->whereHas('latestAssessment', fn ($revision) => $revision->where('status', 'final')
                 ->whereColumn('interview_assessment_revisions.data_revision', 'registrations.data_revision')
-                ->whereColumn('interview_assessment_revisions.schedule_revision', 'registrations.schedule_revision'));
+                ->whereColumn('interview_assessment_revisions.schedule_revision', '<=', 'registrations.schedule_revision')
+                ->whereColumn('interview_assessment_revisions.schedule_revision', '>=', $order === 3 ? 'registrations.schedule_revision' : 'registrations.common_schedule_revision'));
         if ($required) {
             $query->whereHas('interviewSessions', $condition);
         } else {
@@ -109,7 +110,8 @@ class VersionedInterviewRecapService
 
             return array_replace($base, ['status' => 'in_progress']);
         }
-        $current = $row->data_revision === $registration->data_revision && $row->schedule_revision === $registration->schedule_revision;
+        $current = $row->data_revision === $registration->data_revision && $row->schedule_revision <= $registration->schedule_revision
+            && $row->schedule_revision >= ($order === 3 ? $registration->schedule_revision : $registration->common_schedule_revision);
         $status = ! $current ? 'revision_review' : ($row->status === 'final' && $session->status === 'COMPLETED' ? 'final' : 'draft');
 
         return array_replace($base, ['status' => $status, 'revision' => $row->revision,
