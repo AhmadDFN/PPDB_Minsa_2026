@@ -455,7 +455,7 @@
                     <h3 class="text-lg font-extrabold text-white font-mono">07.00 - 15.00 WIB</h3>
                     <ul class="space-y-1.5 text-sm text-[#8892A8]">
                         <li><strong class="text-white">Telp:</strong> (0351) 462046</li>
-                        <li><strong class="text-white">WA:</strong> 0856-4567-4020</li>
+                        <li><strong class="text-white">WA:</strong> 0851-9591-5994</li>
                         <li><strong class="text-white">Email:</strong> min1kotamadiun@gmail.com</li>
                         <li><strong class="text-white">Web:</strong> min1kotamadiun.sch.id</li>
                     </ul>
@@ -552,7 +552,7 @@
                     <h5 class="font-bold text-white text-xs uppercase tracking-wider mb-4">Kontak PTSP</h5>
                     <ul class="space-y-2 text-xs text-[#8892A8]">
                         <li><strong class="text-white">Kampus:</strong> Jl. Sitinggil No. 3, Demangan, Madiun</li>
-                        <li><strong class="text-white">Telp/WA:</strong> (0351) 462046 / 0856-4567-4020</li>
+                        <li><strong class="text-white">Telp/WA:</strong> (0351) 462046 / 0851-9591-5994</li>
                         <li><strong class="text-white">Email:</strong> min1kotamadiun@gmail.com</li>
                         <li class="text-emerald-400 font-semibold font-mono">PTSP: 07.00 - 15.00 WIB</li>
                     </ul>
