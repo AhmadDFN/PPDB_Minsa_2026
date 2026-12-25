@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="{{ $metaDescription ?? 'Sistem Informasi Pendaftaran Peserta Didik Baru (PPDBM) MIN 1 Kota Madiun Tahun Ajaran 2026/2027. Pendaftaran mandiri, transparan, dan terpercaya.' }}">
+    <meta name="description" content="{{ $metaDescription ?? 'Sistem Informasi Pendaftaran Peserta Didik Baru (PPDBM) MIN 1 Kota Madiun. Pendaftaran mandiri, transparan, dan terpercaya.' }}">
 
     <title>{{ isset($title) ? $title . ' — ' : '' }}{{ config('app.name') }} — MIN 1 Kota Madiun</title>
 
