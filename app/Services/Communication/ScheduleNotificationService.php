@@ -110,6 +110,9 @@ class ScheduleNotificationService
         $nonConsent = 0;
 
         DB::transaction(function () use ($registrations, $batch, $type, $version, $templateKey, &$created, &$nonConsent): void {
+            // Serialize dispatches per batch; locking before the first read keeps the snapshot current under REPEATABLE READ.
+            InterviewBatch::query()->whereKey($batch->id)->lockForUpdate()->first();
+
             foreach ($registrations as $registration) {
                 /** @var Registration $registration */
                 if (! $this->isCurrentPublishedBatch($registration, $batch)) {
