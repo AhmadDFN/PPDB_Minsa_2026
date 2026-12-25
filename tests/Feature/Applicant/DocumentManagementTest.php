@@ -48,6 +48,25 @@ class DocumentManagementTest extends TestCase
         }
     }
 
+    public function test_dots_followed_by_digits_or_spaces_are_allowed_but_hidden_extensions_are_not(): void
+    {
+        [$user, , , $requirement] = $this->createRegistration();
+        Storage::fake('ppdb_private');
+        $upload = fn (string $name) => $this->actingAs($user)->post(route('applicant.documents.upload', $requirement->id), [
+            'file' => $this->pdfFile($name, 1024),
+        ]);
+
+        foreach (['surat.php.pdf', 'surat.pdf.pdf', 'surat. .php.pdf', '.php.pdf', 'surat..pdf'] as $name) {
+            $upload($name)->assertSessionHasErrors('file');
+            $this->assertDatabaseCount('registration_documents', 0);
+        }
+
+        foreach (['WhatsApp Image 2026-12-25 at 10.30.15.pdf', 'KK Moh. Ali.pdf'] as $name) {
+            $upload($name)->assertSessionHasNoErrors();
+            $this->assertSame($name, RegistrationDocument::sole()->original_name);
+        }
+    }
+
     public function test_rehearsal_special_filename_preview(): void
     {
         [$user, , , $requirement] = $this->createRegistration();

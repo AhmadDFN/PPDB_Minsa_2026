@@ -333,6 +333,29 @@ class ApplicantManagementTest extends TestCase
         $response->assertSee('Riwayat Buka Ulang Pendaftaran');
     }
 
+    public function test_ptsp_activation_form_is_offered_only_for_accounts_waiting_for_activation(): void
+    {
+        $data = $this->createCompleteRegistration('3573011501180191', 'Anak Belum Aktif', '270191', $this->activePeriod, $this->activeRegulerPeriodProgram, RegistrationStatus::DRAFT);
+        $url = route('admin.applicants.ptsp-activation.issue', $data['applicant']);
+        $admin = $this->createAdminUser('admin_ppdb');
+
+        $this->actingAs($admin)->get(route('admin.applicants.show', $data['registration']))->assertOk()->assertDontSee($url, false);
+
+        $data['user']->update(['account_status' => AccountStatus::PENDING_ACTIVATION]);
+        $this->get(route('admin.applicants.show', $data['registration']))->assertOk()->assertSee($url, false);
+    }
+
+    public function test_parent_with_unknown_status_is_not_shown_as_deceased(): void
+    {
+        $data = $this->createCompleteRegistration('3573011501180192', 'Anak Status Ayah', '270192', $this->activePeriod, $this->activeRegulerPeriodProgram, RegistrationStatus::DRAFT, true);
+        $data['applicant']->father()->firstOrFail()->update(['is_alive' => false, 'status_label' => 'Tidak di ketahui']);
+
+        $this->actingAs($this->createAdminUser('admin_ppdb'))->get(route('admin.applicants.show', $data['registration']))
+            ->assertOk()->assertSee('Tidak diketahui')->assertDontSee('Meninggal');
+        $this->actingAs($data['user'])->get(route('applicant.registration.review'))
+            ->assertOk()->assertSee('Tidak diketahui')->assertDontSee('Meninggal');
+    }
+
     public function test_admin_can_preview_and_download_uploaded_document(): void
     {
         $admin = $this->createAdminUser('admin_ppdb');

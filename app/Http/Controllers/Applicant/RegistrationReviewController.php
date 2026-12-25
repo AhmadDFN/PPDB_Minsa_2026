@@ -83,7 +83,7 @@ class RegistrationReviewController extends Controller
     }
 
     /**
-     * @return array{name: string, nik: string, occupation: ?string, education: ?string, phone: ?string, is_alive: bool}|null
+     * @return array{name: string, nik: string, occupation: ?string, education: ?string, phone: ?string, living_status: string}|null
      */
     private function parentSummary(?ApplicantGuardian $parent): ?array
     {
@@ -97,7 +97,7 @@ class RegistrationReviewController extends Controller
             'occupation' => $parent->occupation,
             'education' => $parent->education,
             'phone' => $parent->phone,
-            'is_alive' => $parent->is_alive,
+            'living_status' => $parent->livingStatusLabel(),
         ];
     }
 }

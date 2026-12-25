@@ -215,6 +215,18 @@
             });
         }
 
+        // QR bukti pendaftaran memuat tautan verifikasi; tampilkan nomornya saja.
+        function registrationNumberFrom(decodedText) {
+            const text = decodedText.trim();
+            try {
+                const url = new URL(text);
+                const number = url.searchParams.get('registration_number') || '';
+                return url.pathname.includes('/verifikasi/bukti-pendaftaran/') && /^[0-9]{1,12}$/.test(number) ? number : text;
+            } catch (error) {
+                return text;
+            }
+        }
+
         function startScan() {
             if (typeof Html5Qrcode === 'undefined') {
                 alert('Pustaka pemindai QR Code sedang tidak dapat diakses. Silakan ketik nomor pendaftaran secara manual.');
@@ -234,7 +246,7 @@
                 function (decodedText) {
                     // Success callback
                     stopScan();
-                    inputField.value = decodedText;
+                    inputField.value = registrationNumberFrom(decodedText);
                     // Scan hanya mengisi nomor; operator memilih check-in atau mulai sesi.
                 },
                 function (errorMessage) {

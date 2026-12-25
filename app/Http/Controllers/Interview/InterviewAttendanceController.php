@@ -12,6 +12,7 @@ use App\Models\Registration;
 use App\Services\Interview\InterviewAccessService;
 use App\Services\Interview\InterviewAttendanceService;
 use App\Services\Interview\InterviewScheduleService;
+use App\Support\ScannedRegistrationNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,6 +56,7 @@ class InterviewAttendanceController extends Controller
 
     public function lookup(Request $request, InterviewAccessService $access, InterviewAttendanceService $service): Response
     {
+        $request->merge(['identifier' => ScannedRegistrationNumber::normalize($request->input('identifier'))]);
         $data = $request->validate(['assignment_id' => ['required', 'integer', 'min:1'], 'identifier' => ['required', 'regex:/\A[0-9]{1,12}\z/']]);
         $allowed = collect($access->assignmentsFor($request->user()))->firstWhere('id', (int) $data['assignment_id']);
         abort_unless($allowed, 403);

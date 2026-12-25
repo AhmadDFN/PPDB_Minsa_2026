@@ -80,6 +80,15 @@ class ApplicantGuardian extends Model
         );
     }
 
+    public function livingStatusLabel(): string
+    {
+        return match (true) {
+            $this->is_alive => 'Masih Hidup',
+            $this->status_label === 'Tidak di ketahui' => 'Tidak diketahui',
+            default => 'Sudah Meninggal',
+        };
+    }
+
     public function applicant(): BelongsTo
     {
         return $this->belongsTo(Applicant::class);
