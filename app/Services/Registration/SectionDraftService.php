@@ -139,6 +139,17 @@ class SectionDraftService
         }
     }
 
+    /** First section with an unsaved automatic draft, in form order. */
+    public function pendingSection(Registration $registration): ?string
+    {
+        $pending = DB::table('registration_section_drafts')
+            ->where('registration_id', $registration->id)
+            ->whereNotNull('payload')
+            ->pluck('section');
+
+        return collect(self::SECTIONS)->first(fn (string $section): bool => $pending->contains($section));
+    }
+
     public function pending(Registration $registration): bool
     {
         return DB::table('registration_section_drafts')->where('registration_id', $registration->id)->whereNotNull('payload')->exists();

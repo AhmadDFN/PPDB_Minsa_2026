@@ -319,7 +319,7 @@ class DocumentManagementTest extends TestCase
         $this->actingAs($user)
             ->get(route('applicant.dashboard'))
             ->assertOk()
-            ->assertSee('0 dari 1 dokumen wajib');
+            ->assertSee('0 dari 1 berkas wajib');
 
         $this->actingAs($user)->post(
             route('applicant.documents.upload', $requirement->id),
@@ -329,7 +329,7 @@ class DocumentManagementTest extends TestCase
         $this->actingAs($user)
             ->get(route('applicant.dashboard'))
             ->assertOk()
-            ->assertSee('1 dari 1 dokumen wajib');
+            ->assertSee('1 dari 1 berkas wajib');
 
         $this->assertSame($registration->id, RegistrationDocument::firstOrFail()->registration_id);
     }

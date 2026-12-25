@@ -7,18 +7,22 @@ namespace App\Http\Controllers\Applicant;
 use App\Enums\PdfDocumentType;
 use App\Http\Controllers\Controller;
 use App\Models\Registration;
+use App\Services\Applicant\ApplicantHomeService;
 use App\Services\Applicant\ApplicantProfileService;
 use App\Services\Interview\InterviewScheduleService;
 use App\Services\Registration\RegistrationEditService;
 use App\Support\NikManager;
+use App\Support\PhoneNumber;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
     public function __construct(
         protected ApplicantProfileService $profileService,
-        protected RegistrationEditService $registrationEditService
+        protected RegistrationEditService $registrationEditService,
+        protected ApplicantHomeService $homeService
     ) {}
 
     /**
@@ -82,24 +86,83 @@ class DashboardController extends Controller
             return [$version->id => $status];
         });
 
+        $isSubmitted = (bool) $registration?->isSubmitted();
+        $proofAction = $this->proofAction($registration, $pdfVersions, $pdfVersionStatuses, $scheduleReady);
+
         return view('applicant.dashboard', [
+            'home' => $this->homeService->build(
+                $applicant,
+                $registration,
+                $completion,
+                $editSnapshot,
+                [...$scheduleSummary, 'ready' => $scheduleReady],
+                $proofAction,
+            ),
+            'proofAction' => $proofAction,
             'user' => $user,
             'applicant' => $applicant,
-            'maskedNik' => $maskedNik,
-            'activePeriod' => $activePeriod,
-            'completion' => $completion,
+            'documents' => $completion['documents'],
+            'nikDisplay' => NikManager::readableMask($maskedNik),
+            'phoneDisplay' => PhoneNumber::readable($user->phone),
             'age' => $age,
             'registration' => $registration,
             'pdfVersions' => $pdfVersions,
             'pdfVersionStatuses' => $pdfVersionStatuses,
             'canEdit' => $editSnapshot['edit'],
-            'canEditSections' => collect(['biodata', 'address', 'parents', 'education', 'documents'])->mapWithKeys(fn ($section) => [$section => $editSnapshot[$section]])->all(),
-            'canEditProgram' => $editSnapshot['program'],
-            'scheduleSummary' => $scheduleSummary,
+            'closesAt' => $editSnapshot['edit'] && ! $isSubmitted
+                ? ($registration?->pathway === 'prestasi' ? $completionPeriod?->prestasi_end_date : $completionPeriod?->end_date)
+                : null,
+            'scheduleSlots' => $this->homeService->publishedSlots($scheduleSummary),
             'scheduleReady' => $scheduleReady,
             'scheduleRevision' => (int) ($registration?->schedule_revision ?? 0),
             'rescheduleOptions' => $registration ? $schedule->applicantOptions($registration) : [],
             'pendingReschedules' => $registration ? $schedule->pendingRequests($registration) : [],
         ]);
+    }
+
+    /**
+     * Tombol bukti yang berlaku: bukti pengiriman sebelum disahkan, bukti
+     * pendaftaran bernomor sesudah semua jadwal wajib terbit. Dibuat ulang bila
+     * datanya berubah.
+     *
+     * @param  Collection<int, mixed>  $pdfVersions
+     * @param  Collection<int, string>  $statuses
+     * @return array{label: string, url: string, method: 'GET'|'POST'}|null
+     */
+    private function proofAction(
+        ?Registration $registration,
+        Collection $pdfVersions,
+        Collection $statuses,
+        bool $scheduleReady
+    ): ?array {
+        if (! $registration?->isSubmitted()) {
+            return null;
+        }
+
+        $isNumbered = $registration->registration_number !== null;
+
+        if ($isNumbered && ! $scheduleReady) {
+            return null;
+        }
+
+        [$type, $name, $route] = $isNumbered
+            ? [PdfDocumentType::FINAL, 'bukti pendaftaran', 'applicant.registration.pdf.final']
+            : [PdfDocumentType::SUBMISSION_RECEIPT, 'bukti pengiriman', 'applicant.registration.pdf.submission-receipt'];
+
+        $latest = $pdfVersions->first(fn ($version): bool => $version->document_type === $type);
+
+        if ($latest !== null && $statuses->get($latest->id) === 'current') {
+            return [
+                'label' => 'Unduh '.$name,
+                'url' => route('applicant.registration.pdf.download', $latest),
+                'method' => 'GET',
+            ];
+        }
+
+        return [
+            'label' => ($latest === null ? 'Buat ' : 'Perbarui ').$name,
+            'url' => route($route),
+            'method' => 'POST',
+        ];
     }
 }

@@ -60,7 +60,7 @@
     "src": "_space-mono-700-normal-mWgeinG7.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-NCW_eOHt.css",
+    "file": "assets/app-DCkyqHuZ.css",
     "name": "app",
     "names": [
       "app.css"
@@ -80,7 +80,7 @@
     "src": "resources/js/inertia-app.ts",
     "isEntry": true,
     "css": [
-      "assets/app-NCW_eOHt.css"
+      "assets/app-DCkyqHuZ.css"
     ]
   },
   "resources/js/landing.js": {

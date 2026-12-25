@@ -80,7 +80,7 @@ class P08SchedulingTest extends TestCase
         $this->postJson(route('admin.interview-scheduling.assign', $second), $data)->assertStatus(409);
         $this->get(route('admin.interview-scheduling.index'))->assertOk()->assertSee('Operasi Penjadwalan Wawancara')->assertSee('Synthetic batch 1');
         $this->actingAs($first->applicant->user)->get(route('applicant.dashboard'))->assertOk()->assertSee('Synthetic batch 1')->assertDontSee('Synthetic batch 2')
-            ->assertSee('Synthetic batch 1 — '.$batch->interview_date->toDateString().', '.substr((string) $batch->start_time, 0, 5).'–'.substr((string) $batch->end_time, 0, 5).' WIB');
+            ->assertSee($batch->interview_date->translatedFormat('l, j F Y').', pukul '.str_replace(':', '.', substr((string) $batch->start_time, 0, 5)).' sampai '.str_replace(':', '.', substr((string) $batch->end_time, 0, 5)).' WIB');
     }
 
     public function test_manual_publication_reschedule_swap_and_pdf_version(): void

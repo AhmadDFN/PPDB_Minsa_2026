@@ -2,7 +2,7 @@
     <div class="max-w-5xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-6">
         <div>
             <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center min-h-11 gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 hover:underline mb-1">
-                &larr; Kembali ke Dasbor
+                &larr; Kembali ke Beranda
             </a>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-[#F0F4F8] tracking-tight">Dokumen Persyaratan</h1>
             <p class="mt-1 text-sm text-[#8892A8]">Berkas disimpan secara privat dan hanya dapat diakses oleh pemilik akun.</p>
@@ -68,7 +68,7 @@
                             && strtoupper((string) $requirement->code) === 'SURAT_REKOMENDASI_PRESTASI';
                     @endphp
 
-                    <x-ui.card class="p-5 sm:p-6 border-white/10">
+                    <x-ui.card id="berkas-{{ $requirement->id }}" class="p-5 sm:p-6 border-white/10 scroll-mt-28">
                         <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                             <div>
                                 <div class="flex items-center gap-2 flex-wrap">

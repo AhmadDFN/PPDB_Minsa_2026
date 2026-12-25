@@ -2,7 +2,7 @@
     <div class="max-w-5xl mx-auto space-y-6 px-4 py-8 sm:px-6 lg:px-8">
         <div>
             <a href="{{ route('applicant.dashboard') }}" class="inline-flex items-center min-h-11 gap-1.5 text-xs font-semibold text-primary-400 hover:text-primary-300 hover:underline mb-1">
-                &larr; Kembali ke Dasbor
+                &larr; Kembali ke Beranda
             </a>
             <h1 class="text-2xl font-extrabold tracking-tight text-[#F0F4F8] sm:text-3xl">Tinjau Pendaftaran</h1>
             <p class="mt-1 text-sm text-[#8892A8]">Periksa kembali data sebelum mengirim pendaftaran secara resmi.</p>
@@ -64,7 +64,7 @@
                     </div>
                 </dl>
                 <p class="mt-5 rounded-xl border border-primary-500/30 bg-primary-500/10 p-4 text-sm leading-relaxed text-primary-300">
-                    Buat dan unduh bukti pendaftaran PDF melalui dasbor, lalu cetak dan serahkan ke loket PTSP MIN 1 Kota Madiun.
+                    Buat dan unduh bukti pendaftaran PDF melalui beranda, lalu cetak dan serahkan ke loket PTSP MIN 1 Kota Madiun.
                 </p>
             </x-ui.card>
         @else
