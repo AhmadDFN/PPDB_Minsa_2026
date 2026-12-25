@@ -1,6 +1,9 @@
 # Status Proyek PPDB MIN 1 Kota Madiun
 
 > Keputusan aktif: backend V2 P09 adalah PPDBM. LiveTest Senin memakai UI Blade; migrasi penuh Svelte dilanjutkan setelah Senin. WatZap adalah provider target aktif, tetapi kredensial dan aktivasi operasional menunggu Owner. D12 mewajibkan rekomendasi dan piagam terpisah pada Prestasi. Tahap wawancara: BTA, Calistung, Psikologi (khusus Unggulan). Pengumuman di luar aplikasi. Deployment tetap HOLD.
+
+- **Keputusan Owner, 25 Des 2026:** tahap khusus Unggulan boleh di hari yang sama dengan BTA dan Calistung, dengan jam mulai pada atau setelah sesi umum selesai.
+
 **25 Des 2026 — perbaikan tampilan (13 temuan tinjauan UI), belum deploy:** pilihan formulir wali tidak lagi terisi otomatis, pesan sistem berbahasa Indonesia (`lang/id`), tabel panel petugas menjadi kartu di HP, sidebar lengket di laptop, dan daftar berkas verifikasi dilipat. PHPUnit SQLite 954 lulus/29 dilewati; tes khusus MySQL tidak dijalankan.
 
 - Stabilisasi pasca PR #4: `a297579` memublikasikan pembaruan Composer. R1 diuji lokal melalui buka ulang terotorisasi, konfirmasi data, kirim ulang dan verifikasi ulang; nomor tetap dan PDF final pulih, tanpa backfill revisi historis. R1–R4 lokal: 935 PASS, 0 FAIL, 29 SKIPPED, 5.446 assertion (SQLite). Validasi MySQL dan review ulang masih HOLD.
