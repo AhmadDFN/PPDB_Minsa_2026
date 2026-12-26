@@ -57,7 +57,7 @@
         <button
             type="button"
             data-dismiss="alert"
-            class="shrink-0 -mr-1 -mt-1 p-1 rounded-md text-[#8892A8] hover:text-[#F0F4F8] hover:bg-white/5 transition focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-[#0F7FA3]/40"
+            class="shrink-0 -mr-1 -mt-1 p-1 rounded-md text-text-secondary hover:text-text-primary hover:bg-ink/5 transition focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-primary-600/40"
             aria-label="Tutup pemberitahuan"
         >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

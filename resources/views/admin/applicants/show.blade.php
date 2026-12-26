@@ -265,6 +265,14 @@
                                     <dt class="text-gray-500 font-medium">Perkiraan Jarak ke Madrasah</dt>
                                     <dd class="mt-0.5 font-semibold text-gray-900">
                                         {{ $applicant->address->distance_to_school_km ? $applicant->address->distance_to_school_km . ' km' : '-' }}
+                                        @if (filled($applicant->address->latitude) && filled($applicant->address->longitude))
+                                            <a
+                                                href="https://www.google.com/maps/search/?api=1&query={{ $applicant->address->latitude }},{{ $applicant->address->longitude }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="ml-2 inline-flex min-h-11 items-center text-primary-700 underline hover:text-primary-800"
+                                            >Buka titik rumah di peta</a>
+                                        @endif
                                     </dd>
                                 </div>
                             </dl>

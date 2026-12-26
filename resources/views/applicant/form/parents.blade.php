@@ -139,13 +139,13 @@
 
             <!-- ================= BAGIAN 1: DATA AYAH KANDUNG ================= -->
             <x-ui.card id="data-ayah" class="ap-sheet">
-                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-white/10">
+                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-ink/10">
                     <div class="w-10 h-10 rounded-xl bg-primary-500/15 text-primary-400 flex items-center justify-center font-bold text-sm shrink-0">
                         1
                     </div>
                     <div>
-                        <h2 class="text-lg font-bold text-[#F0F4F8]">Data Ayah Kandung</h2>
-                        <p class="text-xs text-[#8892A8]">Kalau masih hidup, semua wajib diisi kecuali nomor HP.</p>
+                        <h2 class="text-lg font-bold text-text-primary">Data Ayah Kandung</h2>
+                        <p class="text-xs text-text-secondary">Kalau masih hidup, semua wajib diisi kecuali nomor HP.</p>
                     </div>
                 </div>
 
@@ -214,7 +214,7 @@
                             :options="$incomes"
                         />
                     </div>
-                    <h3 class="pt-4 border-t border-white/10 text-sm font-bold text-[#F0F4F8]">Alamat dan tempat tinggal ayah</h3>
+                    <h3 class="pt-4 border-t border-ink/10 text-sm font-bold text-text-primary">Alamat dan tempat tinggal ayah</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         @include('applicant.form.partials.parent-address-fields', ['prefix' => 'father', 'record' => $father, 'required' => false, 'studentAddress' => $studentAddress])
                         <x-forms.select name="father_residence_status" label="Status tempat tinggal ayah" placeholder="-- Pilih Status --" :options="$residenceStatuses" :selected="old('father_residence_status', $father?->residence_status)" />
@@ -224,13 +224,13 @@
 
             <!-- ================= BAGIAN 2: DATA IBU KANDUNG ================= -->
             <x-ui.card id="data-ibu" class="ap-sheet">
-                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-white/10">
+                <div class="flex items-center gap-3 mb-6 pb-4 border-b border-ink/10">
                     <div class="w-10 h-10 rounded-xl bg-secondary-500/15 text-secondary-400 flex items-center justify-center font-bold text-sm shrink-0">
                         2
                     </div>
                     <div>
-                        <h2 class="text-lg font-bold text-[#F0F4F8]">Data Ibu Kandung</h2>
-                        <p class="text-xs text-[#8892A8]">Kalau masih hidup, semua wajib diisi kecuali nomor HP.</p>
+                        <h2 class="text-lg font-bold text-text-primary">Data Ibu Kandung</h2>
+                        <p class="text-xs text-text-secondary">Kalau masih hidup, semua wajib diisi kecuali nomor HP.</p>
                     </div>
                 </div>
 
@@ -299,7 +299,7 @@
                             :options="$incomes"
                         />
                     </div>
-                    <h3 class="pt-4 border-t border-white/10 text-sm font-bold text-[#F0F4F8]">Alamat dan tempat tinggal ibu</h3>
+                    <h3 class="pt-4 border-t border-ink/10 text-sm font-bold text-text-primary">Alamat dan tempat tinggal ibu</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         @include('applicant.form.partials.parent-address-fields', ['prefix' => 'mother', 'record' => $mother, 'required' => false, 'studentAddress' => $studentAddress])
                         <x-forms.select name="mother_residence_status" label="Status tempat tinggal ibu" placeholder="-- Pilih Status --" :options="$residenceStatuses" :selected="old('mother_residence_status', $mother?->residence_status)" />
@@ -309,20 +309,20 @@
 
             <!-- ================= BAGIAN 3: DATA WALI (OPSIONAL) ================= -->
             <x-ui.card id="data-wali" class="ap-sheet">
-                <div class="flex items-center justify-between mb-4 pb-4 border-b border-white/10">
+                <div class="flex items-center justify-between mb-4 pb-4 border-b border-ink/10">
                     <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-accent-500/15 text-[#F0F4F8] flex items-center justify-center font-bold text-sm shrink-0">
+                        <div class="w-10 h-10 rounded-xl bg-accent-500/15 text-text-primary flex items-center justify-center font-bold text-sm shrink-0">
                             3
                         </div>
                         <div>
-                            <h2 class="text-lg font-bold text-[#F0F4F8]">Data Wali Calon Siswa (Opsional)</h2>
-                            <p class="text-xs text-[#8892A8]">Lewati kalau anak diasuh ayah atau ibu.</p>
+                            <h2 class="text-lg font-bold text-text-primary">Data Wali Calon Siswa (Opsional)</h2>
+                            <p class="text-xs text-text-secondary">Lewati kalau anak diasuh ayah atau ibu.</p>
                         </div>
                     </div>
                 </div>
 
                 <div class="mb-4">
-                    <label class="flex items-center gap-3 cursor-pointer p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/5 transition">
+                    <label class="flex items-center gap-3 cursor-pointer p-3 rounded-xl bg-ink/5 border border-ink/10 hover:bg-ink/5 transition">
                         <input type="hidden" name="has_guardian" value="0" />
                         <input
                             type="checkbox"
@@ -332,9 +332,9 @@
                             {{ old('has_guardian', $guardian ? '1' : '0') == '1' ? 'checked' : '' }}
                             aria-controls="guardian_section"
                             aria-expanded="{{ old('has_guardian', $guardian ? '1' : '0') == '1' ? 'true' : 'false' }}"
-                            class="h-4 w-4 rounded border-white/10 text-primary-600 focus:ring-primary-500"
+                            class="h-4 w-4 rounded border-ink/10 text-primary-600 focus:ring-primary-500"
                         />
-                        <span class="text-sm font-semibold text-[#F0F4F8]">
+                        <span class="text-sm font-semibold text-text-primary">
                             Calon siswa tinggal bersama atau diasuh oleh Wali
                         </span>
                     </label>
@@ -366,7 +366,7 @@
                         <x-forms.select name="guardian_education" label="Pendidikan Terakhir Wali" placeholder="-- Pilih Pendidikan --" :options="$educations" :selected="old('guardian_education', $guardian?->education)" />
                         <x-forms.select name="guardian_monthly_income" label="Penghasilan Rata-rata Wali" placeholder="-- Pilih Rentang --" :options="$incomes" :selected="old('guardian_monthly_income', $guardian?->monthly_income)" />
                     </div>
-                    <h3 class="pt-4 border-t border-white/10 text-sm font-bold text-[#F0F4F8]">Alamat dan tempat tinggal wali</h3>
+                    <h3 class="pt-4 border-t border-ink/10 text-sm font-bold text-text-primary">Alamat dan tempat tinggal wali</h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         @include('applicant.form.partials.parent-address-fields', ['prefix' => 'guardian', 'record' => $guardian, 'required' => false, 'studentAddress' => $studentAddress])
                         <x-forms.select name="guardian_residence_status" label="Status tempat tinggal wali" placeholder="-- Pilih Status --" :options="$residenceStatuses" :selected="old('guardian_residence_status', $guardian?->residence_status)" />
@@ -394,8 +394,8 @@
 
             <x-ui.card id="kontak-keluarga" class="ap-sheet">
                 <div class="mb-6">
-                    <h2 class="text-lg font-bold text-[#F0F4F8]">Penanggung Jawab dan Kontak Keluarga</h2>
-                    <p class="mt-1 text-sm text-[#8892A8]">
+                    <h2 class="text-lg font-bold text-text-primary">Penanggung Jawab dan Kontak Keluarga</h2>
+                    <p class="mt-1 text-sm text-text-secondary">
                         Pilih siapa penanggung jawab anak dan nomor siapa yang dihubungi madrasah. Keduanya harus terisi sebelum pendaftaran dikirim.
                     </p>
                 </div>
@@ -423,7 +423,7 @@
                                 </option>
                             @endforeach
                         </x-forms.select>
-                        <p id="responsibility-guidance" class="mt-1 text-xs text-[#8892A8]">
+                        <p id="responsibility-guidance" class="mt-1 text-xs text-text-secondary">
                             Pilihan muncul setelah datanya diisi di atas.
                         </p>
                     </div>
@@ -449,7 +449,7 @@
                                 </option>
                             @endforeach
                         </x-forms.select>
-                        <p id="primary-contact-guidance" class="mt-1 text-xs text-[#8892A8]">
+                        <p id="primary-contact-guidance" class="mt-1 text-xs text-text-secondary">
                             Isi dulu nomor HP orangnya di atas supaya bisa dipilih.
                         </p>
                     </div>
@@ -479,13 +479,13 @@
                                 </option>
                             @endforeach
                         </x-forms.select>
-                        <p id="alternative-contact-guidance" class="mt-1 text-xs text-[#8892A8]">
+                        <p id="alternative-contact-guidance" class="mt-1 text-xs text-text-secondary">
                             Boleh dikosongkan. Harus orang yang berbeda dari kontak utama.
                         </p>
                     </div>
                 </div>
 
-                <p id="family-contact-guidance" class="mt-4 text-xs text-[#8892A8]">
+                <p id="family-contact-guidance" class="mt-4 text-xs text-text-secondary">
                     Kontak dapat dipilih jika data keluarga tercatat, berstatus hidup, dan memiliki nomor HP. Nomor HP tidak ditampilkan dalam pilihan.
                 </p>
             </x-ui.card>
@@ -496,11 +496,11 @@
                 id="copy-address-dialog"
                 aria-labelledby="copy-address-dialog-title"
                 aria-describedby="copy-address-dialog-description"
-                class="m-auto max-w-lg rounded-2xl border border-white/10 bg-[#131829] p-6 text-[#F0F4F8] shadow-2xl"
+                class="m-auto max-w-lg rounded-2xl border border-ink/10 bg-surface p-6 text-text-primary shadow-2xl"
             >
                 <div class="space-y-5">
                     <h1 id="copy-address-dialog-title" class="text-lg font-bold">Konfirmasi salin alamat</h1>
-                    <p id="copy-address-dialog-description" class="text-sm text-[#8892A8]">
+                    <p id="copy-address-dialog-description" class="text-sm text-text-secondary">
                         Alamat tujuan akan diisi dari alamat calon siswa. Anda dapat meninjau dan mengubahnya sebelum menyimpan; data sumber tidak berubah.
                     </p>
                     <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

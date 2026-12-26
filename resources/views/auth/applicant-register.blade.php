@@ -2,11 +2,11 @@
     <div class="min-h-[calc(100vh-16rem)] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
         <div class="w-full max-w-xl">
             <div class="text-center mb-8">
-                <div class="inline-flex items-center justify-center w-20 h-20 mb-4 rounded-2xl bg-white/5 border border-white/10 p-2">
+                <div class="inline-flex items-center justify-center w-20 h-20 mb-4 rounded-2xl bg-ink/5 border border-ink/10 p-2">
                     <img src="{{ asset('images/logo-minsatama.png') }}" alt="Logo MIN 1 Kota Madiun" class="w-full h-full object-contain" width="64" height="64">
                 </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Pendaftaran Akun Baru</h1>
-                <p class="mt-2 text-sm text-[#8892A8]">{{ \App\Models\SystemSetting::getInstitutionName() }}</p>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">Pendaftaran Akun Baru</h1>
+                <p class="mt-2 text-sm text-text-secondary">{{ \App\Models\SystemSetting::getInstitutionName() }}</p>
             </div>
 
             <x-ui.card class="p-6 sm:p-8">
@@ -21,7 +21,7 @@
                         <svg class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        <div class="text-xs text-[#E8F0EC] leading-relaxed space-y-1">
+                        <div class="text-xs text-text-primary leading-relaxed space-y-1">
                             <p class="font-semibold">Panduan Pendaftaran Awal:</p>
                             <p>Cukup masukkan NIK dan nama lengkap calon siswa sesuai <strong>Kartu Keluarga (KK) / Akta Kelahiran</strong>, serta nomor telepon orang tua/wali.</p>
                             <p class="text-emerald-300">Jika Anda menyetujui komunikasi WhatsApp, kode OTP dan kata sandi sementara akan dikirim melalui WhatsApp. Tanpa persetujuan, aktivasi akun dibantu di loket PTSP.</p>
@@ -34,8 +34,8 @@
                     @include('auth.partials.registration-fields')
                 </form>
                 @include('auth.partials.registration-submit-script')
-                <div class="mt-6 pt-6 border-t border-white/10 text-center">
-                    <p class="text-sm text-[#8892A8]">Sudah pernah mendaftar?
+                <div class="mt-6 pt-6 border-t border-ink/10 text-center">
+                    <p class="text-sm text-text-secondary">Sudah pernah mendaftar?
                         <a href="{{ route('login') }}" class="font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">Masuk di sini</a>
                     </p>
                 </div>

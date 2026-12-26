@@ -6,8 +6,8 @@
                 <div class="inline-flex items-center justify-center w-20 h-20 mb-3">
                     <img src="{{ asset('images/logo-minsatama.png') }}" alt="Logo MIN 1 Kota Madiun" class="w-full h-full object-contain drop-shadow-xs">
                 </div>
-                <h1 class="text-2xl font-extrabold text-[#F0F4F8] tracking-tight">Akun Anda Telah Aktif</h1>
-                <p class="mt-2 text-sm text-[#8892A8]">
+                <h1 class="text-2xl font-extrabold text-text-primary tracking-tight">Akun Anda Telah Aktif</h1>
+                <p class="mt-2 text-sm text-text-secondary">
                     Berikut adalah kata sandi sementara Anda. Catat baik-baik.
                 </p>
             </div>
@@ -29,15 +29,15 @@
                 <!-- Registration number -->
                 @if (! empty($registrationNumber) && $registrationNumber !== '—')
                     <div class="mb-4 text-center">
-                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#0B6E3F]/15 text-[#0B6E3F] border border-[#0B6E3F]/30">
-                            No. Pendaftaran: <strong class="ml-1 font-mono text-[#0B6E3F]">{{ $registrationNumber }}</strong>
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-secondary-600/15 text-secondary-600 border border-secondary-600/30">
+                            No. Pendaftaran: <strong class="ml-1 font-mono text-secondary-600">{{ $registrationNumber }}</strong>
                         </span>
                     </div>
                 @endif
 
                 <!-- Password display -->
                 <div class="mb-6">
-                    <label class="block text-sm font-medium text-[#F0F4F8] text-center mb-3">
+                    <label class="block text-sm font-medium text-text-primary text-center mb-3">
                         Kata Sandi Sementara
                     </label>
                     <div class="relative">
@@ -46,7 +46,7 @@
                             id="initial-password"
                             readonly
                             value="{{ $password }}"
-                            class="w-full text-center text-2xl font-mono tracking-wider py-4 px-4 pr-14 border rounded-xl bg-[#131829] text-[#F0F4F8] border-white/10 select-all"
+                            class="w-full text-center text-2xl font-mono tracking-wider py-4 px-4 pr-14 border rounded-xl bg-surface text-text-primary border-ink/10 select-all"
                             autocomplete="off"
                             spellcheck="false"
                             aria-label="Kata sandi sementara"
@@ -54,7 +54,7 @@
                         <button
                             type="button"
                             id="btn-copy"
-                            class="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-lg text-[#8892A8] hover:text-[#0F7FA3] hover:bg-[#0F7FA3]/10 transition cursor-pointer"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-lg text-text-secondary hover:text-primary-600 hover:bg-primary-600/10 transition cursor-pointer"
                             aria-label="Salin kata sandi"
                             title="Salin"
                         >
@@ -64,7 +64,7 @@
                             </svg>
                         </button>
                     </div>
-                    <p id="copy-feedback" class="mt-2 text-xs text-center text-[#0B6E3F] opacity-0 transition-opacity" role="status">
+                    <p id="copy-feedback" class="mt-2 text-xs text-center text-secondary-600 opacity-0 transition-opacity" role="status">
                         Kata sandi berhasil disalin
                     </p>
                 </div>
@@ -72,7 +72,7 @@
                 <!-- WhatsApp delivery status -->
                 <div class="mb-6 text-center">
                     @if ($passwordDispatched)
-                        <p class="text-xs text-[#0B6E3F]">
+                        <p class="text-xs text-secondary-600">
                             <svg class="inline w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
                             Kata sandi juga dikirim via WhatsApp ke nomor Anda.
                         </p>
@@ -93,14 +93,14 @@
                 </form>
 
                 @if (! $passwordDispatched)
-                    <div class="mt-6 pt-6 border-t border-white/10 text-center">
-                        <p class="text-sm text-[#8892A8]">Pengiriman kata sandi belum terkonfirmasi. Jangan meminta pengiriman ulang dari tautan ini. Hubungi PTSP untuk bantuan aktivasi.</p>
+                    <div class="mt-6 pt-6 border-t border-ink/10 text-center">
+                        <p class="text-sm text-text-secondary">Pengiriman kata sandi belum terkonfirmasi. Jangan meminta pengiriman ulang dari tautan ini. Hubungi PTSP untuk bantuan aktivasi.</p>
                     </div>
                 @endif
             </x-ui.card>
 
             <div class="mt-6 text-center">
-                <p class="text-xs text-[#8490AB]">
+                <p class="text-xs text-text-muted">
                     Gunakan NIK sebagai nama pengguna saat login.
                 </p>
             </div>

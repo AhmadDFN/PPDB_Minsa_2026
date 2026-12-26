@@ -11,7 +11,7 @@
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                     {{ count($assignments) }} Penugasan Aktif
                 </span>
-                <span class="text-xs text-emerald-200/80 font-medium">
+                <span class="text-xs text-emerald-100 font-medium">
                     Pilih tahap dan batch
                 </span>
             </div>

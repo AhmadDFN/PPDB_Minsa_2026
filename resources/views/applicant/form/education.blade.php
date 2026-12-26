@@ -29,8 +29,8 @@
                                 {{ $currentLevel === 'ra' ? 'checked' : '' }}
                             />
                             <div>
-                                <span class="block text-sm font-bold text-[#F0F4F8]">Raudhatul Athfal (RA)</span>
-                                <span class="text-xs text-[#8892A8]">Pendidikan pra-dasar Kemenag</span>
+                                <span class="block text-sm font-bold text-text-primary">Raudhatul Athfal (RA)</span>
+                                <span class="text-xs text-text-secondary">Pendidikan pra-dasar Kemenag</span>
                             </div>
                         </label>
 
@@ -42,8 +42,8 @@
                                 {{ $currentLevel === 'tk' ? 'checked' : '' }}
                             />
                             <div>
-                                <span class="block text-sm font-bold text-[#F0F4F8]">Taman Kanak-kanak (TK)</span>
-                                <span class="text-xs text-[#8892A8]">Pendidikan pra-dasar Kemendikbud</span>
+                                <span class="block text-sm font-bold text-text-primary">Taman Kanak-kanak (TK)</span>
+                                <span class="text-xs text-text-secondary">Pendidikan pra-dasar Kemendikbud</span>
                             </div>
                         </label>
 
@@ -55,8 +55,8 @@
                                 {{ $currentLevel === 'paud' ? 'checked' : '' }}
                             />
                             <div>
-                                <span class="block text-sm font-bold text-[#F0F4F8]">PAUD / Kelompok Bermain</span>
-                                <span class="text-xs text-[#8892A8]">Pendidikan anak usia dini</span>
+                                <span class="block text-sm font-bold text-text-primary">PAUD / Kelompok Bermain</span>
+                                <span class="text-xs text-text-secondary">Pendidikan anak usia dini</span>
                             </div>
                         </label>
 
@@ -68,8 +68,8 @@
                                 {{ $currentLevel === 'other' ? 'checked' : '' }}
                             />
                             <div>
-                                <span class="block text-sm font-bold text-[#F0F4F8]">Lainnya</span>
-                                <span class="text-xs text-[#8892A8]">Homeschooling / Sanggar Belajar</span>
+                                <span class="block text-sm font-bold text-text-primary">Lainnya</span>
+                                <span class="text-xs text-text-secondary">Homeschooling / Sanggar Belajar</span>
                             </div>
                         </label>
 
@@ -81,8 +81,8 @@
                                 {{ $currentLevel === 'none' ? 'checked' : '' }}
                             />
                             <div>
-                                <span class="block text-sm font-bold text-[#F0F4F8]">Tidak / Belum Sekolah</span>
-                                <span class="text-xs text-[#8892A8]">Langsung mendaftar MI/SD</span>
+                                <span class="block text-sm font-bold text-text-primary">Tidak / Belum Sekolah</span>
+                                <span class="text-xs text-text-secondary">Langsung mendaftar MI/SD</span>
                             </div>
                         </label>
                     </div>

@@ -17,15 +17,15 @@
 }
 
 .ap-form {
-    --line: rgba(131, 197, 216, 0.2);
-    --edge: #55738a;
-    --soft: #b5cad5;
+    --line: light-dark(rgba(70, 122, 137, 0.2), rgba(131, 197, 216, 0.2));
+    --edge: light-dark(#89a9c2, #55738a);
+    --soft: light-dark(#2e4957, #b5cad5);
     --gold: #f2c94c;
     --sky: #4fb8d6;
     max-width: 928px;
     margin: 0 auto;
     padding: 8px 16px 40px;
-    color: #f0f4f8;
+    color: light-dark(#182027, #f0f4f8);
 }
 
 .ap-form > * + * {
@@ -39,7 +39,7 @@
     min-height: 44px;
     font-size: 16px;
     font-weight: 700;
-    color: #83d3ea;
+    color: light-dark(#005d72, #83d3ea);
 }
 
 .ap-form svg {
@@ -58,7 +58,7 @@
     line-height: 1.15;
     font-weight: 800;
     letter-spacing: -0.02em;
-    color: #fff;
+    color: light-dark(#181610, #fff);
     text-wrap: balance;
 }
 
@@ -72,9 +72,9 @@
 
 /* ---- Papan petunjuk: langkah, yang disiapkan, dan draf ---- */
 .ap-guide {
-    border: 1px solid rgba(131, 197, 216, 0.28);
+    border: 1px solid light-dark(rgba(70, 122, 137, 0.28), rgba(131, 197, 216, 0.28));
     border-radius: 24px;
-    background: linear-gradient(118deg, #0e1b30 0%, #0d2738 60%, #0e3345 100%);
+    background: linear-gradient(118deg, light-dark(#ffffff, #0e1b30) 0%, light-dark(#e4f3ff, #0d2738) 60%, light-dark(#daeefa, #0e3345) 100%);
     overflow: hidden;
 }
 
@@ -85,11 +85,11 @@
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: #12243a;
-    box-shadow: inset 0 0 0 2px #3b5a71;
+    background: light-dark(#e7f3ff, #12243a);
+    box-shadow: inset 0 0 0 2px light-dark(#88a9c3, #3b5a71);
     font-size: 17px;
     font-weight: 700;
-    color: #c9dae3;
+    color: light-dark(#233a45, #c9dae3);
 }
 
 .ap-steps .dot svg {
@@ -105,7 +105,7 @@
 
 .ap-steps .missing .dot {
     box-shadow: inset 0 0 0 2px var(--gold);
-    color: #f8dc8d;
+    color: light-dark(#684f00, #f8dc8d);
 }
 
 .ap-steps .current .dot,
@@ -135,7 +135,7 @@
     right: calc(50% + 28px);
     height: 2px;
     border-radius: 2px;
-    background: #2b4a61;
+    background: light-dark(#cee0ee, #2b4a61);
 }
 
 .ap-steps .line .done + li::before {
@@ -156,24 +156,24 @@
     font-size: 15px;
     line-height: 1.3;
     font-weight: 600;
-    color: #c9dae3;
+    color: light-dark(#233a45, #c9dae3);
     text-wrap: balance;
 }
 
 .ap-steps .line .current .name {
     font-weight: 800;
-    color: #fff;
+    color: light-dark(#181610, #fff);
 }
 
 .ap-steps .line .sub {
     margin-top: -6px;
     font-size: 15px;
     line-height: 1.25;
-    color: #f8dc8d;
+    color: light-dark(#684f00, #f8dc8d);
 }
 
 .ap-steps .line a:hover .name {
-    color: #fff;
+    color: light-dark(#181610, #fff);
     text-decoration: underline;
     text-underline-offset: 4px;
 }
@@ -214,7 +214,7 @@
 .ap-steps .fold .now b {
     font-size: 19px;
     font-weight: 800;
-    color: #fff;
+    color: light-dark(#181610, #fff);
 }
 
 .ap-steps .fold .all {
@@ -226,7 +226,7 @@
     line-height: 1.25;
     font-weight: 700;
     white-space: nowrap;
-    color: #83d3ea;
+    color: light-dark(#005d72, #83d3ea);
 }
 
 .ap-steps .fold .all svg {
@@ -249,7 +249,7 @@
 .ap-steps .segs i {
     height: 7px;
     border-radius: 4px;
-    background: #2b4a61;
+    background: light-dark(#cee0ee, #2b4a61);
 }
 
 .ap-steps .segs .done {
@@ -296,7 +296,7 @@
 }
 
 .ap-steps .fold .missing .state {
-    color: #f8dc8d;
+    color: light-dark(#684f00, #f8dc8d);
 }
 
 .ap-guide .tips {
@@ -313,7 +313,7 @@
     padding: 16px 24px 18px;
     font-size: 16px;
     line-height: 1.45;
-    color: #dbe7ee;
+    color: light-dark(#1c2d36, #dbe7ee);
 }
 
 .ap-guide .tip {
@@ -328,18 +328,18 @@
 .ap-guide .tip svg {
     width: 26px;
     height: 26px;
-    color: #83d3ea;
+    color: light-dark(#005d72, #83d3ea);
 }
 
 .ap-guide .tips b {
     display: block;
     font-weight: 700;
-    color: #fff;
+    color: light-dark(#181610, #fff);
 }
 
 .ap-guide .tips a {
     font-weight: 700;
-    color: #f8dc8d;
+    color: light-dark(#684f00, #f8dc8d);
     text-decoration: underline;
     text-underline-offset: 4px;
 }
@@ -351,7 +351,7 @@
     gap: 10px 12px;
     padding: 10px 24px;
     border-top: 1px solid var(--line);
-    background: rgba(6, 14, 24, 0.45);
+    background: light-dark(rgba(255, 255, 255, 0.45), rgba(6, 14, 24, 0.45));
     font-size: 15px;
     line-height: 1.45;
     color: var(--soft);
@@ -363,18 +363,18 @@
 
 .ap-errors {
     padding: 20px 24px;
-    border: 2px solid #f08a8a;
+    border: 2px solid light-dark(#926463, #f08a8a);
     border-radius: 20px;
-    background: #2c1620;
+    background: light-dark(#ffffff, #2c1620);
     font-size: 16px;
     line-height: 1.5;
-    color: #ffd9d9;
+    color: light-dark(#3d2324, #ffd9d9);
 }
 
 .ap-errors h2 {
     font-size: 20px;
     font-weight: 800;
-    color: #fff;
+    color: light-dark(#181610, #fff);
 }
 
 .ap-errors ul {
@@ -389,14 +389,14 @@
 
 .ap-errors a {
     font-weight: 600;
-    color: #ffb3b3;
+    color: light-dark(#7c3c3f, #ffb3b3);
     text-decoration: underline;
     text-underline-offset: 4px;
 }
 
 /* ---- Lembar isian ---- */
 .ap-form .card {
-    border-color: rgba(131, 197, 216, 0.16);
+    border-color: light-dark(rgba(70, 122, 137, 0.16), rgba(131, 197, 216, 0.16));
     border-radius: 24px;
     overflow: visible;
 }
@@ -427,7 +427,7 @@
     line-height: 1.3;
     font-weight: 800;
     letter-spacing: -0.01em;
-    color: #fff;
+    color: light-dark(#181610, #fff);
 }
 
 .ap-group + .ap-group {
@@ -443,7 +443,7 @@
 }
 
 .ap-hint b {
-    color: #f8dc8d;
+    color: light-dark(#684f00, #f8dc8d);
 }
 
 .ap-note {
@@ -481,7 +481,7 @@
     font-size: 16px;
     line-height: 1.4;
     font-weight: 600;
-    color: #f0f4f8;
+    color: light-dark(#182027, #f0f4f8);
 }
 
 /* 16 px mencegah iPhone memperbesar halaman sendiri saat isian ditekan */
@@ -490,11 +490,10 @@
     padding: 12px 16px;
     border: 1px solid var(--edge);
     border-radius: 14px;
-    background-color: #0c1424;
+    background-color: light-dark(#ffffff, #0c1424);
     font-size: 17px;
     line-height: 1.5;
-    color: #fff;
-    color-scheme: dark;
+    color: light-dark(#181610, #fff);
 }
 
 .ap-form select {
@@ -503,7 +502,7 @@
 }
 
 .ap-form :is(input, textarea)::placeholder {
-    color: #8ba2b1;
+    color: light-dark(#567080, #8ba2b1);
     opacity: 1;
 }
 
@@ -514,14 +513,14 @@
 
 .ap-form :is(input, select, textarea):disabled {
     border-style: dashed;
-    background-color: #111b2c;
-    color: #9db1bf;
+    background-color: light-dark(#ffffff, #111b2c);
+    color: light-dark(#476071, #9db1bf);
     opacity: 1;
     cursor: not-allowed;
 }
 
 .ap-form :is(.border-red-500\/60) {
-    border: 2px solid #f08a8a !important;
+    border: 2px solid light-dark(#926463, #f08a8a) !important;
 }
 
 .ap-form :is(input[type="checkbox"], input[type="radio"]) {
@@ -530,7 +529,6 @@
     height: 24px;
     margin: 0;
     accent-color: var(--sky);
-    color-scheme: dark;
 }
 
 /* tulisan kecil dari komponen bersama dinaikkan ke ukuran yang terbaca di HP */
@@ -549,7 +547,7 @@
 }
 
 .ap-form :is(.text-red-600, .text-red-500, .text-red-400) {
-    color: #ffaeae;
+    color: light-dark(#7f3a3d, #ffaeae);
 }
 
 .ap-form .btn {
@@ -558,7 +556,7 @@
 }
 
 .ap-form :is(a, button, summary):focus-visible {
-    outline: 3px solid #fff;
+    outline: 3px solid light-dark(#181610, #fff);
     outline-offset: 2px;
     border-radius: 14px;
 }
@@ -569,7 +567,7 @@
     margin-bottom: 32px;
     border: 1px solid var(--line);
     border-radius: 18px;
-    background: #0f1a2c;
+    background: light-dark(#ffffff, #0f1a2c);
 }
 
 .ap-idcard div {
@@ -587,7 +585,7 @@
     grid-row: 1 / 4;
     width: 28px;
     height: 28px;
-    color: #83d3ea;
+    color: light-dark(#005d72, #83d3ea);
 }
 
 .ap-idcard :is(dt, dd) {
@@ -600,7 +598,7 @@
 .ap-idcard dd:not(.sub) {
     font-size: 18px;
     font-weight: 700;
-    color: #fff;
+    color: light-dark(#181610, #fff);
 }
 
 /* isian NISN dan pilihan "belum punya" satu kotak */
@@ -612,7 +610,7 @@
     padding: 18px 20px;
     border: 1px solid var(--line);
     border-radius: 18px;
-    background: #0f1a2c;
+    background: light-dark(#ffffff, #0f1a2c);
 }
 
 .ap-nisn label:first-child {
@@ -627,7 +625,7 @@
 }
 
 .ap-nisn.off > p {
-    color: #9fe0b8;
+    color: light-dark(#20613f, #9fe0b8);
 }
 
 .ap-form .ap-check {
@@ -639,14 +637,14 @@
     padding: 10px 18px;
     border: 1px solid var(--edge);
     border-radius: 14px;
-    background: #14233a;
+    background: light-dark(#e8f3ff, #14233a);
     font-size: 17px;
     cursor: pointer;
 }
 
 .ap-form .ap-check:has(:checked) {
     border-color: var(--sky);
-    background: #143c50;
+    background: light-dark(#d4e9f6, #143c50);
 }
 
 .ap-choices {
@@ -664,7 +662,7 @@
     padding: 14px 18px;
     border: 1px solid var(--edge);
     border-radius: 16px;
-    background: #14203a;
+    background: light-dark(#eaf3ff, #14203a);
     cursor: pointer;
     transition: border-color 0.18s, background 0.18s;
 }
@@ -675,12 +673,12 @@
 }
 
 .ap-form .ap-choice:hover {
-    border-color: #83c5d8;
+    border-color: light-dark(#467a89, #83c5d8);
 }
 
 .ap-form .ap-choice:has(:checked) {
     border-color: var(--sky);
-    background: #143c50;
+    background: light-dark(#d4e9f6, #143c50);
     box-shadow: inset 0 0 0 1px var(--sky);
 }
 
@@ -691,7 +689,7 @@
     gap: 12px;
     margin-top: 14px;
     font-size: 16px;
-    color: #ffaeae;
+    color: light-dark(#7f3a3d, #ffaeae);
 }
 
 .ap-region-error[hidden] {
@@ -709,11 +707,11 @@
     align-items: center;
     min-height: 46px;
     padding: 0 20px;
-    border: 1px solid #3c7f98;
+    border: 1px solid light-dark(#7cadc1, #3c7f98);
     border-radius: 23px;
     font-size: 16px;
     font-weight: 700;
-    color: #9fdcec;
+    color: light-dark(#1d5b6a, #9fdcec);
 }
 
 .ap-form [id^="data-"],
@@ -772,10 +770,10 @@
     min-height: 56px;
     padding: 10px 22px;
     border-radius: 16px;
-    box-shadow: inset 0 0 0 2px #3c7f98;
+    box-shadow: inset 0 0 0 2px light-dark(#7cadc1, #3c7f98);
     font-size: 17px;
     font-weight: 700;
-    color: #9fdcec;
+    color: light-dark(#1d5b6a, #9fdcec);
     cursor: pointer;
 }
 
@@ -797,7 +795,7 @@
     margin-right: auto;
     font-size: 16px;
     font-weight: 700;
-    color: #83d3ea;
+    color: light-dark(#005d72, #83d3ea);
 }
 
 /* ---- Peta ---- */
@@ -807,8 +805,8 @@
 
 .ap-map .ap-locate {
     margin-bottom: 14px;
-    border-color: #3c7f98;
-    color: #9fdcec;
+    border-color: light-dark(#7cadc1, #3c7f98);
+    color: light-dark(#1d5b6a, #9fdcec);
 }
 
 .ap-map .ap-locate svg {
@@ -824,7 +822,7 @@
     margin-bottom: 14px;
     font-size: 16px;
     font-weight: 600;
-    color: #ffaeae;
+    color: light-dark(#7f3a3d, #ffaeae);
 }
 
 .ap-map .frame {
@@ -848,7 +846,7 @@
 }
 
 .ap-map .view:focus-visible {
-    outline: 4px solid #0f7fa3;
+    outline: 4px solid light-dark(#7cadc2, #0f7fa3);
     outline-offset: -4px;
 }
 
@@ -917,10 +915,10 @@
 .ap-map .school i {
     width: 18px;
     height: 18px;
-    border: 3px solid #fff;
+    border: 3px solid light-dark(#181610, #fff);
     border-radius: 50%;
     background: #0b6e3f;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 1px 4px light-dark(rgba(15, 40, 60, 0.18), rgba(0, 0, 0, 0.45));
 }
 
 /* ujung pin tepat di tengah peta; pin terangkat selama peta digeser */
@@ -962,7 +960,7 @@
     width: 14px;
     height: 7px;
     border-radius: 50%;
-    background: rgba(0, 0, 0, 0.45);
+    background: light-dark(rgba(255, 255, 255, 0.45), rgba(0, 0, 0, 0.45));
 }
 
 .ap-map.moving .pin svg {
@@ -976,7 +974,7 @@
     display: grid;
     border-radius: 14px;
     overflow: hidden;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 4px 14px light-dark(rgba(15, 40, 60, 0.14), rgba(0, 0, 0, 0.35));
 }
 
 .ap-map .zoom button {
@@ -990,11 +988,11 @@
 }
 
 .ap-map .zoom button + button {
-    border-top: 1px solid #cfd8dc;
+    border-top: 1px solid light-dark(#6b7377, #cfd8dc);
 }
 
 .ap-map .zoom button:focus-visible {
-    outline: 3px solid #0f7fa3;
+    outline: 3px solid light-dark(#7cadc2, #0f7fa3);
     outline-offset: -3px;
 }
 
@@ -1024,7 +1022,7 @@
     border: 2px solid var(--gold);
     border-top: 0;
     border-radius: 0 0 20px 20px;
-    background: #1c2433;
+    background: light-dark(#ecf1fc, #1c2433);
 }
 
 .ap-map .bar p {
@@ -1032,7 +1030,7 @@
     font-size: 17px;
     line-height: 1.45;
     font-weight: 600;
-    color: #fff;
+    color: light-dark(#181610, #fff);
 }
 
 .ap-map .bar .keep,
@@ -1052,11 +1050,11 @@
 }
 
 .ap-map[data-mode="set"] :is(.frame, .bar) {
-    border-color: #3f9c69;
+    border-color: light-dark(#547c63, #3f9c69);
 }
 
 .ap-map[data-mode="set"] .bar {
-    background: #10291f;
+    background: light-dark(#e7f6ee, #10291f);
 }
 
 .ap-map[data-mode="set"] .pin path:first-child {
@@ -1068,7 +1066,7 @@
 }
 
 .ap-map.doubt .bar {
-    background: #2d2a1c;
+    background: light-dark(#f0eee5, #2d2a1c);
 }
 
 .ap-map.ask .bar {
@@ -1077,7 +1075,7 @@
 
 @keyframes ap-ask {
     50% {
-        background: #57481a;
+        background: light-dark(#e3dbc3, #57481a);
     }
 }
 
@@ -1092,7 +1090,7 @@
     min-height: 48px;
     font-size: 16px;
     font-weight: 700;
-    color: #83d3ea;
+    color: light-dark(#005d72, #83d3ea);
     cursor: pointer;
     list-style: none;
 }
@@ -1131,7 +1129,7 @@
     display: grid;
     place-items: center;
     padding: 20px;
-    background: rgba(6, 11, 21, 0.78);
+    background: light-dark(rgba(255, 255, 255, 0.78), rgba(6, 11, 21, 0.78));
     /* jeda singkat supaya simpan yang cepat tidak berkedip */
     animation: ap-appear 0.2s 0.15s both;
 }
@@ -1146,9 +1144,9 @@
     gap: 6px;
     width: min(100%, 360px);
     padding: 32px 28px 28px;
-    border: 1px solid rgba(131, 197, 216, 0.3);
+    border: 1px solid light-dark(rgba(70, 122, 137, 0.3), rgba(131, 197, 216, 0.3));
     border-radius: 24px;
-    background: #101d31;
+    background: light-dark(#ffffff, #101d31);
     text-align: center;
     font-size: 17px;
     line-height: 1.45;
@@ -1158,7 +1156,7 @@
 .ap-busy b {
     font-size: 21px;
     font-weight: 800;
-    color: #fff;
+    color: light-dark(#181610, #fff);
 }
 
 /* cincin tujuh bagian yang sama dengan beranda */
@@ -1167,7 +1165,7 @@
     height: 76px;
     margin-bottom: 12px;
     border-radius: 50%;
-    background: conic-gradient(from 0deg, var(--gold) 0 14.28%, var(--sky) 14.28% 57%, #24506a 57%);
+    background: conic-gradient(from 0deg, var(--gold) 0 14.28%, var(--sky) 14.28% 57%, light-dark(#c7deee, #24506a) 57%);
     -webkit-mask: radial-gradient(closest-side, transparent 72%, #000 73%), repeating-conic-gradient(#000 0 44deg, transparent 44deg 51.43deg);
     -webkit-mask-composite: source-in;
     mask: radial-gradient(closest-side, transparent 72%, #000 73%), repeating-conic-gradient(#000 0 44deg, transparent 44deg 51.43deg);
@@ -1201,7 +1199,7 @@
     padding: 24px 28px;
     border: 1px solid var(--line);
     border-radius: 24px;
-    background: #101d31;
+    background: light-dark(#ffffff, #101d31);
     font-size: 17px;
     line-height: 1.5;
 }
@@ -1210,7 +1208,7 @@
     display: block;
     font-size: 20px;
     font-weight: 800;
-    color: #fff;
+    color: light-dark(#181610, #fff);
 }
 
 .ap-end .ap-actions {

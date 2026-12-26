@@ -31,11 +31,26 @@
                 </select>
             </div>
             <div class="flex items-end gap-2">
+                @if ($queueState)<input type="hidden" name="queue" value="{{ $queueState }}">@endif
                 <button class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">Filter</button>
                 <a href="{{ route('admin.document-verification.index') }}" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Reset</a>
             </div>
         </form>
 
+        <nav class="flex gap-2 overflow-x-auto pb-1" aria-label="Saring menurut antrean">
+            @foreach ([null => 'Semua', 'ready' => 'Siap diperiksa', 'correction' => 'Menunggu perbaikan', 'blocked' => 'Belum siap', 'completed' => 'Sudah disahkan'] as $key => $label)
+                @php $isCurrent = (string) $queueState === (string) $key; @endphp
+                <a
+                    href="{{ route('admin.document-verification.index', array_filter([...request()->except('page', 'queue'), 'queue' => $key])) }}"
+                    @if ($isCurrent) aria-current="true" @endif
+                    @class([
+                        'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-colors',
+                        'border-primary-600 bg-primary-600 text-white' => $isCurrent,
+                        'border-gray-300 bg-white text-gray-700 hover:bg-gray-100' => ! $isCurrent,
+                    ])
+                >{{ $label }} <span class="tabular-nums">{{ $key === '' ? array_sum($queueCounts) : $queueCounts[$key] }}</span></a>
+            @endforeach
+        </nav>
 
         @if ($errors->any())
             <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -55,7 +70,7 @@
                         && \Illuminate\Support\Facades\Route::has('admin.document-verification.lease.force-release');
                     $canMutate = $leaseRoutes && ($meta['can_mutate'] ?? false) && $generation !== null
                         && $state === 'ready' && ! $registration->isVerified();
-                    $stateLabels = ['ready' => 'Siap ditinjau', 'correction' => 'Perlu koreksi / kirim ulang', 'completed' => 'Terverifikasi', 'blocked' => 'Belum siap'];
+                    $stateLabels = ['ready' => 'Siap diperiksa', 'correction' => 'Menunggu perbaikan', 'completed' => 'Sudah disahkan', 'blocked' => 'Belum siap'];
                 @endphp
                 <section data-review-card
                     @if ($canMutate)

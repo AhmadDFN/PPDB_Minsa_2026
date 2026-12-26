@@ -11,13 +11,14 @@
     <link rel="icon" type="image/png" href="{{ asset('images/logo-minsatama.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/logo-minsatama.png') }}">
 
+    @include('partials.theme-head')
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     {{-- Pindah halaman terasa menyambung di browser yang mendukung; yang lain memuat seperti biasa. --}}
     <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
     @stack('styles')
 </head>
-<body class="applicant-portal bg-[#0A0E1A] text-[#F0F4F8] antialiased min-h-screen flex flex-col font-sans selection:bg-primary-600 selection:text-white">
+<body class="applicant-portal bg-canvas text-text-primary antialiased min-h-screen flex flex-col font-sans selection:bg-primary-600 selection:text-white">
     {{-- Skip to main content for accessibility --}}
     <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 btn btn-primary">
         Langsung ke konten utama
