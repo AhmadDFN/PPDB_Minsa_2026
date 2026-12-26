@@ -8,6 +8,7 @@ use App\Data\Communication\SendMessageResult;
 use App\Enums\OutboxStatus;
 use App\Models\CommunicationConsent;
 use App\Models\CommunicationOutbox;
+use App\Services\Authentication\Delivery\FonnteOtpDelivery;
 use App\Services\Communication\CommunicationChannelService;
 use App\Services\Communication\ScheduleNotificationService;
 use Illuminate\Bus\Queueable;
@@ -42,7 +43,7 @@ class ProcessOutboxMessageJob implements ShouldQueue
             }
 
             // Send outside the transaction so the row lock is not held during network I/O.
-            $result = $channelService->sendMessage($entry->recipient_phone, $entry->message_body);
+            $result = $channelService->sendMessage(FonnteOtpDelivery::normalizePhone($entry->recipient_phone), $entry->message_body);
 
             $this->applyResult($entry, $result);
         } catch (Throwable $e) {

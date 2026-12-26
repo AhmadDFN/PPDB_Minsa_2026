@@ -14,8 +14,10 @@ use App\Jobs\ProcessOutboxMessageJob;
 use App\Models\AdmissionPeriod;
 use App\Models\AdmissionPeriodProgram;
 use App\Models\Applicant;
+use App\Models\CommunicationChannel;
 use App\Models\CommunicationConsent;
 use App\Models\CommunicationOutbox;
+use App\Models\CommunicationSetting;
 use App\Models\DocumentRequirement;
 use App\Models\InterviewBatch;
 use App\Models\Program;
@@ -23,6 +25,7 @@ use App\Models\Registration;
 use App\Models\RegistrationDocument;
 use App\Models\User;
 use App\Services\Communication\CommunicationChannelService;
+use App\Services\Communication\CommunicationCredentialService;
 use App\Services\Communication\ScheduleNotificationService;
 use App\Services\Interview\InterviewScheduleService;
 use App\Services\Registration\RegistrationReviewLeaseService;
@@ -170,6 +173,31 @@ class ScheduleNotificationClosureTest extends TestCase
         $entry->refresh();
         $this->assertSame(OutboxStatus::FAILED->value, $entry->status, 'Exception must result in FAILED, not stuck PROCESSING.');
         $this->assertStringContainsString('connection_reset', (string) $entry->last_error);
+    }
+
+    public function test_schedule_message_uses_the_international_number_the_provider_accepts(): void
+    {
+        Http::fake(['*' => Http::response(['status' => true, 'id' => ['message-1']])]);
+        $admin = $this->createAdmin();
+        $batch = $this->createBatchWithRegistrations(1, consentCount: 1);
+        $channel = CommunicationChannel::query()->create([
+            'provider_code' => 'fonnte',
+            'channel_name' => 'Synthetic channel',
+            'connection_status' => 'connected',
+            'created_by' => $admin->id,
+            'updated_by' => $admin->id,
+        ]);
+        app(CommunicationCredentialService::class)->store($channel, 'synthetic-device-token');
+        CommunicationSetting::singleton()->forceFill(['active_channel_id' => $channel->id, 'database_provider_mode_enabled' => true])->save();
+
+        app(ScheduleNotificationService::class)->createOutboxEntries($batch, $admin);
+        $entry = CommunicationOutbox::query()->where('interview_batch_id', $batch->id)->sole();
+        app()->call([new ProcessOutboxMessageJob($entry), 'handle']);
+
+        $entry->refresh();
+        $this->assertNull($entry->last_error);
+        $this->assertSame(OutboxStatus::SENT->value, $entry->status);
+        Http::assertSent(fn ($request): bool => $request['target'] === '6281234560001');
     }
 
     // Item 6: Schedule change only for relevant recipients.
