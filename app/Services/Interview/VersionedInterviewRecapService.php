@@ -131,11 +131,11 @@ class VersionedInterviewRecapService
             'stages' => $stages];
     }
 
-    public function page(User $actor, AdmissionPeriod $period, array $filters): array
+    public function page(User $actor, AdmissionPeriod $period, array $filters, int $perPage = 20): array
     {
         $this->scoring->authorizeManager($actor, 'view_interview_recaps');
 
-        return $this->query($period, $filters)->paginate(20)->withQueryString()
+        return $this->query($period, $filters)->paginate($perPage)->withQueryString()
             ->through(fn (Registration $registration) => $this->projection($registration))->toArray();
     }
 

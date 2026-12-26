@@ -48,9 +48,8 @@ class DocumentCompletenessService
             ];
         }
 
-        $documents = $registration->documents()
+        $documents = $registration->documentRows()
             ->whereIn('document_requirement_id', $required->modelKeys())
-            ->get()
             ->keyBy('document_requirement_id');
         $disk = Storage::disk((string) config('ppdb.documents.disk'));
         $missing = $recommendationIssues;

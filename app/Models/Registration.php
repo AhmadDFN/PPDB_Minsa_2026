@@ -8,6 +8,7 @@ use App\Enums\RegistrationStatus;
 use App\Services\Document\DocumentRequirementService;
 use Database\Factories\RegistrationFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -132,6 +133,18 @@ class Registration extends Model
     public function admissionPeriodProgram(): BelongsTo
     {
         return $this->belongsTo(AdmissionPeriodProgram::class);
+    }
+
+    /**
+     * Set only by VerificationQueueService for read-only lists, after it eager loads every
+     * relation the readiness checks need. Write paths must keep reading fresh rows.
+     */
+    public bool $readsPreloadedRelations = false;
+
+    /** @return Collection<int, RegistrationDocument> */
+    public function documentRows(): Collection
+    {
+        return $this->readsPreloadedRelations ? $this->documents : $this->documents()->get();
     }
 
     public function documents(): HasMany

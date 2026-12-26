@@ -36,11 +36,7 @@ class DocumentRequirementService
         // (admin edits, or a gate evaluated before the row existed), which broke
         // fail-closed behaviour. One indexed query per call is the safe trade:
         // configuration integrity outranks a single saved query.
-        $rows = DocumentRequirement::query()
-            ->where('admission_period_id', (int) $registration->admission_period_id)
-            ->whereRaw('UPPER(TRIM(code)) = ?', [self::RECOMMENDATION_CODE])
-            ->orderBy('id')
-            ->get();
+        $rows = $this->periodRequirementsWithCode($registration, self::RECOMMENDATION_CODE);
 
         // Exactly one configuration, global scope, and required. Ambiguous or
         // partial configuration is never treated as "no requirement".
@@ -66,7 +62,7 @@ class DocumentRequirementService
         if (! $certificate) {
             $issues[] = 'Persyaratan piagam Jalur Undangan belum dikonfigurasi dengan benar';
         } elseif ($requireApproved) {
-            $document = $registration->documents()->where('document_requirement_id', $certificate->id)
+            $document = $registration->documentRows()->where('document_requirement_id', $certificate->id)
                 ->where('verification_status', DocumentVerificationStatus::APPROVED)->first();
             if (! $document || ! $document->file_path || ! Storage::disk((string) config('ppdb.documents.disk'))->exists($document->file_path)) {
                 $issues[] = 'Piagam atau sertifikat belum tersedia dan disetujui';
@@ -77,7 +73,7 @@ class DocumentRequirementService
         }
 
         if ($requireApproved) {
-            $document = $registration->documents()->where('document_requirement_id', $requirement->id)
+            $document = $registration->documentRows()->where('document_requirement_id', $requirement->id)
                 ->where('verification_status', DocumentVerificationStatus::APPROVED)->first();
             if (! $document || ! $document->file_path || ! Storage::disk((string) config('ppdb.documents.disk'))->exists($document->file_path)) {
                 $issues[] = 'Surat rekomendasi belum tersedia dan disetujui';
@@ -93,11 +89,26 @@ class DocumentRequirementService
             return null;
         }
 
-        $rows = DocumentRequirement::query()->where('admission_period_id', $registration->admission_period_id)
-            ->whereRaw('UPPER(TRIM(code)) = ?', [self::CERTIFICATE_CODE])->get();
+        $rows = $this->periodRequirementsWithCode($registration, self::CERTIFICATE_CODE);
         $row = $rows->first();
 
         return $rows->count() === 1 && $row->program_id === null && $row->is_required ? $row : null;
+    }
+
+    /** @return Collection<int, DocumentRequirement> */
+    private function periodRequirementsWithCode(Registration $registration, string $code): Collection
+    {
+        if ($registration->readsPreloadedRelations) {
+            return $registration->admissionPeriod->documentRequirements
+                ->filter(fn (DocumentRequirement $requirement): bool => strtoupper(trim($requirement->code)) === $code)
+                ->sortBy('id')->values();
+        }
+
+        return DocumentRequirement::query()
+            ->where('admission_period_id', (int) $registration->admission_period_id)
+            ->whereRaw('UPPER(TRIM(code)) = ?', [$code])
+            ->orderBy('id')
+            ->get();
     }
 
     public function hasAllRequiredApproved(Registration $registration): bool
@@ -146,18 +157,22 @@ class DocumentRequirementService
 
         $programId = $registration->admissionPeriodProgram?->program_id;
 
-        $requirements = DocumentRequirement::query()
-            ->where('admission_period_id', $registration->admission_period_id)
-            ->where(function ($query) use ($programId): void {
-                $query->whereNull('program_id');
+        $requirements = $registration->readsPreloadedRelations
+            ? $registration->admissionPeriod->documentRequirements
+                ->filter(fn (DocumentRequirement $requirement): bool => $requirement->program_id === null || $requirement->program_id === $programId)
+                ->sortBy([['sort_order', 'asc'], ['id', 'asc']])->values()
+            : DocumentRequirement::query()
+                ->where('admission_period_id', $registration->admission_period_id)
+                ->where(function ($query) use ($programId): void {
+                    $query->whereNull('program_id');
 
-                if ($programId !== null) {
-                    $query->orWhere('program_id', $programId);
-                }
-            })
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get();
+                    if ($programId !== null) {
+                        $query->orWhere('program_id', $programId);
+                    }
+                })
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get();
 
         $recommendation = $this->recommendationRequirement($registration);
         $certificate = $this->certificateRequirement($registration);
@@ -203,9 +218,8 @@ class DocumentRequirementService
             return $required;
         }
 
-        $presentIds = $registration->documents()
+        $presentIds = $registration->documentRows()
             ->whereIn('document_requirement_id', $required->modelKeys())
-            ->get()
             ->filter(fn ($document): bool => $document->file_path !== null && $document->file_path !== '')
             ->pluck('document_requirement_id')
             ->all();
@@ -228,7 +242,7 @@ class DocumentRequirementService
             return $required;
         }
 
-        $approvedIds = $registration->documents()
+        $approvedIds = $registration->documentRows()
             ->where('verification_status', DocumentVerificationStatus::APPROVED)
             ->pluck('document_requirement_id')
             ->all();

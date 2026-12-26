@@ -16,6 +16,8 @@ use App\Services\AdminConfigurationAuditService;
 use App\Services\Document\DocumentRequirementService;
 use App\Services\Registration\RegistrationReviewLeaseService;
 use App\Services\Registration\VerificationQueueService;
+use App\Support\ListFilter;
+use App\Support\ListPageSize;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,32 +40,37 @@ class DocumentVerificationController
 
     public function index(Request $request): View
     {
-        $query = Registration::query()->submitted()->with(['applicant.user', 'admissionPeriod', 'admissionPeriodProgram.program', 'documents.requirement']);
-        $query->when($request->filled('search'), fn (Builder $q) => $q->where(fn (Builder $x) => $x->where('registration_number', 'like', '%'.$request->string('search').'%')->orWhereHas('applicant', fn (Builder $a) => $a->where('full_name', 'like', '%'.$request->string('search').'%'))));
-        $query->when($request->filled('registration_id'), fn (Builder $q) => $q->whereKey($request->integer('registration_id')));
-        $query->when($request->filled('period_id'), fn (Builder $q) => $q->where('admission_period_id', $request->integer('period_id')));
-        $query->when($request->filled('program_id'), fn (Builder $q) => $q->whereHas('admissionPeriodProgram', fn (Builder $p) => $p->where('program_id', $request->integer('program_id'))));
-        $query->when($request->filled('verification_status'), fn (Builder $q) => $q->whereHas('documents', fn (Builder $d) => $d->where('verification_status', $request->string('verification_status'))));
-        // Exact state from readiness, before pagination. Preserve FIFO order within each bucket.
-        // School-sized local queue; large-list performance is tracked in DT-09.
-        $states = [];
+        $periodId = $this->selectedPeriodId($request);
+        $search = ListFilter::text($request, 'search');
+        $documentStatus = ListFilter::text($request, 'verification_status');
+        $query = Registration::query()->submitted()
+            ->when($periodId !== null, fn (Builder $q) => $q->where('admission_period_id', $periodId))
+            ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $x) => $x->where('registration_number', 'like', '%'.$search.'%')->orWhereHas('applicant', fn (Builder $a) => $a->where('full_name', 'like', '%'.$search.'%'))))
+            ->when($request->filled('registration_id'), fn (Builder $q) => $q->whereKey($request->integer('registration_id')))
+            ->when($request->filled('program_id'), fn (Builder $q) => $q->whereHas('admissionPeriodProgram', fn (Builder $p) => $p->where('program_id', $request->integer('program_id'))))
+            ->when(in_array($request->query('pathway'), ['umum', 'prestasi'], true), fn (Builder $q) => $q->where('pathway', $request->query('pathway')))
+            ->when($documentStatus !== '', fn (Builder $q) => $q->whereHas('documents', fn (Builder $d) => $d->where('verification_status', $documentStatus)));
+
+        // Only registrations that still need work get the exact check; the list itself is paged by ID,
+        // so the page costs the same whether the period has 70 or 7,000 approved registrations.
+        ['states' => $states, 'fully_approved' => $fullyApproved] = $this->queue->openStates($periodId);
         $buckets = ['ready' => [], 'correction' => [], 'blocked' => [], 'completed' => []];
-        foreach ($this->queue->orderByReadyTime($query)->get() as $row) {
-            $state = $this->queue->state($row);
-            $states[$row->id] = $state;
-            $buckets[$state][] = $row;
+        foreach ($this->queue->orderByReadyTime($query)->pluck('registrations.id') as $id) {
+            $buckets[$states[$id] ?? 'completed'][] = $id;
         }
-        $queueState = array_key_exists((string) $request->query('queue'), $buckets) ? (string) $request->query('queue') : null;
-        $ordered = collect($queueState === null ? array_merge(...array_values($buckets)) : $buckets[$queueState]);
+        $queueState = array_key_exists(ListFilter::text($request, 'queue'), $buckets) ? ListFilter::text($request, 'queue') : null;
+        $ordered = $queueState === null ? array_merge(...array_values($buckets)) : $buckets[$queueState];
+        $perPage = ListPageSize::resolve($request);
         $page = LengthAwarePaginator::resolveCurrentPage();
-        $registrations = new LengthAwarePaginator($ordered->forPage($page, 15)->values(), $ordered->count(), 15, $page, [
+        $pageIds = array_slice($ordered, ($page - 1) * $perPage, $perPage);
+        $rows = $this->queue->loadForList(Registration::query()->whereKey($pageIds)->with('interviewBatch'))->keyBy('id');
+        $registrations = new LengthAwarePaginator(collect($pageIds)->map(fn (int $id) => $rows->get($id))->filter()->values(), count($ordered), $perPage, $page, [
             'path' => $request->url(), 'query' => $request->query(),
         ]);
-        $complete = Registration::query()->submitted()->with(['applicant', 'admissionPeriod', 'admissionPeriodProgram.program', 'documents.requirement'])
-            ->get()->filter(fn (Registration $row) => in_array($states[$row->id] ?? $this->queue->state($row), ['ready', 'completed'], true)
-                && $row->hasAllRequiredDocumentsApproved()
-                && app(DocumentRequirementService::class)->missingRequiredUploads($row)->isEmpty())->count();
-        $submittedDocumentIds = RegistrationDocument::query()->whereHas('registration', fn (Builder $q) => $q->submitted())->select('id');
+        $pageStates = $registrations->getCollection()->mapWithKeys(fn (Registration $row): array => [$row->id => $this->queue->state($row)])->all();
+        $inPeriod = fn (Builder $q) => $q->submitted()->when($periodId !== null, fn (Builder $x) => $x->where('admission_period_id', $periodId));
+        $complete = $inPeriod(Registration::query())->count() - count($states) + count($fullyApproved);
+        $submittedDocumentIds = RegistrationDocument::query()->whereHas('registration', $inPeriod)->select('id');
         $summary = [
             'complete' => $complete,
             'pending' => (clone $submittedDocumentIds)->where('verification_status', DocumentVerificationStatus::PENDING->value)->count(),
@@ -79,8 +86,35 @@ class DocumentVerificationController
             'summary' => $summary,
             'queueState' => $queueState,
             'queueCounts' => array_map(count(...), $buckets),
-            'reviewMeta' => $this->reviewMeta($request->user(), $registrations->getCollection(), $states),
+            'reviewMeta' => $this->reviewMeta($request->user(), $registrations->getCollection(), $pageStates),
+            'periodId' => $periodId,
+            'search' => $search,
         ]);
+    }
+
+    /** The running period unless staff pick another one; null means every period. */
+    private function selectedPeriodId(Request $request): ?int
+    {
+        if ($request->query('period_id') === 'all') {
+            return null;
+        }
+        if ($request->filled('period_id')) {
+            return $request->integer('period_id');
+        }
+        if ($request->filled('registration_id')) {
+            return Registration::query()->whereKey($request->integer('registration_id'))->value('admission_period_id');
+        }
+
+        $active = AdmissionPeriod::query()->where('is_active', true)->first();
+        // Approval follows one queue per academic year, so an earlier registration that is
+        // still waiting in a sibling period must stay visible.
+        $siblingWaits = $active !== null && Registration::query()->submitted()->whereNull('verified_at')
+            ->where('admission_period_id', '!=', $active->id)
+            ->whereHas('admissionPeriod', fn (Builder $q) => $q->whereIn('academic_year', array_unique([
+                $active->academic_year, str_replace('/', '-', $active->academic_year), str_replace('-', '/', $active->academic_year),
+            ])))->exists();
+
+        return $siblingWaits ? null : $active?->id;
     }
 
     public function preview(Registration $registration, RegistrationDocument $document): BinaryFileResponse

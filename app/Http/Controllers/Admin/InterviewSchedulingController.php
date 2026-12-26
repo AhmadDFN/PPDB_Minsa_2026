@@ -9,6 +9,9 @@ use App\Models\InterviewBatch;
 use App\Models\InterviewRescheduleRequest;
 use App\Models\Registration;
 use App\Services\Interview\InterviewScheduleService;
+use App\Support\ListFilter;
+use App\Support\ListPageSize;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -22,9 +25,19 @@ class InterviewSchedulingController
     {
         abort_unless(InterviewScheduleService::operator($request->user()), 403);
         $period = $request->filled('period_id') ? AdmissionPeriod::findOrFail($request->integer('period_id')) : (AdmissionPeriod::where('is_active', true)->first() ?? AdmissionPeriod::latest('start_date')->first());
+        $search = ListFilter::text($request, 'search');
         $registrations = Registration::query()->where('admission_period_id', $period?->id ?? 0)
+            ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $match) => $match
+                ->where('registration_number', 'like', "%{$search}%")
+                ->orWhereHas('applicant', fn (Builder $applicant) => $applicant->where('full_name', 'like', "%{$search}%"))))
+            ->when($request->query('placement') === 'missing', fn (Builder $query) => $query->where(fn (Builder $missing) => $missing
+                ->whereNull('interview_batch_id')
+                ->orWhere(fn (Builder $unggulan) => $unggulan->whereNull('psychology_batch_id')
+                    ->whereHas('admissionPeriodProgram.program', fn (Builder $program) => $program->where('code', 'UNGGULAN')))))
+            ->when($request->filled('batch_id'), fn (Builder $query) => $query->where(fn (Builder $placed) => $placed
+                ->where('interview_batch_id', $request->integer('batch_id'))->orWhere('psychology_batch_id', $request->integer('batch_id'))))
             ->whereNotNull('registration_number')->whereNotNull('verified_at')->with(['admissionPeriodProgram.program', 'interviewBatch', 'psychologyBatch'])
-            ->orderBy('queue_sequence')->paginate(30)->withQueryString()->through(fn (Registration $reg) => [
+            ->orderBy('queue_sequence')->paginate(ListPageSize::resolve($request))->withQueryString()->through(fn (Registration $reg) => [
                 'id' => $reg->id, 'registration_number' => $reg->registration_number, 'program_name' => $reg->admissionPeriodProgram?->program?->name,
                 'current_slot' => implode(' / ', array_filter([$reg->interviewBatch?->title, $reg->psychologyBatch?->title])),
                 'status' => $this->service->allRequiredPublished($reg) ? 'Diterbitkan' : 'Menunggu / belum lengkap',
@@ -40,7 +53,7 @@ class InterviewSchedulingController
                 'old_title' => $row->oldBatch?->title, 'target_title' => $row->targetBatch?->title, 'reason' => $row->reason,
             ]);
 
-        return view('admin.interview-scheduling.index', compact('period', 'registrations', 'batches', 'requests') + ['canManageSettings' => InterviewScheduleService::operator($request->user(), true)]);
+        return view('admin.interview-scheduling.index', compact('period', 'registrations', 'batches', 'requests', 'search') + ['canManageSettings' => InterviewScheduleService::operator($request->user(), true)]);
     }
 
     public function assign(Request $request, Registration $registration): RedirectResponse

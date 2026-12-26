@@ -12,7 +12,6 @@ use App\Models\Registration;
 use App\Models\RegistrationLog;
 use App\Services\Registration\VerificationQueueService;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
@@ -189,28 +188,21 @@ class AdminDashboardController extends Controller
      */
     private function workQueue(AdmissionPeriod $period, int $submitted): array
     {
-        // Untouched approved registrations are always "completed", so only the rest need the exact check.
-        $open = Registration::query()->submitted()
-            ->where('admission_period_id', $period->id)
-            ->where(fn (Builder $query) => $query
-                ->whereNull('verified_at')
-                ->orWhereNotNull('review_returned_at')
-                ->orWhereColumn('submitted_data_revision', '!=', 'data_revision')
-                ->orWhereHas('reopenWindows', fn (Builder $window) => $window->whereNull('closed_at')->where('expires_at', '>', now())))
-            ->with(['applicant.user', 'admissionPeriod', 'admissionPeriodProgram.program', 'documents.requirement']);
-
-        $byState = $this->queue->orderByReadyTime($open)->get()
-            ->groupBy(fn (Registration $registration): string => $this->queue->state($registration));
-        $count = fn (string $state): int => $byState->get($state, collect())->count();
+        $states = $this->queue->openStates($period->id)['states'];
+        $counts = array_count_values($states) + ['ready' => 0, 'correction' => 0, 'blocked' => 0];
+        $readyIds = array_keys($states, 'ready', true);
 
         return [
             [
-                'ready' => $count('ready'),
-                'correction' => $count('correction'),
-                'blocked' => $count('blocked'),
-                'completed' => $submitted - $count('ready') - $count('correction') - $count('blocked'),
+                'ready' => $counts['ready'],
+                'correction' => $counts['correction'],
+                'blocked' => $counts['blocked'],
+                'completed' => $submitted - $counts['ready'] - $counts['correction'] - $counts['blocked'],
             ],
-            $byState->get('ready', collect())->take(5),
+            $this->queue->orderByReadyTime(Registration::query()->whereKey($readyIds))
+                ->with(['applicant.user', 'admissionPeriodProgram.program'])
+                ->limit(5)
+                ->get(),
         ];
     }
 

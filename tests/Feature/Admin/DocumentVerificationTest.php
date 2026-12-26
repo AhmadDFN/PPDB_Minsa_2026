@@ -54,7 +54,7 @@ class DocumentVerificationTest extends TestCase
         app(RegistrationReviewLeaseService::class)->acquire($reviewed, $admin);
         $this->actingAs($admin);
 
-        $queue = $this->verificationPage();
+        $queue = $this->verificationPage(['period_id' => 'all']);
         $this->assertSame(1, $queue->query('//section[@data-heartbeat-url]/details[@open]')->length);
         $this->assertSame(1, $queue->query('//section[@data-review-card]/details[not(@open)]')->length);
 
@@ -63,7 +63,7 @@ class DocumentVerificationTest extends TestCase
     }
 
     /**
-     * @param  array<string, int>  $query
+     * @param  array<string, int|string>  $query
      */
     private function verificationPage(array $query = []): DOMXPath
     {

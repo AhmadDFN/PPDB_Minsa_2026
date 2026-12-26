@@ -41,7 +41,7 @@
             </article>
         @endforeach
         @if($rows->isEmpty()) <p>Tidak ada pendaftar untuk filter ini.</p> @endif
-        {{ $rows->links() }}
+        <x-admin.list-footer :paginator="$rows" />
     @endif
 </div>
 </x-layouts.admin>

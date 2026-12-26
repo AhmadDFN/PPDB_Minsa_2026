@@ -17,6 +17,7 @@ use App\Models\InterviewSession;
 use App\Models\InterviewStage;
 use App\Models\Program;
 use App\Services\Interview\VersionedInterviewRecapService;
+use App\Support\ListPageSize;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -33,7 +34,7 @@ class InterviewRecapController extends Controller
         $filters = $request->validated();
 
         if ($period && $versioned->applies($period)) {
-            $page = $versioned->page($request->user(), $period, $filters);
+            $page = $versioned->page($request->user(), $period, $filters, ListPageSize::resolve($request));
             if ($request->expectsJson()) {
                 return response()->json($page)->header('Cache-Control', 'private, no-store');
             }
@@ -72,7 +73,7 @@ class InterviewRecapController extends Controller
                 ->get();
 
             $registrations = $queryBuilder->build($period, $filters)
-                ->paginate(20)
+                ->paginate(ListPageSize::resolve($request))
                 ->withQueryString();
 
             // Compute summary stats across the active period (unfiltered)
