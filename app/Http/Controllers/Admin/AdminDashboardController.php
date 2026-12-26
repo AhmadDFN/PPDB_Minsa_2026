@@ -95,7 +95,8 @@ class AdminDashboardController extends Controller
                 ->where('admission_period_id', $periodId)
                 ->where('status', RegistrationStatus::SUBMITTED)
                 ->with([
-                    'applicant:id,full_name',
+                    'applicant:id,user_id,full_name',
+                    'applicant.user:id,phone',
                     'admissionPeriodProgram.program:id,name,code',
                 ])
                 ->orderByDesc('submitted_at')
@@ -147,7 +148,8 @@ class AdminDashboardController extends Controller
             $latestSubmissions = Registration::query()
                 ->where('status', RegistrationStatus::SUBMITTED)
                 ->with([
-                    'applicant:id,full_name',
+                    'applicant:id,user_id,full_name',
+                    'applicant.user:id,phone',
                     'admissionPeriodProgram.program:id,name,code',
                 ])
                 ->orderByDesc('submitted_at')

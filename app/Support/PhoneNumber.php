@@ -28,6 +28,16 @@ final class PhoneNumber
         return implode(' ', str_split(self::canonical((string) $phone), 4));
     }
 
+    /**
+     * Link that opens a WhatsApp chat with this number, or null when it is not a mobile number.
+     */
+    public static function whatsappUrl(?string $phone): ?string
+    {
+        $canonical = self::canonical((string) $phone);
+
+        return preg_match('/^08\d{8,13}$/', $canonical) === 1 ? 'https://wa.me/62'.substr($canonical, 1) : null;
+    }
+
     public static function same(?string $first, ?string $second): bool
     {
         return self::canonical((string) $first) === self::canonical((string) $second);

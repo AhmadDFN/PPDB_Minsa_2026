@@ -256,7 +256,10 @@
                                                 {{ $submission->registration_number ?? '-' }}
                                             </td>
                                             <td data-label="Nama Calon Siswa" class="py-3.5 px-4 font-medium text-gray-900">
-                                                {{ $submission->applicant?->full_name ?? '-' }}
+                                                <div>{{ $submission->applicant?->full_name ?? '-' }}</div>
+                                                @can('view_applicants')
+                                                    <x-ui.whatsapp-link :phone="$submission->applicant?->user?->phone" :name="$submission->applicant?->full_name" class="mt-1.5" />
+                                                @endcan
                                             </td>
                                             <td data-label="Program" class="py-3.5 px-4">
                                                 @php

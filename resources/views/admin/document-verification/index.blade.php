@@ -84,6 +84,9 @@
                             </p>
                         </div>
                         <div class="flex flex-wrap items-center gap-3">
+                            @can('view_applicants')
+                                <x-ui.whatsapp-link :phone="$registration->applicant?->user?->phone" :name="$registration->applicant?->full_name" />
+                            @endcan
                             @if ($canMutate && ($meta['can_approve'] ?? false))
                                 <form method="POST" action="{{ route('admin.document-verification.approve-registration', $registration) }}" data-review-mutation onsubmit="return confirm('Sahkan pendaftaran ini sesuai antrean? Nomor resmi yang sudah ada tetap digunakan.');">
                                     @csrf

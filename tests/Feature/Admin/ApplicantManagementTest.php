@@ -213,6 +213,35 @@ class ApplicantManagementTest extends TestCase
         $response->assertDontSee('3573********0078');
     }
 
+    public function test_applicant_pages_link_to_a_whatsapp_chat_with_the_guardian(): void
+    {
+        $admin = $this->createAdminUser('admin_ppdb');
+        $registration = $this->createCompleteRegistration('3573010101200071', 'Siswa Ada WhatsApp', '27071', $this->activePeriod, $this->activeRegulerPeriodProgram)['registration'];
+        $pages = [
+            route('admin.applicants.index'),
+            route('admin.applicants.show', $registration),
+            route('admin.document-verification.index'),
+        ];
+
+        foreach ($pages as $page) {
+            $this->actingAs($admin)->get($page)
+                ->assertOk()
+                ->assertSee('href="https://wa.me/6281234567890"', false);
+        }
+    }
+
+    public function test_whatsapp_link_is_hidden_when_the_phone_number_cannot_be_used(): void
+    {
+        $admin = $this->createAdminUser('admin_ppdb');
+        $data = $this->createCompleteRegistration('3573010101200072', 'Siswa Nomor Salah', '27072', $this->activePeriod, $this->activeRegulerPeriodProgram);
+        $data['user']->update(['phone' => '0351123456']);
+
+        $response = $this->actingAs($admin)->get(route('admin.applicants.show', $data['registration']));
+
+        $response->assertOk();
+        $response->assertDontSee('wa.me');
+    }
+
     public function test_filter_by_admission_period(): void
     {
         $admin = $this->createAdminUser('admin_ppdb');

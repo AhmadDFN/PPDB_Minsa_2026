@@ -38,7 +38,7 @@ class DocumentVerificationController
 
     public function index(Request $request): View
     {
-        $query = Registration::query()->submitted()->with(['applicant', 'admissionPeriod', 'admissionPeriodProgram.program', 'documents.requirement']);
+        $query = Registration::query()->submitted()->with(['applicant.user', 'admissionPeriod', 'admissionPeriodProgram.program', 'documents.requirement']);
         $query->when($request->filled('search'), fn (Builder $q) => $q->where(fn (Builder $x) => $x->where('registration_number', 'like', '%'.$request->string('search').'%')->orWhereHas('applicant', fn (Builder $a) => $a->where('full_name', 'like', '%'.$request->string('search').'%'))));
         $query->when($request->filled('registration_id'), fn (Builder $q) => $q->whereKey($request->integer('registration_id')));
         $query->when($request->filled('period_id'), fn (Builder $q) => $q->where('admission_period_id', $request->integer('period_id')));
