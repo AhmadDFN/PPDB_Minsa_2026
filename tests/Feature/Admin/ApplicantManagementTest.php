@@ -138,8 +138,8 @@ class ApplicantManagementTest extends TestCase
     {
         $admin = $this->createAdminUser('admin_ppdb');
 
-        // Create 20 registrations
-        for ($i = 1; $i <= 20; $i++) {
+        // Create 25 registrations
+        for ($i = 1; $i <= 25; $i++) {
             $nik = sprintf('35730101012000%02d', $i);
             $this->createCompleteRegistration(
                 nik: $nik,
@@ -155,7 +155,7 @@ class ApplicantManagementTest extends TestCase
 
         $response->assertOk();
         // Page 1 should contain items
-        $response->assertSee('Siswa Urut 20');
+        $response->assertSee('Siswa Urut 25');
         $response->assertSee('page=2'); // Pagination controls present (link to page 2)
 
         $response->assertSeeInOrder(['Menampilkan', 'sampai', 'dari', 'data']);

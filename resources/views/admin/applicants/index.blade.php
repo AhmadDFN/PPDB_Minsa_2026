@@ -16,12 +16,20 @@
     </x-slot:header>
 
     <div class="space-y-6">
+        <x-admin.status-tabs
+            label="Saring menurut status"
+            param="status"
+            :current="$filters['status']"
+            :tabs="['' => 'Semua', 'SUBMITTED' => 'Terkirim', 'UNVERIFIED' => 'Belum disahkan', 'VERIFIED' => 'Sudah disahkan', 'DRAFT' => 'Draf']"
+            :counts="$statusCounts"
+        />
+
         {{-- Section 1: Filter & Pencarian Komprehensif --}}
         <div class="bg-white rounded-xl border border-gray-200 p-5 shadow-xs">
             <form method="GET" action="{{ route('admin.applicants.index') }}" class="space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     {{-- Pencarian Teks (Nama, No. Pendaftaran, NIK) --}}
-                    <div class="sm:col-span-2 lg:col-span-1">
+                    <div class="col-span-2 lg:col-span-1">
                         <label for="search" class="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1.5">
                             Cari Pendaftar
                         </label>
@@ -64,7 +72,7 @@
                     {{-- Filter Program --}}
                     <div>
                         <label for="program_id" class="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1.5">
-                            Program Pendidikan
+                            Program
                         </label>
                         <select
                             id="program_id"
@@ -80,33 +88,38 @@
                         </select>
                     </div>
 
-                    {{-- Filter Status Formulir --}}
+                    {{-- Filter Jalur --}}
                     <div>
-                        <label for="status" class="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1.5">
-                            Status Formulir
-                        </label>
-                        <select
-                            id="status"
-                            name="status"
-                            class="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
-                        >
-                            <option value="">Semua Status</option>
-                            <option value="SUBMITTED" @selected($filters['status'] === 'SUBMITTED')>Terkirim (Resmi)</option>
-                            <option value="DRAFT" @selected($filters['status'] === 'DRAFT')>Draf (Belum Dikirim)</option>
+                        <label for="pathway" class="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1.5">Jalur</label>
+                        <select id="pathway" name="pathway" class="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors">
+                            <option value="">Semua Jalur</option>
+                            <option value="umum" @selected($filters['pathway'] === 'umum')>Umum</option>
+                            <option value="prestasi" @selected($filters['pathway'] === 'prestasi')>Undangan</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="sort" class="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-1.5">Urutkan</label>
+                        <select id="sort" name="sort" class="w-full px-3 py-2 text-sm bg-gray-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors">
+                            <option value="">Terbaru dikirim</option>
+                            <option value="oldest" @selected($filters['sort'] === 'oldest')>Terlama dikirim</option>
+                            <option value="name" @selected($filters['sort'] === 'name')>Nama A–Z</option>
+                            <option value="number" @selected($filters['sort'] === 'number')>Nomor pendaftaran</option>
                         </select>
                     </div>
                 </div>
+                @if ($filters['status'])<input type="hidden" name="status" value="{{ $filters['status'] }}">@endif
 
                 <div class="flex items-center justify-between pt-2 border-t border-gray-100">
                     <p class="text-xs text-gray-500">
-                        @if ($filters['search'] || $filters['period_id'] || $filters['program_id'] || $filters['status'])
+                        @if (array_filter($filters))
                             Filter aktif diterapkan. Ditemukan <strong class="text-gray-900">{{ $registrations->total() }}</strong> hasil.
                         @else
                             Menampilkan seluruh riwayat pendaftaran.
                         @endif
                     </p>
                     <div class="flex items-center gap-2">
-                        @if ($filters['search'] || $filters['period_id'] || $filters['program_id'] || $filters['status'])
+                        @if (array_filter($filters))
                             <a
                                 href="{{ route('admin.applicants.index') }}"
                                 class="px-3 py-2 rounded-lg text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors"
@@ -170,7 +183,7 @@
                                     </td>
 
                                     {{-- Usia Siswa (runtime: saat ini + pada tanggal acuan periode) --}}
-                                    <td data-label="Usia Siswa" class="py-3.5 px-3 whitespace-nowrap align-top">
+                                    <td data-label="Usia Siswa" class="py-3.5 px-3 align-top">
                                         @if ($reg->age_now)
                                             <div class="text-[11px] text-gray-500">
                                                 Saat ini: <span class="text-gray-700">{{ $reg->age_now['formatted'] }}</span>
@@ -251,7 +264,7 @@
 
                 {{-- Pagination Footer --}}
                 <div class="px-6 py-4 border-t border-gray-100">
-                    {{ $registrations->links() }}
+                    <x-admin.list-footer :paginator="$registrations" />
                 </div>
             @else
                 <div class="p-12 text-center">
@@ -262,13 +275,13 @@
                     </div>
                     <h3 class="text-base font-bold text-gray-900">Tidak Ada Pendaftar Ditemukan</h3>
                     <p class="text-xs sm:text-sm text-gray-500 mt-1 max-w-md mx-auto">
-                        @if ($filters['search'] || $filters['period_id'] || $filters['program_id'] || $filters['status'])
+                        @if (array_filter($filters))
                             Tidak ditemukan pendaftaran yang cocok dengan kriteria filter pencarian Anda. Silakan ubah filter atau gunakan tombol reset.
                         @else
                             Belum ada calon peserta didik baru yang melakukan pendaftaran pada sistem.
                         @endif
                     </p>
-                    @if ($filters['search'] || $filters['period_id'] || $filters['program_id'] || $filters['status'])
+                    @if (array_filter($filters))
                         <div class="mt-4">
                             <a
                                 href="{{ route('admin.applicants.index') }}"

@@ -100,8 +100,32 @@
                 <h2 class="text-sm font-bold text-gray-900">Penempatan Slot Pendaftar</h2>
                 <span class="text-xs font-medium text-gray-500">Urutan dan kuota diatur otomatis oleh sistem</span>
             </div>
+            <form method="GET" action="{{ route('admin.interview-scheduling.index') }}" class="grid grid-cols-2 gap-4 border-b border-gray-100 p-5 lg:grid-cols-4">
+                @if (request()->filled('period_id'))<input type="hidden" name="period_id" value="{{ request()->integer('period_id') }}">@endif
+                <label class="col-span-2 text-sm font-medium text-gray-700 lg:col-span-1">Cari
+                    <input name="search" type="search" value="{{ $search ?? '' }}" placeholder="Nomor pendaftaran atau nama" class="mt-1 w-full rounded-lg border-gray-300 text-sm">
+                </label>
+                <label class="text-sm font-medium text-gray-700">Penempatan
+                    <select name="placement" class="mt-1 w-full rounded-lg border-gray-300 text-sm">
+                        <option value="">Semua</option>
+                        <option value="missing" @selected(request('placement') === 'missing')>Belum dapat sesi lengkap</option>
+                    </select>
+                </label>
+                <label class="text-sm font-medium text-gray-700">Sesi
+                    <select name="batch_id" class="mt-1 w-full rounded-lg border-gray-300 text-sm">
+                        <option value="">Semua sesi</option>
+                        @foreach ($batchList as $batchOption)
+                            <option value="{{ $read($batchOption, 'id') }}" @selected(request()->integer('batch_id') === $read($batchOption, 'id'))>{{ $text($read($batchOption, 'title')) }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <div class="flex items-end gap-2">
+                    <button class="min-h-11 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">Filter</button>
+                    <a href="{{ route('admin.interview-scheduling.index', array_filter(['period_id' => request()->integer('period_id')])) }}" class="inline-flex min-h-11 items-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Reset</a>
+                </div>
+            </form>
             @if (count($rows) === 0)
-                <p class="p-5 text-sm text-gray-500">Belum ada pendaftar terverifikasi pada periode ini.</p>
+                <p class="p-5 text-sm text-gray-500">{{ request()->hasAny(['search', 'placement', 'batch_id']) ? 'Tidak ada pendaftar yang sesuai filter.' : 'Belum ada pendaftar terverifikasi pada periode ini.' }}</p>
             @else
                 <div class="overflow-x-auto">
                     <table class="table-cards min-w-full divide-y divide-gray-200 text-sm">
@@ -161,7 +185,7 @@
                     </table>
                 </div>
                 @if (is_object($registrations) && method_exists($registrations, 'links'))
-                    <div class="border-t border-gray-100 p-4">{{ $registrations->links() }}</div>
+                    <x-admin.list-footer :paginator="$registrations" class="border-t border-gray-100 p-4" />
                 @endif
             @endif
         </section>

@@ -16,41 +16,55 @@
             @endforeach
         </div>
 
-        <form method="GET" class="rounded-xl border border-gray-200 bg-white p-5 shadow-xs grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div class="md:col-span-2">
-                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-600 mb-1">Cari</label>
-                <input name="search" type="search" aria-label="Nomor pendaftaran atau nama" value="{{ request('search') }}" placeholder="Nomor pendaftaran atau nama" class="w-full rounded-lg border-gray-300 text-sm">
-            </div>
-            <div>
-                <label class="block text-xs font-semibold uppercase tracking-wide text-gray-600 mb-1">Status dokumen</label>
-                <select name="verification_status" class="w-full rounded-lg border-gray-300 text-sm">
+        <x-admin.status-tabs
+            label="Saring menurut antrean"
+            param="queue"
+            :current="$queueState"
+            :tabs="['' => 'Semua', 'ready' => 'Siap diperiksa', 'correction' => 'Menunggu perbaikan', 'blocked' => 'Belum siap', 'completed' => 'Sudah disahkan']"
+            :counts="['' => array_sum($queueCounts)] + $queueCounts"
+        />
+
+        <form method="GET" action="{{ route('admin.document-verification.index') }}" class="grid grid-cols-2 gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-xs lg:grid-cols-4">
+            <label class="col-span-2 text-sm font-medium text-gray-700 lg:col-span-1">Cari
+                <input name="search" type="search" value="{{ $search }}" placeholder="Nomor pendaftaran atau nama" class="mt-1 w-full rounded-lg border-gray-300 text-sm">
+            </label>
+            <label class="text-sm font-medium text-gray-700">Periode
+                <select name="period_id" class="mt-1 w-full rounded-lg border-gray-300 text-sm">
+                    <option value="all">Semua periode</option>
+                    @foreach ($periods as $period)
+                        <option value="{{ $period->id }}" @selected($periodId === $period->id)>{{ $period->name }} ({{ $period->academic_year }})</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="text-sm font-medium text-gray-700">Jalur
+                <select name="pathway" class="mt-1 w-full rounded-lg border-gray-300 text-sm">
+                    <option value="">Semua jalur</option>
+                    <option value="umum" @selected(request('pathway') === 'umum')>Umum</option>
+                    <option value="prestasi" @selected(request('pathway') === 'prestasi')>Undangan</option>
+                </select>
+            </label>
+            <label class="text-sm font-medium text-gray-700">Program
+                <select name="program_id" class="mt-1 w-full rounded-lg border-gray-300 text-sm">
+                    <option value="">Semua program</option>
+                    @foreach ($programs as $program)
+                        <option value="{{ $program->id }}" @selected(request()->integer('program_id') === $program->id)>{{ $program->name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="text-sm font-medium text-gray-700">Status dokumen
+                <select name="verification_status" class="mt-1 w-full rounded-lg border-gray-300 text-sm">
                     <option value="">Semua status</option>
                     @foreach ($statuses as $status)
                         <option value="{{ $status->value }}" @selected(request('verification_status') === $status->value)>{{ $status->label() }}</option>
                     @endforeach
                 </select>
-            </div>
+            </label>
             <div class="flex items-end gap-2">
                 @if ($queueState)<input type="hidden" name="queue" value="{{ $queueState }}">@endif
-                <button class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">Filter</button>
-                <a href="{{ route('admin.document-verification.index') }}" class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Reset</a>
+                <button class="min-h-11 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">Filter</button>
+                <a href="{{ route('admin.document-verification.index') }}" class="inline-flex min-h-11 items-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Reset</a>
             </div>
         </form>
-
-        <nav class="flex gap-2 overflow-x-auto pb-1" aria-label="Saring menurut antrean">
-            @foreach ([null => 'Semua', 'ready' => 'Siap diperiksa', 'correction' => 'Menunggu perbaikan', 'blocked' => 'Belum siap', 'completed' => 'Sudah disahkan'] as $key => $label)
-                @php $isCurrent = (string) $queueState === (string) $key; @endphp
-                <a
-                    href="{{ route('admin.document-verification.index', array_filter([...request()->except('page', 'queue'), 'queue' => $key])) }}"
-                    @if ($isCurrent) aria-current="true" @endif
-                    @class([
-                        'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-colors',
-                        'border-primary-600 bg-primary-600 text-white' => $isCurrent,
-                        'border-gray-300 bg-white text-gray-700 hover:bg-gray-100' => ! $isCurrent,
-                    ])
-                >{{ $label }} <span class="tabular-nums">{{ $key === '' ? array_sum($queueCounts) : $queueCounts[$key] }}</span></a>
-            @endforeach
-        </nav>
 
         @if ($errors->any())
             <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -204,7 +218,7 @@
                 <div class="rounded-xl border border-dashed border-gray-300 bg-white px-5 py-10 text-center text-sm text-gray-500">Tidak ada pendaftaran terkirim yang sesuai filter.</div>
             @endforelse
         </div>
-        {{ $registrations->links() }}
+        <x-admin.list-footer :paginator="$registrations" />
     </div>
     <script>
         (() => {

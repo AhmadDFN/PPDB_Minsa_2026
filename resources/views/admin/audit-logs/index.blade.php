@@ -60,7 +60,7 @@
                     </tbody>
                 </table>
             </div>
-            @if ($activities->hasPages())<div class="border-t border-gray-200 px-5 py-4">{{ $activities->withQueryString()->links() }}</div>@endif
+            <x-admin.list-footer :paginator="$activities" class="border-t border-gray-200 px-5 py-4" />
         </div>
     </div>
 </x-layouts.admin>

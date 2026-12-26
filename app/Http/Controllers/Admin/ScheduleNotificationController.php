@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\OutboxStatus;
 use App\Jobs\ProcessOutboxMessageJob;
 use App\Models\AdmissionPeriod;
 use App\Models\CommunicationOutbox;
@@ -11,6 +12,8 @@ use App\Models\InterviewBatch;
 use App\Models\NonConsentContactLog;
 use App\Services\Communication\CommunicationMessageTemplateService;
 use App\Services\Communication\ScheduleNotificationService;
+use App\Support\ListFilter;
+use App\Support\ListPageSize;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -104,18 +107,22 @@ class ScheduleNotificationController
             ));
     }
 
-    public function status(InterviewBatch $interviewBatch): View
+    public function status(Request $request, InterviewBatch $interviewBatch): View
     {
+        $status = OutboxStatus::tryFrom(ListFilter::text($request, 'status'));
         $entries = CommunicationOutbox::query()
             ->where('interview_batch_id', $interviewBatch->id)
+            ->when($status !== null, fn (Builder $query) => $query->where('status', $status->value))
             ->with(['registration.applicant'])
             ->latest('id')
-            ->get();
+            ->paginate(ListPageSize::resolve($request))
+            ->withQueryString();
 
         return view('admin.schedule-notifications.status', [
             'batch' => $interviewBatch,
             'summary' => $this->service->getSummary($interviewBatch),
             'entries' => $entries,
+            'status' => $status?->value,
         ]);
     }
 

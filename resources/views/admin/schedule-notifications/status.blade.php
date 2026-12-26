@@ -35,11 +35,20 @@
             </form>
         </x-ui.card>
 
+        <x-admin.status-tabs
+            label="Saring menurut status pengiriman"
+            param="status"
+            :current="$status"
+            :tabs="['' => 'Semua', 'pending' => 'Menunggu', 'processing' => 'Memproses', 'sent' => 'Terkirim', 'failed' => 'Gagal', 'unknown' => 'Tidak Pasti']"
+            :counts="['' => $summary['total'] ?? 0] + $summary"
+        />
+
         {{-- Detail list --}}
         <div class="overflow-x-auto bg-white rounded-lg shadow-sm ring-1 ring-gray-900/5">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>
+                        <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Nama</th>
                         <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Telepon</th>
                         <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
                         <th class="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Attempt</th>
@@ -49,6 +58,7 @@
                 <tbody class="divide-y divide-gray-200">
                     @foreach ($entries as $entry)
                         <tr>
+                            <td class="px-4 py-2 text-sm font-medium text-gray-900">{{ $entry->registration?->applicant?->full_name ?? '-' }}</td>
                             <td class="px-4 py-2 text-sm text-gray-900">{{ $entry->recipient_phone }}</td>
                             <td class="px-4 py-2 text-sm">
                                 @foreach (['pending' => 'text-gray-800 bg-gray-50', 'processing' => 'text-blue-800 bg-blue-50', 'sent' => 'text-green-800 bg-green-50', 'failed' => 'text-red-800 bg-red-50', 'unknown' => 'text-amber-800 bg-amber-50'] as $status => $badgeClasses)
@@ -64,5 +74,6 @@
                 </tbody>
             </table>
         </div>
+        <x-admin.list-footer :paginator="$entries" />
     </div>
 </x-layouts.admin>

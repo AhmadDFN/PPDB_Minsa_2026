@@ -88,6 +88,7 @@
         @empty
             <p>Tidak ada pendaftar sesuai filter.</p>
         @endforelse
+        <x-admin.per-page :total="$page['total']" :value="$page['per_page']" />
         <nav class="flex items-center justify-between text-sm" aria-label="Halaman rekap">
             @if ($page['prev_page_url']) <a class="underline" href="{{ $page['prev_page_url'] }}">Sebelumnya</a> @endif
             <span>Halaman {{ $page['current_page'] }} / {{ $page['last_page'] }}</span>

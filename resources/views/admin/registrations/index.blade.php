@@ -6,6 +6,30 @@
         </div>
     </x-slot:header>
 
+    <form method="GET" action="{{ route('admin.registrations.index') }}" class="mb-6 grid grid-cols-2 gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-xs lg:grid-cols-4">
+        <label class="col-span-2 text-sm font-medium text-gray-700 lg:col-span-1">Cari
+            <input name="search" type="search" value="{{ $search }}" placeholder="Nomor pendaftaran atau nama" class="mt-1 w-full rounded-lg border-gray-300 text-sm">
+        </label>
+        <label class="text-sm font-medium text-gray-700">Periode
+            <select name="period_id" class="mt-1 w-full rounded-lg border-gray-300 text-sm">
+                <option value="">Semua periode</option>
+                @foreach ($periods as $period)
+                    <option value="{{ $period->id }}" @selected(request()->integer('period_id') === $period->id)>{{ $period->name }} ({{ $period->academic_year }})</option>
+                @endforeach
+            </select>
+        </label>
+        <label class="text-sm font-medium text-gray-700">Akses edit ulang
+            <select name="access" class="mt-1 w-full rounded-lg border-gray-300 text-sm">
+                <option value="">Semua</option>
+                <option value="active" @selected(request('access') === 'active')>Sedang aktif</option>
+            </select>
+        </label>
+        <div class="flex items-end gap-2">
+            <button class="min-h-11 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700">Filter</button>
+            <a href="{{ route('admin.registrations.index') }}" class="inline-flex min-h-11 items-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700">Reset</a>
+        </div>
+    </form>
+
     <x-ui.card class="overflow-hidden p-0">
         <div class="overflow-x-auto">
             <table class="table-cards min-w-full divide-y divide-gray-200 text-sm">
@@ -43,15 +67,15 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-5 py-12 text-center text-gray-500">Belum ada pendaftaran terkirim.</td>
+                            <td colspan="5" class="px-5 py-12 text-center text-gray-500">Tidak ada pendaftaran terkirim yang sesuai.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        @if ($registrations->hasPages())
-            <div class="border-t border-gray-100 px-5 py-4">{{ $registrations->links() }}</div>
+        @if ($registrations->isNotEmpty())
+            <x-admin.list-footer :paginator="$registrations" class="border-t border-gray-100 px-5 py-4" />
         @endif
     </x-ui.card>
 </x-layouts.admin>

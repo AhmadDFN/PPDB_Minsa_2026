@@ -12,6 +12,7 @@ use App\Models\Registration;
 use App\Services\Interview\InterviewAccessService;
 use App\Services\Interview\InterviewAttendanceService;
 use App\Services\Interview\InterviewScheduleService;
+use App\Support\ListPageSize;
 use App\Support\ScannedRegistrationNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +37,7 @@ class InterviewAttendanceController extends Controller
             $rows = Registration::query()->where('admission_period_id', $period->id)->where($field, $batch->id)
                 ->whereNotNull('registration_number')->with('applicant:id,full_name')
                 ->when($number !== '', fn ($q) => $q->where('registration_number', $number))
-                ->orderBy('queue_sequence')->orderBy('id')->paginate(20)->withQueryString()
+                ->orderBy('queue_sequence')->orderBy('id')->paginate(ListPageSize::resolve($request))->withQueryString()
                 ->through(function (Registration $registration) use ($request, $service, $batch): array {
                     $status = null;
                     try {
