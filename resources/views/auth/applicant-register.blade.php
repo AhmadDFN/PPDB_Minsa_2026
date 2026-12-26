@@ -13,9 +13,10 @@
                 @if ($closedNotice !== null)
                     <div role="status" class="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300">
                         <p class="font-semibold">{{ $closedNotice }}.</p>
-                        <p class="mt-1">Formulir ini hanya menerima pendaftar Jalur Umum. Jika menerima undangan dari madrasah, pindai kode QR pada undangan tersebut.</p>
+                        <p class="mt-1">{{ $notYetOpen ? 'Formulir Jalur Umum akan tampil di halaman ini setelah pendaftaran dibuka.' : 'Formulir ini hanya menerima pendaftar Jalur Umum.' }} Jika menerima undangan dari madrasah, pindai kode QR pada undangan tersebut.</p>
                     </div>
                 @endif
+                @unless ($notYetOpen)
                 <div class="bg-emerald-600/10 border border-emerald-600/30 rounded-xl p-4 mb-6">
                     <div class="flex items-start gap-3">
                         <svg class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -34,6 +35,7 @@
                     @include('auth.partials.registration-fields')
                 </form>
                 @include('auth.partials.registration-submit-script')
+                @endunless
                 <div class="mt-6 pt-6 border-t border-ink/10 text-center">
                     <p class="text-sm text-text-secondary">Sudah pernah mendaftar?
                         <a href="{{ route('login') }}" class="font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">Masuk di sini</a>

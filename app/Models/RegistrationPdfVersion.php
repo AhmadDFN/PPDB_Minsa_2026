@@ -67,6 +67,15 @@ class RegistrationPdfVersion extends Model
             && ($this->schedule_revision === null || $this->schedule_revision !== $this->registration->schedule_revision
                 || ! $this->registration->isVerified()
                 || $this->registration->activeReopenWindow()->exists()
+                || $this->sessionChangedSincePrint()
                 || ! app(InterviewScheduleService::class)->allRequiredPublished($this->registration));
+    }
+
+    /** Session hours can be edited without a new schedule revision, but the PDF prints them. */
+    private function sessionChangedSincePrint(): bool
+    {
+        return InterviewBatch::query()
+            ->whereIn('id', array_filter([$this->registration->interview_batch_id, $this->registration->psychology_batch_id]))
+            ->where('updated_at', '>', $this->generated_at)->exists();
     }
 }

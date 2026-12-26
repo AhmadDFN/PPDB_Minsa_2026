@@ -143,8 +143,15 @@ class PrestasiInvitationService
     {
         return $period->is_active && $period->status === AdmissionPeriodStatus::ACTIVE
             && $period->prestasi_start_date !== null && $period->prestasi_end_date !== null
-            && $period->start_date !== null && $period->prestasi_start_date->lt($period->prestasi_end_date)
-            && $period->prestasi_end_date->lt($period->start_date) && $period->prestasi_end_date->isFuture();
+            && $period->prestasi_start_date->lt($period->prestasi_end_date) && $period->prestasi_end_date->isFuture();
+    }
+
+    /** Invitations issued until the end of the window follow it when it moves; a shorter expiry was chosen on purpose. */
+    public function moveExpiryWithWindow(AdmissionPeriod $period, \DateTimeInterface $oldEnd, \DateTimeInterface $newEnd): void
+    {
+        PrestasiInvitationBatch::query()->where('admission_period_id', $period->id)->where('expires_at', $oldEnd)->update(['expires_at' => $newEnd]);
+        PrestasiInvitation::query()->where('admission_period_id', $period->id)->where('expires_at', $oldEnd)
+            ->whereIn('status', [PrestasiInvitation::STATUS_ISSUED, PrestasiInvitation::STATUS_RESERVED])->update(['expires_at' => $newEnd]);
     }
 
     /**

@@ -31,7 +31,8 @@ class InterviewBatch extends Model
     protected function casts(): array
     {
         return [
-            'interview_date' => 'date',
+            // Without a format, JSON carries the UTC instant, which is the previous day in WIB.
+            'interview_date' => 'date:Y-m-d',
             'quota' => 'integer',
             'sequence_start' => 'integer',
             'sequence_end' => 'integer',

@@ -7,6 +7,7 @@ namespace Tests\Feature\Auth;
 use App\Enums\AccountStatus;
 use App\Enums\AccountType;
 use App\Enums\OtpPurpose;
+use App\Models\AdmissionPeriod;
 use App\Models\User;
 use App\Services\Authentication\Delivery\ArrayOtpDelivery;
 use App\Services\Authentication\OtpService;
@@ -64,6 +65,7 @@ class OtpActivationTest extends TestCase
         $response->assertSee('Verifikasi Nomor WhatsApp');
         $response->assertSee('0812*****890');
         $response->assertSee('Pesan WhatsApp mungkin tidak langsung tiba.');
+        AdmissionPeriod::factory()->active()->create();
         $this->get(route('register'))->assertSee('Memproses pendaftaran');
     }
 

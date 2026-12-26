@@ -37,6 +37,7 @@ class ApplicantRegisterController extends Controller
 
         return view('auth.applicant-register', [
             'closedNotice' => $period ? $period->publicRegistrationNotice() : 'Pendaftaran belum dibuka',
+            'notYetOpen' => $period === null || $period->start_date->isFuture(),
         ]);
     }
 

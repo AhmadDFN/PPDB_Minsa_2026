@@ -86,7 +86,7 @@ class PpdbConfigurationManagementTest extends TestCase
         $this->assertDatabaseHas('admission_periods', ['name' => 'Periode Format', 'academic_year' => '2027/2028']);
     }
 
-    public function test_used_period_cannot_change_historical_dates(): void
+    public function test_used_period_can_still_change_its_dates(): void
     {
         $actor = $this->admin('superadmin');
         $period = AdmissionPeriod::factory()->create();
@@ -94,7 +94,9 @@ class PpdbConfigurationManagementTest extends TestCase
 
         $this->actingAs($actor)->put(route('admin.admission-periods.update', $period), [
             'name' => $period->name, 'academic_year' => $period->academic_year, 'start_date' => $period->start_date->copy()->addDay()->format('Y-m-d H:i:s'), 'end_date' => $period->end_date->format('Y-m-d H:i:s'), 'age_reference_date' => $period->age_reference_date->format('Y-m-d'), 'status' => $period->status->value,
-        ])->assertSessionHas('error');
+        ])->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $this->assertTrue($period->start_date->copy()->addDay()->eq($period->fresh()->start_date));
     }
 
     public function test_metadata_update_with_same_calendar_dates_is_allowed_for_used_period(): void

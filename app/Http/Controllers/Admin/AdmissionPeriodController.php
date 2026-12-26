@@ -9,6 +9,7 @@ use App\Enums\AdmissionPeriodStatus;
 use App\Models\AdmissionPeriod;
 use App\Models\User;
 use App\Services\AdminConfigurationAuditService;
+use App\Services\Authentication\PrestasiInvitationService;
 use App\Services\Document\DocumentRequirementService;
 use App\Services\Document\DocumentUploadService;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +22,7 @@ use Throwable;
 
 class AdmissionPeriodController
 {
-    public function __construct(private readonly AdminConfigurationAuditService $audit) {}
+    public function __construct(private readonly AdminConfigurationAuditService $audit, private readonly PrestasiInvitationService $invitations) {}
 
     public function index(): View
     {
@@ -71,19 +72,17 @@ class AdmissionPeriodController
     {
         $data = $this->validated($request);
         $before = $this->snapshot($admissionPeriod);
-        if ($admissionPeriod->registrations()->exists() && ($this->calendarDate($data['start_date']) !== $admissionPeriod->start_date?->toDateString() || $this->calendarDate($data['end_date']) !== $admissionPeriod->end_date?->toDateString() || $data['academic_year'] !== $admissionPeriod->academic_year)) {
-            return back()->withInput()->with('error', 'Periode yang sudah memiliki pendaftar tidak dapat mengubah tanggal atau tahun akademik.');
+        if ($data['academic_year'] !== $admissionPeriod->academic_year && $admissionPeriod->registrations()->exists()) {
+            return back()->withInput()->with('error', 'Tahun akademik tidak dapat diubah setelah ada pendaftar.');
         }
         try {
             DB::transaction(function () use ($admissionPeriod, $data, $request, $before): void {
                 $admissionPeriod = AdmissionPeriod::query()->lockForUpdate()->findOrFail($admissionPeriod->id);
-                $this->validatePrivateCalendar($data, $admissionPeriod);
-                if ($admissionPeriod->registrations()->exists()
-                    && ($this->calendarDate($data['start_date']) !== $admissionPeriod->start_date?->toDateString()
-                        || $this->calendarDate($data['end_date']) !== $admissionPeriod->end_date?->toDateString()
-                        || $data['academic_year'] !== $admissionPeriod->academic_year)) {
-                    throw ValidationException::withMessages(['start_date' => 'Periode dengan pendaftar tidak dapat diubah.']);
+                $this->validatePrivateCalendar($data);
+                if ($data['academic_year'] !== $admissionPeriod->academic_year && $admissionPeriod->registrations()->exists()) {
+                    throw ValidationException::withMessages(['academic_year' => 'Tahun akademik tidak dapat diubah setelah ada pendaftar.']);
                 }
+                $oldInvitationEnd = $admissionPeriod->prestasi_end_date;
                 $before = $this->snapshot($admissionPeriod);
                 $private = array_intersect_key($data, array_flip(['prestasi_start_date', 'prestasi_end_date']));
                 // Indeks unik hanya mengizinkan satu periode aktif, jadi lepaskan yang lama lebih dulu.
@@ -93,6 +92,9 @@ class AdmissionPeriodController
                 }
                 $admissionPeriod->fill(array_diff_key($data, $private));
                 $admissionPeriod->forceFill($private)->save();
+                if ($oldInvitationEnd !== null && $admissionPeriod->prestasi_end_date !== null && ! $oldInvitationEnd->eq($admissionPeriod->prestasi_end_date)) {
+                    $this->invitations->moveExpiryWithWindow($admissionPeriod, $oldInvitationEnd, $admissionPeriod->prestasi_end_date);
+                }
                 $admissionPeriod->ensureInterviewStages();
                 if ($private !== [] && $admissionPeriod->prestasi_start_date !== null) {
                     $this->ensureInvitationRequirements($admissionPeriod, $request->user());
@@ -163,23 +165,13 @@ class AdmissionPeriodController
         return $data;
     }
 
-    private function validatePrivateCalendar(array $data, ?AdmissionPeriod $existing = null): void
+    /** Owner decision, 26 Dec 2026: dates stay editable at any time and may overlap with Umum. */
+    private function validatePrivateCalendar(array $data): void
     {
-        $start = array_key_exists('prestasi_start_date', $data) ? $data['prestasi_start_date'] : $existing?->prestasi_start_date;
-        $end = array_key_exists('prestasi_end_date', $data) ? $data['prestasi_end_date'] : $existing?->prestasi_end_date;
-        $start = $start === null ? null : Carbon::parse($start);
-        $end = $end === null ? null : Carbon::parse($end);
-        if (($start === null) !== ($end === null) || ($start !== null && (! $start->lt($end) || ! $end->lt(Carbon::parse($data['start_date']))))) {
-            throw ValidationException::withMessages(['prestasi_start_date' => 'Jalur Undangan harus dimulai dan berakhir sebelum Jalur Umum dibuka.']);
-        }
-
-        if ($existing && $existing->registrations()->exists()) {
-            $changed = $start?->toDateTimeString() !== $existing->prestasi_start_date?->toDateTimeString()
-                || $end?->toDateTimeString() !== $existing->prestasi_end_date?->toDateTimeString();
-            if ($changed || ($existing->prestasi_start_date !== null
-                && (! Carbon::parse($data['start_date'])->eq($existing->start_date) || ! Carbon::parse($data['end_date'])->eq($existing->end_date)))) {
-                throw ValidationException::withMessages(['prestasi_start_date' => 'Kalender jalur tidak dapat diubah setelah memiliki pendaftar.']);
-            }
+        $start = $data['prestasi_start_date'] ?? null;
+        $end = $data['prestasi_end_date'] ?? null;
+        if (($start === null) !== ($end === null) || ($start !== null && ! Carbon::parse($start)->lt(Carbon::parse($end)))) {
+            throw ValidationException::withMessages(['prestasi_start_date' => 'Isi kedua waktu Jalur Undangan, dan waktu selesai harus setelah waktu mulai.']);
         }
     }
 
@@ -224,10 +216,5 @@ class AdmissionPeriodController
     private function snapshot(AdmissionPeriod $period): array
     {
         return ['name' => $period->name, 'academic_year' => $period->academic_year, 'start_date' => $period->start_date?->toISOString(), 'end_date' => $period->end_date?->toISOString(), 'age_reference_date' => $period->age_reference_date?->toDateString(), 'prestasi_start_date' => $period->prestasi_start_date?->toISOString(), 'prestasi_end_date' => $period->prestasi_end_date?->toISOString(), 'status' => $period->status?->value, 'is_active' => $period->is_active];
-    }
-
-    private function calendarDate(string $value): string
-    {
-        return Carbon::parse($value)->toDateString();
     }
 }
