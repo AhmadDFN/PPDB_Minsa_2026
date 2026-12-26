@@ -9,9 +9,7 @@
     {{-- Sidebar Header --}}
     <div class="h-16 px-6 flex items-center justify-between border-b border-gray-100 bg-white">
         <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-lg bg-primary-600 text-white flex items-center justify-center font-bold text-sm shadow-xs">
-                <span>M1</span>
-            </div>
+            <img src="{{ asset('images/logo-minsatama.png') }}" alt="" class="w-9 h-9 object-contain shrink-0" width="36" height="36">
             <div class="flex flex-col">
                 <span class="text-xs font-bold tracking-tight text-gray-900 uppercase">Panel Admin PPDBM</span>
                 <span class="text-[11px] text-gray-500 font-medium">Operasional Pendaftaran</span>

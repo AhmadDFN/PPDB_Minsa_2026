@@ -8,7 +8,6 @@
     <title>{{ isset($title) ? $title . ' — ' : '' }}Portal Pewawancara — PPDBM MIN 1 Kota Madiun</title>
 
     <link rel="icon" type="image/png" href="{{ asset('images/logo-minsatama.png') }}">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
     @include('partials.theme-head')
     @fonts
