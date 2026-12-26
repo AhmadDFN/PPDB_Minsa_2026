@@ -166,6 +166,7 @@
                                         <div class="text-[11px] font-mono text-gray-500 mt-0.5">
                                             NIK: {{ $reg->applicant?->user?->getMaskedNik() ?? '—' }}
                                         </div>
+                                        <x-ui.whatsapp-link :phone="$reg->applicant?->user?->phone" :name="$reg->applicant?->full_name" class="mt-1.5" />
                                     </td>
 
                                     {{-- Usia Siswa (runtime: saat ini + pada tanggal acuan periode) --}}

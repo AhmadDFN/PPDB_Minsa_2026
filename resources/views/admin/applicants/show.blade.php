@@ -40,6 +40,7 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                <x-ui.whatsapp-link :phone="$applicant?->user?->phone" :name="$applicant?->full_name" />
                 @can('verify_documents')
                     @if ($registration->isSubmitted() && ! $registration->isVerified())
                         <a href="{{ route('admin.document-verification.index', ['period_id' => $registration->admission_period_id, 'registration_id' => $registration->id]) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-primary-700">

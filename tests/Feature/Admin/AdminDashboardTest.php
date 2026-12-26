@@ -19,6 +19,7 @@ use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Route;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class AdminDashboardTest extends TestCase
@@ -108,6 +109,31 @@ class AdminDashboardTest extends TestCase
         $trend = $response->viewData('submissionTrend');
         $this->assertCount(7, $trend);
         $this->assertSame(1, collect($trend)->sum('count'));
+    }
+
+    public function test_latest_submissions_offer_a_whatsapp_chat_only_to_staff_who_may_view_applicants(): void
+    {
+        $period = $this->createActivePeriod();
+        $program = Program::factory()->create(['code' => 'REGULER', 'name' => 'Program Reguler']);
+        $periodProgram = AdmissionPeriodProgram::factory()->create([
+            'admission_period_id' => $period->id,
+            'program_id' => $program->id,
+            'is_active' => true,
+        ]);
+        $this->createRegistration($period, $periodProgram, RegistrationStatus::SUBMITTED, 'Siswa Terbaru', now());
+        User::query()->where('account_type', AccountType::APPLICANT)->update(['phone' => '081298765432']);
+        $admin = $this->createAdminUser('admin_ppdb');
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('href="https://wa.me/6281298765432"', false);
+
+        Role::findByName('admin_ppdb')->revokePermissionTo('view_applicants');
+
+        $this->actingAs($admin->fresh())->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Siswa Terbaru')
+            ->assertDontSee('wa.me');
     }
 
     public function test_admin_without_view_dashboard_permission_is_forbidden(): void
