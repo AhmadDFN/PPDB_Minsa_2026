@@ -3,6 +3,7 @@
 > Keputusan aktif: backend V2 P09 adalah PPDBM. LiveTest Senin memakai UI Blade; migrasi penuh Svelte dilanjutkan setelah Senin. WatZap adalah provider target aktif, tetapi kredensial dan aktivasi operasional menunggu Owner. D12 mewajibkan rekomendasi dan piagam terpisah pada Prestasi. Tahap wawancara: BTA, Calistung, Psikologi (khusus Unggulan). Pengumuman di luar aplikasi. Deployment tetap HOLD.
 
 - **Keputusan Owner, 25 Des 2026:** tahap khusus Unggulan boleh di hari yang sama dengan BTA dan Calistung, dengan jam mulai pada atau setelah sesi umum selesai.
+- **Keputusan Owner, 26 Des 2026:** jadwal pendaftaran dan jam sesi tidak terkunci setelah ada pendaftar, dan Jalur Undangan boleh tumpang tindih dengan Jalur Umum. Tahun akademik tetap terkunci karena menjadi awalan nomor resmi.
 
 **25 Des 2026 — perbaikan tampilan (13 temuan tinjauan UI), belum deploy:** pilihan formulir wali tidak lagi terisi otomatis, pesan sistem berbahasa Indonesia (`lang/id`), tabel panel petugas menjadi kartu di HP, sidebar lengket di laptop, dan daftar berkas verifikasi dilipat. PHPUnit SQLite 954 lulus/29 dilewati; tes khusus MySQL tidak dijalankan.
 

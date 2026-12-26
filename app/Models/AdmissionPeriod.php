@@ -120,9 +120,14 @@ class AdmissionPeriod extends Model
             return null;
         }
 
-        return $this->start_date->isFuture()
-            ? 'Pendaftaran dibuka '.$this->start_date->translatedFormat('d F Y')
-            : 'Pendaftaran sudah ditutup';
+        if (! $this->start_date->isFuture()) {
+            return 'Pendaftaran sudah ditutup';
+        }
+
+        $opensAtMidnight = $this->start_date->format('H:i') === '00:00';
+
+        return 'Pendaftaran dibuka '.$this->start_date->translatedFormat('d F Y')
+            .($opensAtMidnight ? '' : ' pukul '.$this->start_date->format('H.i').' WIB');
     }
 
     /** Public calendar remains isOpen(). Private dates are never public countdown input. */
@@ -138,8 +143,8 @@ class AdmissionPeriod extends Model
         $start = $this->prestasi_start_date;
         $end = $this->prestasi_end_date;
 
-        return $start !== null && $end !== null && $this->start_date !== null
-            && $start->lt($end) && $end->lt($this->start_date)
+        // Owner decision, 26 Dec 2026: the two windows may overlap.
+        return $start !== null && $end !== null && $start->lt($end)
             && Carbon::now()->between($start, $end);
     }
 }

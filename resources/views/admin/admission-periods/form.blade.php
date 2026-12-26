@@ -26,10 +26,11 @@
     @if (auth()->user()?->getRoleNames()->all() === ['superadmin'])
         <label class="text-sm font-semibold">Mulai Jalur Undangan (khusus undangan)
             <input type="datetime-local" name="prestasi_start_date" value="{{ old('prestasi_start_date', $privateDateValue($period->prestasi_start_date)) }}" class="mt-1 w-full rounded-lg border-gray-300">
-            <span class="mt-1 block text-xs font-normal text-gray-500">Harus berakhir sebelum Jalur Umum dimulai. Jadwal ini hanya terlihat oleh staf dan penerima undangan. Atur sebelum ada pendaftar, karena sesudahnya terkunci.</span>
+            <span class="mt-1 block text-xs font-normal text-gray-500">Hanya terlihat oleh staf dan penerima undangan. Waktunya boleh bersamaan dengan Jalur Umum.</span>
         </label>
         <label class="text-sm font-semibold">Selesai Jalur Undangan (khusus undangan)
             <input type="datetime-local" name="prestasi_end_date" value="{{ old('prestasi_end_date', $privateDateValue($period->prestasi_end_date)) }}" class="mt-1 w-full rounded-lg border-gray-300">
+            <span class="mt-1 block text-xs font-normal text-gray-500">Bisa diperpanjang kapan saja. Undangan yang berlaku sampai waktu ini ikut diperpanjang.</span>
         </label>
     @endif
     <label class="text-sm font-semibold">Tanggal Acuan Usia Awal Tahun Ajaran

@@ -27,6 +27,11 @@ class PathwayFoundationTest extends TestCase
         $this->assertFalse($period->isOpen());
         $this->assertFalse($period->isOpenForPathway('forged'));
         $period->forceFill(['prestasi_end_date' => now()->addDays(3)])->save();
+        $this->assertTrue($period->fresh()->isOpenForPathway('prestasi'));
+        $period->forceFill(['start_date' => now()->subHour()])->save();
+        $this->assertTrue($period->fresh()->isOpenForPathway('prestasi'));
+        $this->assertTrue($period->fresh()->isOpenForPathway('umum'));
+        $period->forceFill(['prestasi_end_date' => now()->subDays(2)])->save();
         $this->assertFalse($period->fresh()->isOpenForPathway('prestasi'));
     }
 

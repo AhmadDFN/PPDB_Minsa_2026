@@ -51,15 +51,16 @@ class SaveInterviewBatchAction
                 'sequence_end' => ['required', 'integer', 'gte:sequence_start'],
             ])->validate();
             if ($batch && ($batch->assignedCount() > 0 || InterviewRescheduleRequest::query()->where('target_batch_id', $batch->id)->orWhere('old_batch_id', $batch->id)->exists())) {
-                foreach (['schedule_kind', 'sequence_start', 'sequence_end', 'quota', 'reserved_slots', 'is_active', 'title', 'batch_number', 'interview_date', 'start_time', 'end_time'] as $field) {
+                foreach (['schedule_kind', 'sequence_start', 'sequence_end', 'quota', 'reserved_slots', 'is_active', 'title', 'batch_number', 'interview_date'] as $field) {
                     if (! array_key_exists($field, $data)) {
                         continue;
                     }
-                    $old = $field === 'interview_date' ? $batch->interview_date->toDateString() : (in_array($field, ['start_time', 'end_time']) ? substr((string) $batch->{$field}, 0, 5) : $batch->{$field});
+                    $old = $field === 'interview_date' ? $batch->interview_date->toDateString() : $batch->{$field};
                     if ((string) $old !== (string) $data[$field] && ! ($field === 'batch_number' && empty($data[$field]))) {
-                        throw ValidationException::withMessages(['batch' => 'Gelombang dengan penempatan atau riwayat tidak dapat diubah langsung. Pindahkan jadwal melalui operasi penjadwalan.']);
+                        throw ValidationException::withMessages(['batch' => 'Sesi yang sudah berisi peserta hanya dapat diubah jam mulai dan selesainya. Untuk perubahan lain, pindahkan peserta lewat Operasi Penjadwalan.']);
                     }
                 }
+                $this->assertHoursFitOtherSessions($batch, $data);
             }
             $start = (int) $data['sequence_start'];
             $end = (int) $data['sequence_end'];
@@ -126,5 +127,27 @@ class SaveInterviewBatchAction
 
             return $savedBatch;
         });
+    }
+
+    /**
+     * A child's Unggulan session must start after BTA and Calistung end on the same day;
+     * otherwise their published schedule would silently disappear.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function assertHoursFitOtherSessions(InterviewBatch $batch, array $data): void
+    {
+        $isCommon = $batch->schedule_kind === 'common';
+        $conflict = InterviewBatch::query()
+            ->whereIn('id', $batch->scheduledRegistrations()->select($isCommon ? 'psychology_batch_id' : 'interview_batch_id'))
+            ->whereDate('interview_date', $batch->interview_date->toDateString())->get()
+            ->first(fn (InterviewBatch $other): bool => $isCommon
+                ? substr((string) $other->start_time, 0, 5) < $data['end_time']
+                : $data['start_time'] < substr((string) $other->end_time, 0, 5));
+
+        if ($conflict !== null) {
+            $hour = fn (mixed $time): string => str_replace(':', '.', substr((string) $time, 0, 5));
+            throw ValidationException::withMessages(['end_time' => "Jam ini bertabrakan dengan sesi '{$conflict->title}' ({$hour($conflict->start_time)} sampai {$hour($conflict->end_time)}) yang diikuti anak yang sama. Ubah jam sesi itu lebih dulu."]);
+        }
     }
 }

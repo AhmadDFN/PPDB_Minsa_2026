@@ -293,6 +293,52 @@ class P08SchedulingTest extends TestCase
         $this->assertSame($common->id, $reg->fresh()->interview_batch_id);
     }
 
+    /** @return array<string, mixed> */
+    private function batchForm(InterviewBatch $batch, array $changes = []): array
+    {
+        // The edit dialog fills its fields from this same JSON.
+        $json = json_decode((string) json_encode($batch->fresh()), true);
+
+        return array_replace([
+            ...array_intersect_key($json, array_flip(['batch_number', 'title', 'quota', 'sequence_start', 'sequence_end', 'schedule_kind', 'reserved_slots'])),
+            'interview_date' => substr($json['interview_date'], 0, 10),
+            'start_time' => substr($json['start_time'], 0, 5), 'end_time' => substr($json['end_time'], 0, 5), 'is_active' => '1',
+        ], $changes);
+    }
+
+    public function test_session_hours_stay_editable_after_children_are_placed(): void
+    {
+        $super = $this->staff('superadmin');
+        $reg = $this->unggulanRegistration($super);
+        $common = $this->batch($reg, 1, 101, 101, 2);
+        $psychology = $this->batch($reg, 2, 101, 101, 2, 0, 'psychology', 1, '13:00', '14:00');
+        $reg = $this->approve($reg, $this->staff())->fresh();
+        $service = app(InterviewScheduleService::class);
+        $this->actingAs($reg->applicant->user)->post(route('applicant.registration.pdf.final'))->assertSessionHas('success');
+        $version = $reg->pdfVersions()->where('document_type', 'final')->firstOrFail();
+        $this->assertFalse($version->fresh()->isOutdated());
+        $this->travel(5)->minutes();
+        $date = $common->interview_date->toDateString();
+        $this->actingAs($super);
+
+        $this->put(route('admin.interview-batches.update', $common), $this->batchForm($common, ['end_time' => '13:00']))->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->assertSame($date, $common->fresh()->interview_date->toDateString());
+        $this->assertSame('13:00', $service->publishedSchedule($reg->fresh())['common']['end_time']);
+        $this->assertSame($reg->schedule_revision, $reg->fresh()->schedule_revision);
+        $this->assertTrue($version->fresh()->isOutdated());
+
+        // Running into the Unggulan session would silently withdraw the published schedule.
+        $this->put(route('admin.interview-batches.update', $common), $this->batchForm($common, ['end_time' => '13:30']))
+            ->assertSessionHasErrors(['end_time' => "Jam ini bertabrakan dengan sesi 'Synthetic batch 2' (13.00 sampai 14.00) yang diikuti anak yang sama. Ubah jam sesi itu lebih dulu."]);
+        $this->put(route('admin.interview-batches.update', $psychology), $this->batchForm($psychology, ['start_time' => '12:30']))->assertSessionHasErrors('end_time');
+        $this->put(route('admin.interview-batches.update', $psychology), $this->batchForm($psychology, ['start_time' => '13:30', 'end_time' => '15:00']))->assertSessionHasNoErrors();
+        $this->put(route('admin.interview-batches.update', $common), $this->batchForm($common, ['end_time' => '13:30']))->assertSessionHasNoErrors();
+        $this->assertTrue($service->allRequiredPublished($reg->fresh()));
+
+        $this->put(route('admin.interview-batches.update', $common), $this->batchForm($common, ['interview_date' => now()->addDays(3)->toDateString()]))->assertSessionHasErrors('batch');
+        $this->assertSame($date, $common->fresh()->interview_date->toDateString());
+    }
+
     public function test_scope_cancel_reject_withdraw_and_batch_master(): void
     {
         $admin = $this->staff();
