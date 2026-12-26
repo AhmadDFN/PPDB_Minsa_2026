@@ -345,7 +345,7 @@ class InterviewScheduleService
                 ->whereIn('id', Registration::query()->where('admission_period_id', $registration->admission_period_id)
                     ->whereNotNull('verified_at')->whereNotNull('registration_number')->whereColumn('submitted_data_revision', 'data_revision')->whereDoesntHave('activeReopenWindow')->whereNotNull($publication)->where($publication, '<=', now())->select($field))
                 ->orderBy('interview_date')->orderBy('start_time')->get()
-                ->filter(fn (InterviewBatch $batch): bool => $this->schedulesAreCompatible($registration, $batch, $kind) && $this->slotAvailable($batch, $registration->id, $kind, false))
+                ->filter(fn (InterviewBatch $batch): bool => ! $batch->hasEnded() && $this->schedulesAreCompatible($registration, $batch, $kind) && $this->slotAvailable($batch, $registration->id, $kind, false))
                 ->map(fn (InterviewBatch $batch): array => ['id' => $batch->id, 'title' => $batch->title, 'date' => $batch->interview_date->toDateString(), 'start_time' => substr((string) $batch->start_time, 0, 5), 'end_time' => substr((string) $batch->end_time, 0, 5)])->values()->all();
         }
 
@@ -423,7 +423,7 @@ class InterviewScheduleService
         }
         $batches = InterviewBatch::query()->where('admission_period_id', $period->id)->where('schedule_kind', $kind)->where('is_active', true)->where('sequence_start', '<=', $registration->queue_sequence)->where('sequence_end', '>=', $registration->queue_sequence)->orderBy('id')->lockForUpdate()->get();
         foreach ($batches as $batch) {
-            if (! $this->slotAvailable($batch, $registration->id, $kind, true) || ! $this->schedulesAreCompatible($registration, $batch, $kind)) {
+            if ($batch->hasEnded() || ! $this->slotAvailable($batch, $registration->id, $kind, true) || ! $this->schedulesAreCompatible($registration, $batch, $kind)) {
                 continue;
             }
             $this->setAssignment($registration, $kind, $batch);

@@ -181,6 +181,44 @@ class P08SchedulingTest extends TestCase
         $this->assertSame(1, $b->assignedCount());
     }
 
+    public function test_automatic_assignment_skips_a_session_that_has_ended(): void
+    {
+        $this->travelTo(now()->setTime(7, 0));
+        $admin = $this->staff();
+        $running = $this->readyRegistration();
+        $waiting = $this->readyRegistration();
+        $late = $this->readyRegistration();
+        $today = $this->batch($running, 1, 101, 110, 5, day: 0);
+
+        $this->travelTo(now()->setTime(11, 59));
+        $this->assertSame($today->id, $this->approve($running, $admin)->interview_batch_id);
+
+        $this->travelTo(now()->setTime(12, 0));
+        $waiting = $this->approve($waiting, $admin);
+        $this->assertNull($waiting->interview_batch_id);
+        $this->assertNotNull($waiting->registration_number);
+
+        $tomorrow = $this->batch($running, 2, 101, 110, 5, day: 1);
+        $this->assertSame($tomorrow->id, $this->approve($late, $admin)->interview_batch_id);
+    }
+
+    public function test_applicant_is_not_offered_a_session_that_has_ended(): void
+    {
+        $this->travelTo(now()->setTime(7, 0));
+        $admin = $this->staff();
+        $first = $this->readyRegistration();
+        $second = $this->readyRegistration();
+        $today = $this->batch($first, 1, 101, 101, 5, day: 0);
+        $this->batch($first, 2, 102, 102, 5, day: 1);
+        $this->approve($first, $admin);
+        $second = $this->approve($second, $admin);
+        $schedule = app(InterviewScheduleService::class);
+
+        $this->assertSame([$today->id], array_column($schedule->applicantOptions($second)['common'], 'id'));
+        $this->travelTo(now()->setTime(12, 0));
+        $this->assertSame([], $schedule->applicantOptions($second)['common']);
+    }
+
     public function test_unggulan_separate_day_and_scheduled_publication(): void
     {
         $admin = $this->staff();

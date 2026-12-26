@@ -19,7 +19,7 @@ class InterviewBatchFactory extends Factory
             'admission_period_id' => AdmissionPeriod::factory(),
             'batch_number' => fake()->numberBetween(1, 10),
             'title' => 'Gelombang '.fake()->numberBetween(1, 10),
-            'interview_date' => fake()->dateTimeBetween('now', '+30 days'),
+            'interview_date' => fake()->dateTimeBetween('+1 day', '+30 days'),
             'start_time' => '08:00',
             'end_time' => '12:00',
             'quota' => 70,

@@ -61,6 +61,11 @@ class InterviewBatch extends Model
         return $this->schedule_kind === 'psychology' ? $this->psychologyRegistrations() : $this->registrations();
     }
 
+    public function hasEnded(): bool
+    {
+        return $this->interview_date->copy()->setTimeFromTimeString((string) $this->end_time)->lte(now());
+    }
+
     public function assignedCount(): int
     {
         return (int) $this->registrations()->count() + (int) $this->psychologyRegistrations()->count();
