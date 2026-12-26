@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="{{ $metaDescription ?? 'Portal Pendaftaran Peserta Didik Baru (PPDBM) Mandiri MIN 1 Kota Madiun.' }}">
+    <meta name="description" content="{{ $metaDescription ?? 'Portal Pendaftaran Peserta Didik Baru ('.\App\Models\SystemSetting::getShortName().') Mandiri MIN 1 Kota Madiun.' }}">
 
-    <title>{{ isset($title) ? $title . ' — ' : '' }}Portal Pendaftar — MIN 1 Kota Madiun</title>
+    <title>{{ isset($title) ? $title . ' — ' : '' }}Portal Pendaftar — {{ \App\Models\SystemSetting::getInstitutionName() }}</title>
 
     <link rel="icon" type="image/png" href="{{ asset('images/logo-minsatama.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/logo-minsatama.png') }}">

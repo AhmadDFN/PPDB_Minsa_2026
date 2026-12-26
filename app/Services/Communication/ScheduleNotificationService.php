@@ -11,6 +11,7 @@ use App\Models\CommunicationOutbox;
 use App\Models\InterviewBatch;
 use App\Models\NonConsentContactLog;
 use App\Models\Registration;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\Interview\InterviewScheduleService;
 use Illuminate\Support\Collection;
@@ -57,7 +58,7 @@ class ScheduleNotificationService
     public function renderMessage(Registration $reg, InterviewBatch $batch, string $templateKey): string
     {
         return $this->templates->render($templateKey, [
-            'institution_name' => (string) (config('app.name') ?: 'MIN 1 Kota Madiun'),
+            'institution_name' => SystemSetting::getInstitutionName(),
             'applicant_name' => (string) ($reg->applicant?->full_name ?? ''),
             'registration_number' => (string) ($reg->registration_number ?? ''),
             'program_name' => (string) ($reg->admissionPeriodProgram?->program?->name ?? ''),

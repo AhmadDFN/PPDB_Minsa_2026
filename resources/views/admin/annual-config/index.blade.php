@@ -1,5 +1,5 @@
 <x-layouts.admin title="Konfigurasi Tahunan">
-    <x-slot:header><div><p class="text-xs font-bold uppercase tracking-wider text-primary-600">Konfigurasi PPDBM</p><h1 class="text-2xl font-bold text-gray-900">Konfigurasi Tahunan (Draft)</h1><p class="mt-1 text-sm text-gray-500">Pengaturan draft internal per tahun ajaran. Pembekuan (seal) hanya menyimpan riwayat internal — belum ada publikasi.</p></div></x-slot:header>
+    <x-slot:header><div><p class="text-xs font-bold uppercase tracking-wider text-primary-600">Konfigurasi {{ \App\Models\SystemSetting::getShortName() }}</p><h1 class="text-2xl font-bold text-gray-900">Konfigurasi Tahunan (Draft)</h1><p class="mt-1 text-sm text-gray-500">Pengaturan draft internal per tahun ajaran. Pembekuan (seal) hanya menyimpan riwayat internal — belum ada publikasi.</p></div></x-slot:header>
 
     <div class="space-y-4">
         <div class="rounded-xl border border-gray-200 bg-white overflow-x-auto">

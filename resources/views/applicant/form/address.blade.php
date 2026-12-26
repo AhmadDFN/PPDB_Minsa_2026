@@ -1,4 +1,4 @@
-<x-layouts.applicant title="Langkah 2: Alamat Domisili — PPDBM MIN 1 Kota Madiun">
+<x-layouts.applicant title="Langkah 2: Alamat Domisili">
     <x-applicant.form-page :step="2" heading="Alamat Domisili Tempat Tinggal" lead="Isi alamat yang ditempati anak sekarang, sesuai Kartu Keluarga.">
         <x-ui.card class="ap-sheet">
             <form method="POST" action="{{ route('applicant.address.update') }}" class="ap-fields" novalidate>

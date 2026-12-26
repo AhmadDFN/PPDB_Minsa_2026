@@ -16,6 +16,7 @@ use App\Models\Applicant;
 use App\Models\CommunicationConsent;
 use App\Models\PrestasiInvitation;
 use App\Models\Registration;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\Authentication\OtpService;
 use App\Services\Authentication\PrestasiInvitationService;
@@ -74,7 +75,7 @@ class RegisterApplicantAction
             // Sprint 1 #2: no period auto-creation or fallback. Registration is gated
             // on an explicitly activated admission period.
             if ($activePeriod === null) {
-                throw new InvalidArgumentException('Periode pendaftaran belum dibuka. Silakan menunggu informasi resmi dari panitia PPDB.');
+                throw new InvalidArgumentException('Periode pendaftaran belum dibuka. Silakan menunggu informasi resmi dari panitia '.SystemSetting::getShortName().'.');
             }
 
             // P06A: resolve optional Prestasi invitation (never infer pathway
@@ -102,7 +103,7 @@ class RegisterApplicantAction
 
                 // Rule D: Status other than PENDING_ACTIVATION (e.g. SUSPENDED) cannot be recovered
                 if ($existingUser->account_status !== AccountStatus::PENDING_ACTIVATION) {
-                    throw new InvalidArgumentException('Akun dengan NIK ini berstatus ditangguhkan atau tidak dapat dipulihkan. Silakan hubungi panitia PPDBM MIN 1 Kota Madiun.');
+                    throw new InvalidArgumentException('Akun dengan NIK ini berstatus ditangguhkan atau tidak dapat dipulihkan. Silakan hubungi panitia '.SystemSetting::getShortName().' MIN 1 Kota Madiun.');
                 }
 
                 /** @var Applicant|null $applicant */
@@ -111,7 +112,7 @@ class RegisterApplicantAction
                     ->first();
 
                 if (! $applicant) {
-                    throw new InvalidArgumentException('Profil pendaftar untuk NIK ini tidak ditemukan. Silakan hubungi panitia PPDB.');
+                    throw new InvalidArgumentException('Profil pendaftar untuk NIK ini tidak ditemukan. Silakan hubungi panitia '.SystemSetting::getShortName().'.');
                 }
 
                 // Rule B.3: Verify identity matches initial registration
@@ -206,7 +207,7 @@ class RegisterApplicantAction
             if (! $isPrestasi && ! $activePeriod->isOpenForPathway('umum')) {
                 $state = $activePeriod->start_date->isFuture() ? 'belum dibuka' : 'sudah ditutup';
 
-                throw new InvalidArgumentException('Periode pendaftaran jalur Umum '.$state.'. Silakan menunggu informasi resmi dari panitia PPDB.');
+                throw new InvalidArgumentException('Periode pendaftaran jalur Umum '.$state.'. Silakan menunggu informasi resmi dari panitia '.SystemSetting::getShortName().'.');
             }
 
             /** @var User $user */

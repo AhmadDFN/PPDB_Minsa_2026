@@ -1,4 +1,4 @@
-<x-layouts.applicant title="Tinjau Pendaftaran — PPDBM MIN 1 Kota Madiun">
+<x-layouts.applicant title="Tinjau Pendaftaran">
     <x-applicant.form-page :step="7" heading="Periksa dan kirim" lead="Baca ulang semuanya. Pendaftaran baru sampai ke panitia setelah tombol kirim ditekan.">
         @if ($registration?->isSubmitted() && !($canResubmit ?? false))
             <x-ui.card class="border-secondary-500/30 bg-secondary-500/10 p-6">

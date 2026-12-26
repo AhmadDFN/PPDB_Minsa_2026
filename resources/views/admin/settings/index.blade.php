@@ -1,4 +1,4 @@
-<x-layouts.admin title="Pengaturan Sistem — PPDBM Minsatama">
+<x-layouts.admin title="Pengaturan Sistem">
     <div class="space-y-6">
         {{-- Page Header --}}
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -12,7 +12,7 @@
                     Pengaturan Sistem & Branding
                 </h1>
                 <p class="text-xs sm:text-sm text-gray-600">
-                    Konfigurasi nama institusi dan identitas tampilan utama sistem PPDBM.
+                    Konfigurasi nama institusi dan identitas tampilan utama sistem {{ $shortName }}.
                 </p>
             </div>
         </div>
@@ -29,7 +29,7 @@
                     </div>
                     <div>
                         <h2 class="text-sm font-bold text-gray-900">Identitas Nama Institusi</h2>
-                        <p class="text-xs text-gray-500">Digunakan secara dinamis pada header dasbor, pesan WhatsApp OTP & password, serta antarmuka pendaftar.</p>
+                        <p class="text-xs text-gray-500">Dipakai di semua halaman, judul tab browser, pesan WhatsApp, dan email petugas.</p>
                     </div>
                 </div>
             </div>
@@ -39,7 +39,7 @@
 
                 <div>
                     <label for="institution_display_name" class="block text-sm font-semibold text-gray-800 mb-1.5">
-                        Nama Institusi / Judul Aplikasi <span class="text-red-500">*</span>
+                        Nama Lengkap <span class="text-red-500">*</span>
                     </label>
                     <input
                         type="text"
@@ -47,7 +47,7 @@
                         id="institution_display_name"
                         value="{{ old('institution_display_name', $institutionName) }}"
                         class="w-full max-w-xl px-4 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition @error('institution_display_name') border-red-500 ring-1 ring-red-500 @enderror"
-                        placeholder="Contoh: PPDBM MIN 1 KOTA MADIUN"
+                        placeholder="Contoh: {{ \App\Models\SystemSetting::DEFAULT_INSTITUTION_NAME }}"
                         required
                         maxlength="100"
                     >
@@ -55,7 +55,30 @@
                         <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p>
                     @enderror
                     <p class="mt-2 text-xs text-gray-500">
-                        Default: <code>PPDBM MIN 1 KOTA MADIUN</code>. Nama ini akan langsung muncul di pesan WhatsApp dan header aplikasi.
+                        Bawaan: <code>{{ \App\Models\SystemSetting::DEFAULT_INSTITUTION_NAME }}</code>. Muncul di awal pesan WhatsApp, halaman wali, dan judul tab browser.
+                    </p>
+                </div>
+
+                <div>
+                    <label for="application_short_name" class="block text-sm font-semibold text-gray-800 mb-1.5">
+                        Nama Singkat <span class="text-red-500">*</span>
+                    </label>
+                    <input
+                        type="text"
+                        name="application_short_name"
+                        id="application_short_name"
+                        value="{{ old('application_short_name', $shortName) }}"
+                        class="w-full max-w-xl px-4 py-2.5 rounded-xl border border-gray-300 text-gray-900 text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition @error('application_short_name') border-red-500 ring-1 ring-red-500 @enderror"
+                        placeholder="Contoh: {{ \App\Models\SystemSetting::DEFAULT_SHORT_NAME }}"
+                        required
+                        minlength="2"
+                        maxlength="20"
+                    >
+                    @error('application_short_name')
+                        <p class="mt-1.5 text-xs text-red-600 font-medium">{{ $message }}</p>
+                    @enderror
+                    <p class="mt-2 text-xs text-gray-500">
+                        Bawaan: <code>{{ \App\Models\SystemSetting::DEFAULT_SHORT_NAME }}</code>. Muncul di menu, judul halaman, beranda, dan isi pesan. Awalan nomor pendaftaran dan teks persetujuan WhatsApp tidak ikut berubah.
                     </p>
                 </div>
 

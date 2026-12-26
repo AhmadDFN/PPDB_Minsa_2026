@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="{{ $metaDescription ?? 'Sistem Informasi Pendaftaran Peserta Didik Baru (PPDBM) MIN 1 Kota Madiun. Pendaftaran mandiri, transparan, dan terpercaya.' }}">
+    <meta name="description" content="{{ $metaDescription ?? 'Sistem Informasi Pendaftaran Peserta Didik Baru ('.\App\Models\SystemSetting::getShortName().') MIN 1 Kota Madiun. Pendaftaran mandiri, transparan, dan terpercaya.' }}">
 
-    <title>{{ isset($title) ? $title . ' — ' : '' }}{{ config('app.name') }} — MIN 1 Kota Madiun</title>
+    <title>{{ isset($title) ? $title . ' — ' : '' }}{{ \App\Models\SystemSetting::getInstitutionName() }}</title>
 
     <link rel="icon" type="image/png" href="{{ asset('images/logo-minsatama.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/logo-minsatama.png') }}">
@@ -78,7 +78,7 @@
                     </div>
 
                     <p class="text-text-secondary text-xs sm:text-sm leading-relaxed max-w-md">
-                        Sistem Informasi Pendaftaran Peserta Didik Baru (PPDBM) Madrasah Ibtidaiyah Negeri 1 Kota Madiun. Mewujudkan generasi beriman, berakhlak mulia, cerdas, mandiri, dan berwawasan lingkungan.
+                        Sistem Informasi Pendaftaran Peserta Didik Baru ({{ \App\Models\SystemSetting::getShortName() }}) Madrasah Ibtidaiyah Negeri 1 Kota Madiun. Mewujudkan generasi beriman, berakhlak mulia, cerdas, mandiri, dan berwawasan lingkungan.
                     </p>
 
                     <div class="flex flex-wrap items-center gap-2 pt-2">
@@ -97,7 +97,7 @@
                     <h4 class="text-xs font-bold uppercase tracking-wider text-ink">Navigasi Pendaftaran</h4>
                     <ul class="space-y-2.5 text-xs text-text-secondary">
                         <li>
-                            <a href="{{ url('/') }}" class="hover:text-ink transition-colors">Beranda PPDBM</a>
+                            <a href="{{ url('/') }}" class="hover:text-ink transition-colors">Beranda {{ \App\Models\SystemSetting::getShortName() }}</a>
                         </li>
                         <li>
                             <a href="{{ url('/#program') }}" class="hover:text-ink transition-colors">Program Unggulan &amp; Reguler</a>
@@ -143,7 +143,7 @@
             <div class="border-t border-ink/5 mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-text-muted">
                 <p>&copy; {{ date('Y') }} MIN 1 Kota Madiun. Hak Cipta Dilindungi Undang-Undang.</p>
                 <div class="flex items-center gap-4 text-[11px] text-text-muted">
-                    <span>Sistem Informasi PPDBM Minsatama</span>
+                    <span>Sistem Informasi {{ \App\Models\SystemSetting::getShortName() }} Minsatama</span>
                     <span>&bull;</span>
                     <span>Keamanan Data Terenkripsi</span>
                 </div>

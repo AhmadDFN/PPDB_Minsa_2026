@@ -1,4 +1,4 @@
-<x-layouts.applicant title="Langkah 4: Riwayat Pendidikan Asal — PPDBM MIN 1 Kota Madiun">
+<x-layouts.applicant title="Langkah 4: Riwayat Pendidikan Asal">
     <x-applicant.form-page :step="4" heading="Riwayat Pendidikan Asal" lead="TK, RA, atau PAUD yang diikuti anak sebelum mendaftar.">
         <x-ui.card class="ap-sheet">
             @php

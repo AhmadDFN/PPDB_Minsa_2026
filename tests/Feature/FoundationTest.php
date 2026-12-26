@@ -46,7 +46,7 @@ class FoundationTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Pratinjau Fondasi Layout Admin');
         $response->assertSee('Panel Admin');
-        $response->assertSee('PPDB Minsatama');
+        $response->assertSee('PPDBM Minsatama');
     }
 
     /**

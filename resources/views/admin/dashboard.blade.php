@@ -27,11 +27,11 @@
     ];
 @endphp
 
-<x-layouts.admin title="Dashboard Admin PPDBM">
+<x-layouts.admin :title="'Dashboard Admin '.\App\Models\SystemSetting::getShortName()">
     <x-slot:header>
         <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
-                <h1 class="text-2xl font-bold tracking-tight text-gray-900">Dashboard Admin PPDBM</h1>
+                <h1 class="text-2xl font-bold tracking-tight text-gray-900">Dashboard Admin {{ \App\Models\SystemSetting::getShortName() }}</h1>
                 <p class="mt-1 text-sm text-gray-600">{{ \Carbon\Carbon::now('Asia/Jakarta')->translatedFormat('l, d F Y') }}</p>
             </div>
             @if ($activePeriod)

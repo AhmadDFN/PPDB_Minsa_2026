@@ -17,6 +17,7 @@ use App\Http\Requests\Applicant\UpdateBiodataRequest;
 use App\Http\Requests\Applicant\UpdateEducationRequest;
 use App\Http\Requests\Applicant\UpdateParentsRequest;
 use App\Models\Registration;
+use App\Models\SystemSetting;
 use App\Services\Applicant\ApplicantProfileService;
 use App\Services\Applicant\FamilyContactService;
 use App\Services\Registration\RegistrationEditService;
@@ -320,7 +321,7 @@ class RegistrationFormController extends Controller
 
         if (! $activePeriod) {
             return back()->withErrors([
-                'admission_period_program_id' => 'Saat ini tidak ada periode pendaftaran PPDB yang aktif.',
+                'admission_period_program_id' => 'Saat ini tidak ada periode pendaftaran '.SystemSetting::getShortName().' yang aktif.',
             ]);
         }
 

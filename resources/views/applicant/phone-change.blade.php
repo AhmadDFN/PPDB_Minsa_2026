@@ -1,4 +1,4 @@
-<x-layouts.applicant title="Ganti Nomor Telepon — PPDBM MIN 1 Kota Madiun">
+<x-layouts.applicant title="Ganti Nomor Telepon">
     <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div class="text-center">
             <h1 class="text-2xl font-extrabold text-text-primary tracking-tight">Ganti Nomor Telepon</h1>

@@ -28,12 +28,12 @@
 
 <button type="button" id="faq-bot-open" class="faq-bot-open" aria-controls="faq-bot" aria-expanded="false" hidden>
     <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5M21 12a8 8 0 01-8 8H4l2-3a8 8 0 1115-5z" /></svg>
-    Tanya PPDBM
+    Tanya {{ \App\Models\SystemSetting::getShortName() }}
 </button>
 
 <section id="faq-bot" class="faq-bot" role="dialog" aria-labelledby="faq-bot-title" hidden>
     <div class="faq-bot-head">
-        <h2 id="faq-bot-title">Tanya PPDBM</h2>
+        <h2 id="faq-bot-title">Tanya {{ \App\Models\SystemSetting::getShortName() }}</h2>
         <button type="button" id="faq-bot-close" class="faq-bot-close"><span aria-hidden="true">&times;</span> Tutup</button>
     </div>
     <div id="faq-bot-log" class="faq-bot-log" role="log" aria-live="polite" tabindex="0" aria-label="Percakapan">

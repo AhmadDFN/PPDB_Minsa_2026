@@ -1,4 +1,4 @@
-<x-layouts.applicant title="Langkah 1: Biodata Calon Siswa — PPDBM MIN 1 Kota Madiun">
+<x-layouts.applicant title="Langkah 1: Biodata Calon Siswa">
     <x-applicant.form-page :step="1" heading="Data anak" lead="Isi sesuai akta kelahiran dan Kartu Keluarga. Tanda * wajib diisi.">
         <x-ui.card class="ap-sheet">
             <dl class="ap-idcard">
@@ -10,7 +10,7 @@
                 </div>
                 <div>
                     <x-applicant.icon name="calendar" />
-                    <dt>Usia per {{ $age['reference_date'] ?? 'tanggal acuan PPDBM' }}</dt>
+                    <dt>Usia per {{ $age['reference_date'] ?? 'tanggal acuan '.\App\Models\SystemSetting::getShortName() }}</dt>
                     <dd>{{ $age['formatted'] ?? '-' }}</dd>
                     <dd class="sub">Dihitung otomatis dari tanggal lahir.</dd>
                 </div>
