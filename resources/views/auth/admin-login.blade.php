@@ -1,4 +1,4 @@
-<x-layouts.app title="Masuk Administrator — PPDBM MIN 1 Kota Madiun">
+<x-layouts.app title="Masuk Administrator">
     <div class="min-h-[calc(100vh-16rem)] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
         <div class="w-full max-w-md">
             <div class="text-center mb-8">
@@ -8,7 +8,7 @@
                     </svg>
                 </div>
                 <h1 class="text-2xl font-black text-text-primary tracking-tight">Portal Administrator</h1>
-                <p class="mt-1 text-xs uppercase tracking-widest text-text-muted font-semibold">Khusus Panitia PPDBM MIN 1 Kota Madiun</p>
+                <p class="mt-1 text-xs uppercase tracking-widest text-text-muted font-semibold">Khusus Panitia {{ \App\Models\SystemSetting::getShortName() }} MIN 1 Kota Madiun</p>
             </div>
 
             <x-ui.card class="p-6 sm:p-8">
@@ -47,7 +47,7 @@
                     </div>
                 </form>
                 <div class="mt-6 pt-6 border-t border-ink/10 text-center">
-                    <a href="{{ route('home') }}" class="text-xs text-text-muted hover:text-text-secondary">&larr; Kembali ke Beranda PPDBM</a>
+                    <a href="{{ route('home') }}" class="text-xs text-text-muted hover:text-text-secondary">&larr; Kembali ke Beranda {{ \App\Models\SystemSetting::getShortName() }}</a>
                 </div>
             </x-ui.card>
         </div>

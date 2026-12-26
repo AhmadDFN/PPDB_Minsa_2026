@@ -22,6 +22,10 @@ class SystemSetting extends Model
      */
     public const CACHE_PREFIX = 'system_setting:';
 
+    public const DEFAULT_INSTITUTION_NAME = 'PPDBM MIN 1 KOTA MADIUN';
+
+    public const DEFAULT_SHORT_NAME = 'PPDBM';
+
     /**
      * Get a setting value with caching and fallback.
      * Includes graceful recovery when migration is temporarily pending.
@@ -30,8 +34,8 @@ class SystemSetting extends Model
     {
         $cacheKey = self::CACHE_PREFIX.$key;
 
-        if (Cache::has($cacheKey)) {
-            return Cache::get($cacheKey);
+        if (Cache::memo()->has($cacheKey)) {
+            return Cache::memo()->get($cacheKey);
         }
 
         try {
@@ -39,7 +43,7 @@ class SystemSetting extends Model
             $value = $setting?->value ?? $default;
 
             // Only cache in application cache when table exists and query succeeds
-            Cache::put($cacheKey, $value, now()->addHours(24));
+            Cache::memo()->put($cacheKey, $value, now()->addHours(24));
 
             return $value;
         } catch (QueryException $e) {
@@ -62,9 +66,10 @@ class SystemSetting extends Model
     public static function clearCache(?string $key = null): void
     {
         if ($key !== null) {
-            Cache::forget(self::CACHE_PREFIX.$key);
+            Cache::memo()->forget(self::CACHE_PREFIX.$key);
         } else {
-            Cache::forget(self::CACHE_PREFIX.'institution_display_name');
+            Cache::memo()->forget(self::CACHE_PREFIX.'institution_display_name');
+            Cache::memo()->forget(self::CACHE_PREFIX.'application_short_name');
         }
     }
 
@@ -95,7 +100,7 @@ class SystemSetting extends Model
         });
 
         // Clear only after the setting and its audit row have committed.
-        Cache::forget(self::CACHE_PREFIX.$key);
+        Cache::memo()->forget(self::CACHE_PREFIX.$key);
 
         return $setting;
     }
@@ -105,8 +110,18 @@ class SystemSetting extends Model
      */
     public static function getInstitutionName(): string
     {
-        $name = self::get('institution_display_name', 'PPDBM MIN 1 KOTA MADIUN');
+        $name = self::get('institution_display_name', self::DEFAULT_INSTITUTION_NAME);
 
-        return ! empty($name) ? $name : 'PPDBM MIN 1 KOTA MADIUN';
+        return ! empty($name) ? $name : self::DEFAULT_INSTITUTION_NAME;
+    }
+
+    /**
+     * Short application name used inside sentences, menus and page headings.
+     */
+    public static function getShortName(): string
+    {
+        $name = self::get('application_short_name', self::DEFAULT_SHORT_NAME);
+
+        return ! empty($name) ? $name : self::DEFAULT_SHORT_NAME;
     }
 }

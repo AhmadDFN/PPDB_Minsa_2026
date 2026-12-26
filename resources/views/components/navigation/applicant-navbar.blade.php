@@ -1,6 +1,6 @@
 @php
     $user = auth()->user();
-    $institution = \Illuminate\Support\Str::replaceStart('PPDBM ', '', \App\Models\SystemSetting::getInstitutionName());
+    $institution = \Illuminate\Support\Str::replaceStart(\App\Models\SystemSetting::getShortName().' ', '', \App\Models\SystemSetting::getInstitutionName());
     $menu = [
         ['Beranda', 'home', route('applicant.dashboard'), request()->routeIs('applicant.dashboard'), ''],
         ['Formulir', 'form', route('applicant.biodata.edit'), request()->routeIs('applicant.biodata.*', 'applicant.address.*', 'applicant.parents.*', 'applicant.education.*', 'applicant.program.*'), ''],

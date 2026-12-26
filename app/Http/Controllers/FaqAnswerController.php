@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\AdmissionPeriod;
+use App\Models\SystemSetting;
 use App\Support\FaqSearch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,7 @@ class FaqAnswerController extends Controller
         $notice = $period === null ? 'Pendaftaran belum dibuka' : $period->publicRegistrationNotice();
 
         return [
+            'PPDBM' => SystemSetting::getShortName(),
             '{jadwal}' => $notice === null
                 ? 'Pendaftaran sedang dibuka sampai '.$period->end_date->translatedFormat('d F Y').'.'
                 : $notice.'.',

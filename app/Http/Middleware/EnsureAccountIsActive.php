@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Enums\AccountStatus;
+use App\Models\SystemSetting;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -26,7 +27,7 @@ class EnsureAccountIsActive
             $request->session()->regenerateToken();
 
             $message = $user->account_status === AccountStatus::SUSPENDED
-                ? 'Akun Anda sedang dinonaktifkan oleh panitia. Silakan hubungi PPDBM MIN 1 Kota Madiun.'
+                ? 'Akun Anda sedang dinonaktifkan oleh panitia. Silakan hubungi '.SystemSetting::getShortName().' MIN 1 Kota Madiun.'
                 : 'Akun Anda belum aktif. Silakan selesaikan proses aktivasi akun terlebih dahulu.';
 
             return redirect()->route('login')->with('error', $message);

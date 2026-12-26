@@ -1,4 +1,4 @@
-<x-layouts.applicant title="Langkah 5: Pilihan Program Pendidikan — PPDBM MIN 1 Kota Madiun">
+<x-layouts.applicant title="Langkah 5: Pilihan Program Pendidikan">
     <x-applicant.form-page :step="5" heading="Pilihan Program Pendidikan" lead="Pilih satu program. Masih bisa diganti sebelum pendaftaran dikirim.">
         @if (! $activePeriod)
             <!-- Tidak Ada Periode Aktif -->
@@ -10,7 +10,7 @@
                 </div>
                 <h3 class="text-lg font-bold text-text-primary">Periode Pendaftaran Sedang Ditutup</h3>
                 <p class="text-sm text-text-secondary max-w-md mx-auto mt-2">
-                    Saat ini belum ada periode pendaftaran PPDBM yang berstatus aktif di MIN 1 Kota Madiun. Silakan pantau pengumuman resmi madrasah.
+                    Saat ini belum ada periode pendaftaran {{ \App\Models\SystemSetting::getShortName() }} yang berstatus aktif di MIN 1 Kota Madiun. Silakan pantau pengumuman resmi madrasah.
                 </p>
                 <div class="mt-6">
                     <a href="{{ route('applicant.dashboard') }}" class="btn btn-primary inline-flex">

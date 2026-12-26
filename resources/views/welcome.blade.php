@@ -4,9 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="PPDBM MIN 1 Kota Madiun (MINSATAMA). {{ $activePeriod?->academic_year ? 'T.A. '.$activePeriod->academic_year.'.' : 'Jadwal penerimaan menyusul.' }} Madrasah berdiri 1948, akreditasi A. Pendaftaran dan wawancara 100% digital. Program Unggulan (Tahfidz & Sains) dan Reguler.">
+    @php
+        $appShortName = \App\Models\SystemSetting::getShortName();
+    @endphp
+    <meta name="description" content="{{ $appShortName }} MIN 1 Kota Madiun (MINSATAMA). {{ $activePeriod?->academic_year ? 'T.A. '.$activePeriod->academic_year.'.' : 'Jadwal penerimaan menyusul.' }} Madrasah berdiri 1948, akreditasi A. Pendaftaran dan wawancara 100% digital. Program Unggulan (Tahfidz & Sains) dan Reguler.">
 
-    <title>{{ $activePeriod?->academic_year ? 'PPDBM '.$activePeriod->academic_year : 'Informasi PPDBM' }} | MIN 1 Kota Madiun (MINSATAMA)</title>
+    <title>{{ $activePeriod?->academic_year ? $appShortName.' '.$activePeriod->academic_year : 'Informasi '.$appShortName }} | MIN 1 Kota Madiun (MINSATAMA)</title>
 
     <link rel="icon" type="image/png" href="{{ asset('images/logo-minsatama.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/logo-minsatama.png') }}">
@@ -44,7 +47,7 @@
                     <a href="#beranda" class="hover:text-ink transition-colors">Beranda</a>
                     <a href="#profil" class="hover:text-ink transition-colors">Profil</a>
                     <a href="#program" class="hover:text-ink transition-colors">Program</a>
-                    <a href="#alur-jadwal" class="hover:text-ink transition-colors">Alur PPDBM</a>
+                    <a href="#alur-jadwal" class="hover:text-ink transition-colors">Alur {{ $appShortName }}</a>
                     <a href="#lokasi" class="hover:text-ink transition-colors">Lokasi</a>
                 </nav>
 
@@ -62,7 +65,7 @@
                     @else
                         <a href="{{ route('login') }}" class="px-4 py-2.5 rounded-xl text-xs font-bold text-text-secondary hover:text-ink hover:bg-ink/5 transition">Masuk</a>
                         @if ($closedNotice === null)
-                            <a href="{{ route('register') }}" class="px-5 py-2.5 rounded-xl text-xs font-bold text-[#0a0e1a] bg-amber-400 hover:bg-amber-300 shadow-lg shadow-amber-500/20 transition-all active:scale-95">Daftar PPDBM</a>
+                            <a href="{{ route('register') }}" class="px-5 py-2.5 rounded-xl text-xs font-bold text-[#0a0e1a] bg-amber-400 hover:bg-amber-300 shadow-lg shadow-amber-500/20 transition-all active:scale-95">Daftar {{ $appShortName }}</a>
                         @endif
                     @endauth
                 </div>
@@ -83,14 +86,14 @@
                         @else
                             <a href="{{ route('login') }}" class="btn btn-outline min-h-11 w-full justify-center">Masuk NIK</a>
                             @if ($closedNotice === null)
-                                <a href="{{ route('register') }}" class="btn btn-accent min-h-11 w-full justify-center">Daftar PPDBM</a>
+                                <a href="{{ route('register') }}" class="btn btn-accent min-h-11 w-full justify-center">Daftar {{ $appShortName }}</a>
                             @endif
                         @endauth
                     </div>
             <a href="#beranda" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-text-secondary hover:text-ink hover:bg-ink/5 transition">Beranda</a>
             <a href="#profil" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-text-secondary hover:text-ink hover:bg-ink/5 transition">Profil Madrasah</a>
             <a href="#program" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-text-secondary hover:text-ink hover:bg-ink/5 transition">Program Kelas</a>
-            <a href="#alur-jadwal" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-text-secondary hover:text-ink hover:bg-ink/5 transition">Alur &amp; Jadwal PPDBM</a>
+            <a href="#alur-jadwal" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-text-secondary hover:text-ink hover:bg-ink/5 transition">Alur &amp; Jadwal {{ $appShortName }}</a>
             <a href="#lokasi" class="flex min-h-11 items-center px-4 rounded-xl text-sm font-semibold text-text-secondary hover:text-ink hover:bg-ink/5 transition">Lokasi &amp; PTSP</a>
         </div>
     </header>
@@ -103,7 +106,7 @@
                 <div data-hero-anim class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-600/10 border border-emerald-600/20 text-xs font-bold tracking-wide text-emerald-400 mb-6">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-glow"></span>
                     @if ($activePeriod?->isOpen())
-                        PPDBM {{ $activePeriod->academic_year }} dibuka
+                        {{ $appShortName }} {{ $activePeriod->academic_year }} dibuka
                     @else
                         {{ $closedNotice }}
                     @endif
@@ -121,7 +124,7 @@
                 </h1>
 
                 <p data-hero-anim class="mt-6 text-base sm:text-lg text-text-secondary max-w-2xl mx-auto leading-relaxed">
-                    Madrasah Ibtidaiyah Negeri berdiri sejak <strong class="text-ink">1948</strong>, akreditasi <strong class="text-amber-400">A</strong>. Pendaftaran, verifikasi, dan wawancara PPDBM kini sepenuhnya digital. Pilih Program Unggulan (Tahfidz &amp; Sains) atau Reguler.
+                    Madrasah Ibtidaiyah Negeri berdiri sejak <strong class="text-ink">1948</strong>, akreditasi <strong class="text-amber-400">A</strong>. Pendaftaran, verifikasi, dan wawancara {{ $appShortName }} kini sepenuhnya digital. Pilih Program Unggulan (Tahfidz &amp; Sains) atau Reguler.
                 </p>
 
                 <div data-hero-anim class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3 lg:justify-start">
@@ -129,7 +132,7 @@
                         <a href="{{ route('applicant.dashboard') }}" class="btn btn-primary btn-lg w-full sm:w-auto">Buka Dasbor Pendaftar</a>
                     @else
                         @if ($closedNotice === null)
-                            <a href="{{ route('register') }}" class="btn btn-accent btn-lg w-full sm:w-auto">Akses Aplikasi PPDBM</a>
+                            <a href="{{ route('register') }}" class="btn btn-accent btn-lg w-full sm:w-auto">Akses Aplikasi {{ $appShortName }}</a>
                         @else
                             <a href="{{ route('login') }}" class="btn btn-accent btn-lg w-full sm:w-auto">Masuk Akun</a>
                         @endif
@@ -144,7 +147,7 @@
                         <p class="mt-2 text-sm text-text-secondary">Pendaftaran {{ $activePeriod->start_date->translatedFormat('d F Y') }} – {{ $activePeriod->end_date->translatedFormat('d F Y') }}.</p>
                     @else
                         <h2 class="text-lg font-bold text-ink">Belum ada periode aktif</h2>
-                        <p class="mt-1 text-sm text-text-secondary">Jadwal pendaftaran akan diumumkan oleh panitia PPDBM.</p>
+                        <p class="mt-1 text-sm text-text-secondary">Jadwal pendaftaran akan diumumkan oleh panitia {{ $appShortName }}.</p>
                     @endif
                 </article>
 
@@ -179,7 +182,7 @@
                         <div class="flex items-center justify-between mb-5">
                             <div class="flex items-center gap-2">
                                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-glow"></span>
-                                <span class="text-xs font-bold tracking-wide text-emerald-400 uppercase">Konsol PPDBM</span>
+                                <span class="text-xs font-bold tracking-wide text-emerald-400 uppercase">Konsol {{ $appShortName }}</span>
                             </div>
                             <span class="font-mono text-[10px] text-text-muted">{{ $activePeriod?->academic_year ?? date('Y') }}</span>
                         </div>
@@ -289,7 +292,7 @@
                             </div>
                             <div><h4 class="font-bold text-ink text-base">Kampus Utama</h4><p class="text-xs text-text-secondary mt-0.5">Jl. Sitinggil No. 3, Demangan, Kec. Taman, Kota Madiun 63136</p></div>
                         </div>
-                        <p class="text-xs text-text-muted">Pusat PTSP, helpdesk PPDBM, mushalla (14x14m, kapasitas 200 siswa), perpustakaan, lab komputer, multimedia.</p>
+                        <p class="text-xs text-text-muted">Pusat PTSP, helpdesk {{ $appShortName }}, mushalla (14x14m, kapasitas 200 siswa), perpustakaan, lab komputer, multimedia.</p>
                     </div>
                     <div class="interactive-card rounded-2xl p-6 bg-ink/5 border border-ink/10">
                         <div class="flex items-center gap-4 mb-3">
@@ -377,11 +380,11 @@
         </div>
     </section>
 
-    {{-- ===== ALUR PPDBM + WAWANCARA ===== --}}
+    {{-- ===== ALUR DAN WAWANCARA ===== --}}
     <section id="alur-jadwal" class="py-12 sm:py-28">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div data-reveal class="text-center max-w-3xl mx-auto mb-14">
-                <span class="badge badge-primary mb-4">ALUR PPDBM &amp; WAWANCARA</span>
+                <span class="badge badge-primary mb-4">ALUR {{ $appShortName }} &amp; WAWANCARA</span>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-ink tracking-tight">Pendaftaran &amp; Wawancara <span class="text-gradient">100% Digital</span></h2>
                 <p class="mt-4 text-text-secondary text-sm sm:text-base">Seluruh alur dikelola sistem aplikasi. Tidak ada map fisik.</p>
             </div>
@@ -412,7 +415,7 @@
             {{-- Tabel jadwal --}}
             <div data-reveal class="mt-12 rounded-3xl p-6 sm:p-10 bg-ink/5 border border-ink/10">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                    <h3 class="text-lg font-extrabold text-ink">Jadwal PPDBM T.A. {{ $activePeriod->academic_year ?? 'menyusul' }}</h3>
+                    <h3 class="text-lg font-extrabold text-ink">Jadwal {{ $appShortName }} T.A. {{ $activePeriod->academic_year ?? 'menyusul' }}</h3>
                     <div class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-400 bg-emerald-600/10 px-4 py-2 rounded-xl border border-emerald-600/20"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Verifikasi &amp; PTSP: 07.00-15.00 WIB</div>
                 </div>
                 <div class="min-w-0 max-w-full overflow-x-auto" tabindex="0" role="region" aria-label="Tabel perbandingan alur pendaftaran">
@@ -443,7 +446,7 @@
                     <span class="badge badge-secondary">KAMPUS UTAMA</span>
                     <h3 class="text-lg font-extrabold text-ink">Jl. Sitinggil No. 3</h3>
                     <p class="text-sm text-text-secondary leading-relaxed">Kel. Demangan, Kec. Taman, Kota Madiun, Jawa Timur 63136.</p>
-                    <p class="text-xs text-text-muted">Pusat PTSP, helpdesk PPDBM, mushalla, perpustakaan, lab komputer.</p>
+                    <p class="text-xs text-text-muted">Pusat PTSP, helpdesk {{ $appShortName }}, mushalla, perpustakaan, lab komputer.</p>
                 </div>
                 <div class="interactive-card rounded-3xl p-6 border border-teal-600/20 space-y-3">
                     <span class="badge badge-primary">KAMPUS 2</span>
@@ -475,21 +478,21 @@
                             <span class="font-bold text-ink text-sm sm:text-base">Apakah calon murid dari luar Kota Madiun boleh mendaftar?</span>
                             <span class="shrink-0 text-emerald-400 transition-transform group-open:rotate-180" aria-hidden="true">&#9662;</span>
                         </summary>
-                        <div class="border-t border-ink/5 px-4 pb-4 pt-3 text-sm leading-relaxed text-text-secondary sm:px-5">Tentu bisa! PPDBM MIN 1 Kota Madiun <strong class="text-ink">tidak menerapkan sistem zonasi</strong>. Calon murid dari luar Kota Madiun memiliki kesempatan yang sama untuk mendaftar.</div>
+                        <div class="border-t border-ink/5 px-4 pb-4 pt-3 text-sm leading-relaxed text-text-secondary sm:px-5">Tentu bisa! {{ $appShortName }} MIN 1 Kota Madiun <strong class="text-ink">tidak menerapkan sistem zonasi</strong>. Calon murid dari luar Kota Madiun memiliki kesempatan yang sama untuk mendaftar.</div>
                     </details>
                     <details data-reveal class="group rounded-2xl border border-ink/10 bg-ink/5">
                         <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 sm:px-5 [&amp;::-webkit-details-marker]:hidden">
                             <span class="font-bold text-ink text-sm sm:text-base">Apakah tersedia pendaftaran Gelombang 2?</span>
                             <span class="shrink-0 text-emerald-400 transition-transform group-open:rotate-180" aria-hidden="true">&#9662;</span>
                         </summary>
-                        <div class="border-t border-ink/5 px-4 pb-4 pt-3 text-sm leading-relaxed text-text-secondary sm:px-5">Tidak. Pendaftaran PPDBM hanya dibuka <strong class="text-ink">satu kali</strong> sesuai jadwal resmi. Pastikan Ayah/Bunda tidak melewatkan periode pendaftaran yang telah ditentukan.</div>
+                        <div class="border-t border-ink/5 px-4 pb-4 pt-3 text-sm leading-relaxed text-text-secondary sm:px-5">Tidak. Pendaftaran {{ $appShortName }} hanya dibuka <strong class="text-ink">satu kali</strong> sesuai jadwal resmi. Pastikan Ayah/Bunda tidak melewatkan periode pendaftaran yang telah ditentukan.</div>
                     </details>
                     <details data-reveal class="group rounded-2xl border border-ink/10 bg-ink/5">
                         <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 sm:px-5 [&amp;::-webkit-details-marker]:hidden">
                             <span class="font-bold text-ink text-sm sm:text-base">Apakah pendaftaran bisa dilakukan secara langsung di madrasah?</span>
                             <span class="shrink-0 text-emerald-400 transition-transform group-open:rotate-180" aria-hidden="true">&#9662;</span>
                         </summary>
-                        <div class="border-t border-ink/5 px-4 pb-4 pt-3 text-sm leading-relaxed text-text-secondary sm:px-5">Tidak. Seluruh proses pendaftaran dilakukan <strong class="text-ink">secara online</strong> melalui website resmi PPDBM MIN 1 Kota Madiun. Pendaftaran tidak menerima pengajuan berkas secara manual.</div>
+                        <div class="border-t border-ink/5 px-4 pb-4 pt-3 text-sm leading-relaxed text-text-secondary sm:px-5">Tidak. Seluruh proses pendaftaran dilakukan <strong class="text-ink">secara online</strong> melalui website resmi {{ $appShortName }} MIN 1 Kota Madiun. Pendaftaran tidak menerima pengajuan berkas secara manual.</div>
                     </details>
                     <details data-reveal class="group rounded-2xl border border-ink/10 bg-ink/5">
                         <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 sm:px-5 [&amp;::-webkit-details-marker]:hidden">
@@ -546,7 +549,7 @@
                         <li><a href="#beranda" class="hover:text-ink transition-colors">Beranda</a></li>
                         <li><a href="#profil" class="hover:text-ink transition-colors">Profil</a></li>
                         <li><a href="#program" class="hover:text-ink transition-colors">Program Kelas</a></li>
-                        <li><a href="#alur-jadwal" class="hover:text-ink transition-colors">Alur PPDBM</a></li>
+                        <li><a href="#alur-jadwal" class="hover:text-ink transition-colors">Alur {{ $appShortName }}</a></li>
                     </ul>
                 </div>
                 <div>
@@ -561,7 +564,7 @@
             </div>
             <div class="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-text-muted">
                 <p>&copy; {{ date('Y') }} MIN 1 Kota Madiun (MINSATAMA). Kementerian Agama RI.</p>
-                <p class="font-mono">PPDBM DIGITAL &bull; {{ $activePeriod->academic_year ?? 'tahun ajaran menyusul' }}</p>
+                <p class="font-mono">{{ $appShortName }} DIGITAL &bull; {{ $activePeriod->academic_year ?? 'tahun ajaran menyusul' }}</p>
                 <x-ui.theme-switch />
             </div>
         </div>
@@ -575,14 +578,14 @@
                     <div class="w-9 h-9 rounded-xl bg-ink/5 border border-ink/10 p-1 shrink-0">
                         <img src="{{ asset('images/logo-minsatama.png') }}" alt="Logo" class="w-full h-full object-contain" width="28" height="28">
                     </div>
-                    <div><h3 class="font-bold text-ink text-base sm:text-lg">Gerbang Aplikasi PPDBM</h3><p class="text-xs text-text-secondary">100% Digital &bull; TA {{ $activePeriod->academic_year ?? 'menyusul' }}</p></div>
+                    <div><h3 class="font-bold text-ink text-base sm:text-lg">Gerbang Aplikasi {{ $appShortName }}</h3><p class="text-xs text-text-secondary">100% Digital &bull; TA {{ $activePeriod->academic_year ?? 'menyusul' }}</p></div>
                 </div>
                 <button type="button" onclick="closePortalModal()" aria-label="Tutup" class="w-8 h-8 rounded-lg bg-ink/5 hover:bg-ink/10 text-text-secondary flex items-center justify-center font-bold cursor-pointer">&#10005;</button>
             </div>
             <div class="p-6 space-y-5">
                 <div class="rounded-2xl p-4 bg-emerald-600/10 border border-emerald-600/30">
                     <div class="flex items-center justify-between gap-2 mb-2"><span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Pilihan Program</span><span id="modalSelectedProgramBadge" class="px-3 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white font-mono">Unggulan / Reguler</span></div>
-                    <p class="text-xs text-text-secondary leading-relaxed">Pengisian formulir, upload dokumen, pemantauan status, dan unduh Kartu Peserta semua di Sistem Aplikasi PPDBM.</p>
+                    <p class="text-xs text-text-secondary leading-relaxed">Pengisian formulir, upload dokumen, pemantauan status, dan unduh Kartu Peserta semua di Sistem Aplikasi {{ $appShortName }}.</p>
                 </div>
                 <div class="space-y-2 text-xs text-text-secondary">
                     <p class="font-bold uppercase tracking-wider text-ink">Persiapan:</p>
@@ -618,7 +621,7 @@
                 </div>
                 <div class="flex justify-end gap-3">
                     <button type="button" onclick="closeDocModal()" class="btn btn-ghost">Tutup</button>
-                    <button type="button" onclick="closeDocModal(); openPortalModal('PPDBM')" class="btn btn-accent">Buka Aplikasi</button>
+                    <button type="button" onclick="closeDocModal(); openPortalModal({{ \Illuminate\Support\Js::from($appShortName) }})" class="btn btn-accent">Buka Aplikasi</button>
                 </div>
             </div>
         </div>

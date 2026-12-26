@@ -11,7 +11,7 @@
         <div class="flex items-center gap-3">
             <img src="{{ asset('images/logo-minsatama.png') }}" alt="" class="w-9 h-9 object-contain shrink-0" width="36" height="36">
             <div class="flex flex-col">
-                <span class="text-xs font-bold tracking-tight text-gray-900 uppercase">Panel Admin PPDBM</span>
+                <span class="text-xs font-bold tracking-tight text-gray-900 uppercase">Panel Admin {{ \App\Models\SystemSetting::getShortName() }}</span>
                 <span class="text-[11px] text-gray-500 font-medium">Operasional Pendaftaran</span>
             </div>
         </div>
@@ -57,7 +57,7 @@
 
         @canany(['manage_admission_periods', 'manage_programs', 'manage_document_requirements'])
         <div class="pt-5 px-3 pb-2 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-            Konfigurasi PPDBM
+            Konfigurasi {{ \App\Models\SystemSetting::getShortName() }}
         </div>
         @endcanany
 
@@ -137,8 +137,8 @@
                     {{ substr(auth()->user()?->name ?? 'AD', 0, 2) }}
                 </div>
                 <div class="flex flex-col min-w-0">
-                    <span class="text-xs font-semibold text-gray-900 truncate">{{ auth()->user()?->name ?? 'Administrator PPDBM' }}</span>
-                    <span class="text-[11px] text-gray-500 truncate">{{ auth()->user()?->hasRole('superadmin') ? 'Superadmin' : 'Admin PPDBM' }}</span>
+                    <span class="text-xs font-semibold text-gray-900 truncate">{{ auth()->user()?->name ?? 'Administrator '.\App\Models\SystemSetting::getShortName() }}</span>
+                    <span class="text-[11px] text-gray-500 truncate">{{ auth()->user()?->hasRole('superadmin') ? 'Superadmin' : 'Admin '.\App\Models\SystemSetting::getShortName() }}</span>
                 </div>
             </div>
             <form method="POST" action="{{ route('admin.logout') }}" class="shrink-0">

@@ -1,4 +1,4 @@
-<x-layouts.applicant title="Dokumen Persyaratan — PPDBM MIN 1 Kota Madiun">
+<x-layouts.applicant title="Dokumen Persyaratan">
     <x-applicant.form-page :step="6" heading="Berkas persyaratan" lead="Satu kotak untuk satu berkas. Pilih filenya, lalu tekan Unggah.">
         @if (! $registration)
             <x-ui.card class="p-8 text-center border-accent-500/30 bg-accent-500/10">
@@ -12,7 +12,7 @@
             <x-ui.card class="p-8 text-center border-accent-500/30 bg-accent-500/10">
                 <h2 class="text-lg font-bold text-text-primary">Persyaratan Belum Tersedia</h2>
                 <p class="text-sm text-text-secondary max-w-xl mx-auto mt-2">
-                    Persyaratan dokumen untuk periode ini belum dikonfigurasi. Silakan hubungi panitia PPDBM.
+                    Persyaratan dokumen untuk periode ini belum dikonfigurasi. Silakan hubungi panitia {{ \App\Models\SystemSetting::getShortName() }}.
                 </p>
             </x-ui.card>
         @else

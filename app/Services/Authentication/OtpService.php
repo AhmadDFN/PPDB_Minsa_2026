@@ -14,6 +14,7 @@ use App\Exceptions\OtpPhoneLimitException;
 use App\Jobs\SendWaitlistedOtpJob;
 use App\Models\CommunicationConsent;
 use App\Models\OtpWaitlistEntry;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\UserOtpToken;
 use App\Services\Communication\CommunicationCapacityService;
@@ -278,7 +279,7 @@ class OtpService
         }
 
         if (! $dispatched && ! $deliveryUncertain) {
-            throw new RuntimeException('Kode OTP belum dapat dikirim. Silakan coba kembali beberapa saat lagi atau hubungi panitia PPDB.');
+            throw new RuntimeException('Kode OTP belum dapat dikirim. Silakan coba kembali beberapa saat lagi atau hubungi panitia '.SystemSetting::getShortName().'.');
         }
 
         RateLimiter::hit('otp-send:global', $globalDecay);

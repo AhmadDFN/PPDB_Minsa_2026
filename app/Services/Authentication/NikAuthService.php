@@ -6,6 +6,7 @@ namespace App\Services\Authentication;
 
 use App\Enums\AccountStatus;
 use App\Enums\AccountType;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Support\NikManager;
 use Illuminate\Support\Facades\Hash;
@@ -78,7 +79,7 @@ class NikAuthService
             return [
                 'success' => false,
                 'user' => null,
-                'message' => 'Akun Anda sedang dinonaktifkan oleh panitia PPDB. Silakan hubungi panitia PPDBM MIN 1 Kota Madiun.',
+                'message' => 'Akun Anda sedang dinonaktifkan oleh panitia. Silakan hubungi panitia '.SystemSetting::getShortName().' MIN 1 Kota Madiun.',
                 'code' => 'ACCOUNT_SUSPENDED',
             ];
         }

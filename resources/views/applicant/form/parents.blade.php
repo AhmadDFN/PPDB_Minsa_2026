@@ -1,4 +1,4 @@
-<x-layouts.applicant title="Langkah 3: Data Orang Tua / Wali — PPDBM MIN 1 Kota Madiun">
+<x-layouts.applicant title="Langkah 3: Data Orang Tua / Wali">
     <x-applicant.form-page :step="3" heading="Data Orang Tua dan Wali" lead="Ayah dan ibu diisi di halaman ini. Wali hanya kalau anak diasuh wali.">
         @php
             $educations = [

@@ -6,6 +6,7 @@ namespace App\Services\Registration;
 
 use App\Models\AdmissionPeriod;
 use App\Models\AdmissionPeriodProgram;
+use App\Models\SystemSetting;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -44,7 +45,7 @@ class RegistrationNumberGeneratorService
 
         $nextSequence = (int) $sequence->last_sequence + 1;
         if ($nextSequence > 999) {
-            throw new RuntimeException('Urutan nomor pendaftaran telah mencapai batas maksimal (999). Silakan hubungi panitia PPDB.');
+            throw new RuntimeException('Urutan nomor pendaftaran telah mencapai batas maksimal (999). Silakan hubungi panitia '.SystemSetting::getShortName().'.');
         }
 
         DB::table('yearly_registration_sequences')

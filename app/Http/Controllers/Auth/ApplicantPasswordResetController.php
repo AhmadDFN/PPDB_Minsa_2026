@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Requests\Auth\VerifyOtpRequest;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\Authentication\OtpService;
 use App\Support\NikManager;
@@ -76,7 +77,7 @@ class ApplicantPasswordResetController extends Controller
         if ($user->account_status !== AccountStatus::ACTIVE || $user->phone_verified_at === null) {
             return back()->with(
                 'warning',
-                'Nomor telepon akun ini belum terverifikasi atau akun belum aktif. Silakan hubungi panitia PPDBM MIN 1 Kota Madiun di PTSP untuk bantuan pemulihan akun.'
+                'Nomor telepon akun ini belum terverifikasi atau akun belum aktif. Silakan hubungi panitia '.SystemSetting::getShortName().' MIN 1 Kota Madiun di PTSP untuk bantuan pemulihan akun.'
             );
         }
 

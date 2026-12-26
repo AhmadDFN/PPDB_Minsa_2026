@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ isset($title) ? $title . ' — ' : '' }}Portal Pewawancara — PPDBM MIN 1 Kota Madiun</title>
+    <title>{{ isset($title) ? $title . ' — ' : '' }}Portal Pewawancara — {{ \App\Models\SystemSetting::getInstitutionName() }}</title>
 
     <link rel="icon" type="image/png" href="{{ asset('images/logo-minsatama.png') }}">
 
@@ -106,7 +106,7 @@
 
     {{-- Footer --}}
     <footer class="mt-auto py-4 border-t border-gray-200 bg-white text-center text-xs text-gray-500">
-        <p>&copy; {{ date('Y') }} PPDBM MIN 1 Kota Madiun. Sistem Seleksi Wawancara.</p>
+        <p>&copy; {{ date('Y') }} {{ \App\Models\SystemSetting::getShortName() }} MIN 1 Kota Madiun. Sistem Seleksi Wawancara.</p>
     </footer>
 
     @stack('scripts')
