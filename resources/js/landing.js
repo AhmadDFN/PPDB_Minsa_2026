@@ -269,17 +269,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (tabBtnU && tabBtnR && pU && pR) {
         tabBtnU.addEventListener('click', () => {
             tabBtnU.classList.add('bg-emerald-600', 'text-white');
-            tabBtnU.classList.remove('text-[#8892A8]');
+            tabBtnU.classList.remove('text-text-secondary');
             tabBtnR.classList.remove('bg-teal-600', 'text-white');
-            tabBtnR.classList.add('text-[#8892A8]');
+            tabBtnR.classList.add('text-text-secondary');
             pU.classList.remove('hidden'); pU.classList.add('grid');
             pR.classList.add('hidden'); pR.classList.remove('grid');
         });
         tabBtnR.addEventListener('click', () => {
             tabBtnR.classList.add('bg-teal-600', 'text-white');
-            tabBtnR.classList.remove('text-[#8892A8]');
+            tabBtnR.classList.remove('text-text-secondary');
             tabBtnU.classList.remove('bg-emerald-600', 'text-white');
-            tabBtnU.classList.add('text-[#8892A8]');
+            tabBtnU.classList.add('text-text-secondary');
             pR.classList.remove('hidden'); pR.classList.add('grid');
             pU.classList.add('hidden'); pU.classList.remove('grid');
         });

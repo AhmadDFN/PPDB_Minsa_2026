@@ -2,18 +2,18 @@
     <div class="min-h-[calc(100vh-16rem)] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8">
         <div class="w-full max-w-xl">
             <div class="text-center mb-8">
-                <div class="inline-flex items-center justify-center w-20 h-20 mb-4 rounded-2xl bg-white/5 border border-white/10 p-2">
+                <div class="inline-flex items-center justify-center w-20 h-20 mb-4 rounded-2xl bg-ink/5 border border-ink/10 p-2">
                     <img src="{{ asset('images/logo-minsatama.png') }}" alt="Logo MIN 1 Kota Madiun" class="w-full h-full object-contain" width="64" height="64">
                 </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Pendaftaran Jalur Undangan</h1>
-                <p class="mt-2 text-sm text-[#8892A8]">{{ \App\Models\SystemSetting::getInstitutionName() }}</p>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">Pendaftaran Jalur Undangan</h1>
+                <p class="mt-2 text-sm text-text-secondary">{{ \App\Models\SystemSetting::getInstitutionName() }}</p>
             </div>
 
             <x-ui.card class="p-6 sm:p-8">
                 <form method="POST" action="{{ route('invitation.register.store') }}" class="space-y-5" novalidate data-registration-form>
                     @csrf
                     <div>
-                        <label for="invitation_code" class="block text-sm font-medium text-[#F0F4F8] mb-1.5">Kode Undangan</label>
+                        <label for="invitation_code" class="block text-sm font-medium text-text-primary mb-1.5">Kode Undangan</label>
                         <input
                             type="text"
                             name="invitation_code"
@@ -25,10 +25,10 @@
                             spellcheck="false"
                             aria-describedby="invitation-help"
                             placeholder="32 huruf dan angka pada undangan"
-                            class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none {{ $errors->has('invitation_code') ? 'border-red-500/60 text-red-300 placeholder-red-400/70 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 bg-red-500/10' : 'border-white/10 text-[#F0F4F8] placeholder-[#8490AB] focus:border-[#0F7FA3] focus:ring-2 focus:ring-[#0F7FA3]/30 bg-[#131829]' }}"
+                            class="w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none {{ $errors->has('invitation_code') ? 'border-red-500/60 text-red-300 placeholder-red-400/70 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 bg-red-500/10' : 'border-ink/10 text-text-primary placeholder-text-muted focus:border-primary-600 focus:ring-2 focus:ring-primary-600/30 bg-surface' }}"
                         >
                         <x-forms.error name="invitation_code" />
-                        <p id="invitation-help" class="mt-1 text-xs text-[#8490AB]">Terisi otomatis bila Anda memindai kode QR pada undangan. Satu undangan hanya untuk satu anak.</p>
+                        <p id="invitation-help" class="mt-1 text-xs text-text-muted">Terisi otomatis bila Anda memindai kode QR pada undangan. Satu undangan hanya untuk satu anak.</p>
                     </div>
 
                     <div id="invitation-status" role="status" aria-live="polite" class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300" hidden></div>
@@ -39,8 +39,8 @@
                 </form>
                 @include('auth.partials.registration-submit-script')
 
-                <div class="mt-6 pt-6 border-t border-white/10 text-center">
-                    <p class="text-sm text-[#8892A8]">Sudah pernah mendaftar?
+                <div class="mt-6 pt-6 border-t border-ink/10 text-center">
+                    <p class="text-sm text-text-secondary">Sudah pernah mendaftar?
                         <a href="{{ route('login') }}" class="font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2">Masuk di sini</a>
                     </p>
                 </div>

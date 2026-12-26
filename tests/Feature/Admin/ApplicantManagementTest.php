@@ -623,6 +623,21 @@ class ApplicantManagementTest extends TestCase
         $this->assertLessThan(20, $queryCount, "Age column introduced N+1: {$queryCount} queries for 5 rows");
     }
 
+    public function test_detail_links_to_the_map_only_when_the_guardian_set_a_house_point(): void
+    {
+        $admin = $this->createAdminUser('admin_ppdb');
+        $data = $this->createCompleteRegistration('3573010101200077', 'Siswa Peta', '280177', $this->activePeriod, $this->activeRegulerPeriodProgram, withAllDetails: true);
+        $url = route('admin.applicants.show', $data['registration']);
+
+        $this->actingAs($admin)->get($url)->assertOk()->assertDontSee('Buka titik rumah di peta');
+
+        $data['applicant']->address()->first()->forceFill(['latitude' => -7.63, 'longitude' => 111.52])->save();
+
+        $this->get($url)->assertOk()
+            ->assertSee('Buka titik rumah di peta')
+            ->assertSee('https://www.google.com/maps/search/?api=1&query=-7.63', false);
+    }
+
     private function createAdminUser(string $role): User
     {
         $admin = User::factory()->create([

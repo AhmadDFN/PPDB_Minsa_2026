@@ -407,7 +407,9 @@ function setupPicker(root) {
     latitude.addEventListener('input', readManual);
     longitude.addEventListener('input', readManual);
 
-    locateButton.addEventListener('click', () => {
+    /** Peta hanya dipindahkan; titiknya tetap baru dipakai setelah wali menekan "Pakai titik ini". */
+    function locate(isAutomatic = false) {
+        if (locateButton.disabled) return;
         if (!navigator.geolocation) {
             say('HP atau browser ini tidak bisa memberi lokasi. Geser petanya saja.');
             return;
@@ -418,20 +420,40 @@ function setupPicker(root) {
         const done = () => { locateButton.disabled = false; locateButton.classList.remove('wait'); };
         navigator.geolocation.getCurrentPosition(({ coords }) => {
             done();
+            // Wali sudah menggeser peta atau memasang titik selagi lokasi dicari.
+            if (isAutomatic && (isSet() || pending)) {
+                describe();
+                return;
+            }
             setMode('move');
             pending = true;
             jumpTo({ lat: coords.latitude, lon: coords.longitude }, HOUSE_ZOOM);
-            say(coords.accuracy > 200
-                ? 'Lokasi HP kurang tepat. Geser peta sampai pin di rumah, lalu tekan Pakai titik ini.'
-                : 'Peta sudah di lokasi HP. Rapikan letak pin, lalu tekan Pakai titik ini.');
+            if (coords.accuracy > 200) say('Lokasi HP kurang tepat. Geser peta sampai pin di rumah, lalu tekan Pakai titik ini.');
+            else if (isAutomatic) say('Peta dibuka di lokasi HP ini. Kalau Anda tidak sedang di rumah, geser petanya dulu. Lalu tekan Pakai titik ini.');
+            else say('Peta sudah di lokasi HP. Rapikan letak pin, lalu tekan Pakai titik ini.');
         }, (error) => {
             done();
+            if (isAutomatic) {
+                describe();
+                return;
+            }
             say({
                 [error.PERMISSION_DENIED]: 'Izin lokasi ditolak. Tidak apa-apa, geser petanya saja.',
                 [error.TIMEOUT]: 'Lokasi terlalu lama dicari. Coba lagi, atau geser petanya saja.',
             }[error.code] ?? 'Lokasi HP tidak ditemukan. Geser petanya saja.');
         }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
-    });
+    }
+    locateButton.addEventListener('click', () => locate());
+
+    // Bila izin lokasi sudah diberikan, atau baru dinyalakan selagi halaman terbuka, peta langsung menuju ke sana.
+    async function locateWhenAllowed() {
+        try {
+            const permission = await navigator.permissions.query({ name: 'geolocation' });
+            const start = () => { if (permission.state === 'granted' && !isSet() && !pending) locate(true); };
+            permission.addEventListener('change', start);
+            start();
+        } catch { /* Browser lama tidak bisa ditanya; tombolnya tetap ada. */ }
+    }
 
     // ---- Wilayah yang dipilih --------------------------------------------
     const regionFiles = new Map();
@@ -501,6 +523,8 @@ function setupPicker(root) {
     draw();
     describe();
     openStoredRegion();
+    // Data lama yang hanya punya jarak tetap bisa disimpan tanpa memasang titik.
+    if (!storedPoint && distance.value === '') locateWhenAllowed();
 }
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -10,11 +10,12 @@
     <link rel="icon" type="image/png" href="{{ asset('images/logo-minsatama.png') }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
+    @include('partials.theme-head')
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="staff-panel bg-gray-100 text-gray-800 antialiased min-h-screen flex flex-col">
+<body class="staff-panel bg-canvas text-gray-800 antialiased min-h-screen flex flex-col">
 
     {{-- Top Navigation Bar --}}
     <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-xs">
@@ -45,7 +46,9 @@
             </div>
 
             {{-- Right Header Actions --}}
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2 sm:gap-4">
+                <x-ui.theme-switch />
+
                 {{-- Quick Link to Public Site --}}
                 <a
                     href="{{ url('/') }}"

@@ -36,6 +36,7 @@
         <a class="ph" href="{{ route('applicant.registration.review') }}"><x-applicant.icon name="summary" />Ringkasan isian</a>
         <a href="{{ route('applicant.password.change') }}"><x-applicant.icon name="key" />Ganti kata sandi</a>
         <a href="{{ url('/') }}"><x-applicant.icon name="globe" />Situs madrasah</a>
+        <label class="tema">Tampilan <x-ui.theme-switch /></label>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="out"><x-applicant.icon name="logout" />Keluar dari akun</button>

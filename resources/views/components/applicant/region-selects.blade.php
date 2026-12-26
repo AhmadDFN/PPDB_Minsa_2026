@@ -28,8 +28,8 @@
                 $initialName = old($field, $names[$level['suffix']] ?? '');
             @endphp
             <div>
-                <label for="{{ $codeField }}" class="mb-1.5 block text-sm font-medium text-[#F0F4F8]">{{ $level['label'] }} @if ($required)<span class="text-red-500 font-bold">*</span>@endif</label>
-                <select id="{{ $codeField }}" name="{{ $codeField }}" data-region-level="{{ $level['suffix'] }}" data-initial-code="{{ $selectedCode }}" data-initial-name="{{ $initialName }}" @if ($required) required @endif class="min-h-11 w-full rounded-lg border border-white/10 bg-[#131829] text-sm text-[#F0F4F8] focus:border-[#0F7FA3] focus:outline-none focus:ring-2 focus:ring-[#0F7FA3]/30">
+                <label for="{{ $codeField }}" class="mb-1.5 block text-sm font-medium text-text-primary">{{ $level['label'] }} @if ($required)<span class="text-red-500 font-bold">*</span>@endif</label>
+                <select id="{{ $codeField }}" name="{{ $codeField }}" data-region-level="{{ $level['suffix'] }}" data-initial-code="{{ $selectedCode }}" data-initial-name="{{ $initialName }}" @if ($required) required @endif class="min-h-11 w-full rounded-lg border border-ink/10 bg-surface text-sm text-text-primary focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/30">
                     <option value="">Pilih {{ strtolower($level['label']) }}</option>
                 </select>
                 <input type="hidden" name="{{ $field }}" value="{{ $initialName }}" data-region-name="{{ $level['suffix'] }}">

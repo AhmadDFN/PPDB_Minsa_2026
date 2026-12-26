@@ -10,11 +10,12 @@
     <link rel="icon" type="image/png" href="{{ asset('images/logo-minsatama.png') }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
+    @include('partials.theme-head')
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="staff-panel bg-gray-50 text-gray-800 antialiased min-h-screen flex flex-col font-sans">
+<body class="staff-panel bg-canvas text-gray-800 antialiased min-h-screen flex flex-col font-sans">
     {{-- Top App Header (Mobile-First) --}}
     <header class="bg-white border-b border-emerald-100 shadow-xs sticky top-0 z-30">
         <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
@@ -29,6 +30,7 @@
             </div>
 
             <div class="flex items-center gap-2">
+                <x-ui.theme-switch />
                 @auth
                     <div class="hidden sm:block text-right">
                         <div class="text-xs font-semibold text-gray-800">{{ auth()->user()->name }}</div>

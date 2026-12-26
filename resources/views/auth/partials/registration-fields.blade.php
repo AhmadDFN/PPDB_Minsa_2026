@@ -3,15 +3,15 @@
 <x-forms.input name="phone" label="Nomor Telepon Orang Tua / Wali" type="tel" placeholder="Contoh: 081234567890" required help="Nomor WhatsApp aktif. Kode OTP dan kata sandi akan dikirim melalui WhatsApp." />
 <div class="pt-2">
     <label class="flex items-start gap-3 cursor-pointer">
-        <input type="checkbox" name="whatsapp_consent" value="1" required {{ old('whatsapp_consent') ? 'checked' : '' }} class="mt-1 h-4 w-4 rounded border-white/10 bg-[#131829] text-[#0F7FA3] focus:ring-[#0F7FA3]" />
-        <span class="text-xs text-[#8892A8] leading-relaxed">Saya menyetujui penggunaan nomor WhatsApp ini untuk menerima kode OTP, kata sandi sementara, dan informasi pendaftaran PPDBM melalui WhatsApp. <strong class="text-[#F0F4F8]">Wajib untuk pendaftaran mandiri.</strong></span>
+        <input type="checkbox" name="whatsapp_consent" value="1" required {{ old('whatsapp_consent') ? 'checked' : '' }} class="mt-1 h-4 w-4 rounded border-ink/10 bg-surface text-primary-600 focus:ring-primary-600" />
+        <span class="text-xs text-text-secondary leading-relaxed">Saya menyetujui penggunaan nomor WhatsApp ini untuk menerima kode OTP, kata sandi sementara, dan informasi pendaftaran PPDBM melalui WhatsApp. <strong class="text-text-primary">Wajib untuk pendaftaran mandiri.</strong></span>
     </label>
     <x-forms.error name="whatsapp_consent" />
 </div>
 <div class="pt-2">
     <label class="flex items-start gap-3 cursor-pointer">
-        <input type="checkbox" name="consent" value="1" {{ old('consent') ? 'checked' : '' }} class="mt-1 h-4 w-4 rounded border-white/10 bg-[#131829] text-[#0F7FA3] focus:ring-[#0F7FA3]" required />
-        <span class="text-xs text-[#8892A8] leading-relaxed">Saya selaku orang tua/wali menyatakan bahwa seluruh data yang diisikan adalah benar dan dapat dipertanggungjawabkan. <span class="text-red-500 font-bold">*</span></span>
+        <input type="checkbox" name="consent" value="1" {{ old('consent') ? 'checked' : '' }} class="mt-1 h-4 w-4 rounded border-ink/10 bg-surface text-primary-600 focus:ring-primary-600" required />
+        <span class="text-xs text-text-secondary leading-relaxed">Saya selaku orang tua/wali menyatakan bahwa seluruh data yang diisikan adalah benar dan dapat dipertanggungjawabkan. <span class="text-red-500 font-bold">*</span></span>
     </label>
     <x-forms.error name="consent" />
 </div>

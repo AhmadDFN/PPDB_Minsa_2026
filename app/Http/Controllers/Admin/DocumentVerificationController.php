@@ -53,7 +53,8 @@ class DocumentVerificationController
             $states[$row->id] = $state;
             $buckets[$state][] = $row;
         }
-        $ordered = collect(array_merge(...array_values($buckets)));
+        $queueState = array_key_exists((string) $request->query('queue'), $buckets) ? (string) $request->query('queue') : null;
+        $ordered = collect($queueState === null ? array_merge(...array_values($buckets)) : $buckets[$queueState]);
         $page = LengthAwarePaginator::resolveCurrentPage();
         $registrations = new LengthAwarePaginator($ordered->forPage($page, 15)->values(), $ordered->count(), 15, $page, [
             'path' => $request->url(), 'query' => $request->query(),
@@ -76,6 +77,8 @@ class DocumentVerificationController
             'programs' => Program::where('is_active', true)->orderBy('name')->get(),
             'statuses' => DocumentVerificationStatus::cases(),
             'summary' => $summary,
+            'queueState' => $queueState,
+            'queueCounts' => array_map(count(...), $buckets),
             'reviewMeta' => $this->reviewMeta($request->user(), $registrations->getCollection(), $states),
         ]);
     }

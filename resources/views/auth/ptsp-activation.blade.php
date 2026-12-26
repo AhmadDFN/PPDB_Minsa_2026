@@ -1,8 +1,8 @@
 <x-layouts.app title="Aktivasi Akun melalui PTSP">
     <div class="min-h-[calc(100vh-16rem)] flex items-center justify-center px-4 py-10">
         <x-ui.card class="w-full max-w-lg p-6 sm:p-8">
-            <h1 class="text-2xl font-bold text-white">Buat Kata Sandi</h1>
-            <p class="mt-2 text-sm text-[#8892A8]">Tautan bantuan PTSP berlaku 10 menit dan hanya dapat digunakan sekali. Pilih jenis kata sandi secara pribadi; petugas tidak dapat melihatnya.</p>
+            <h1 class="text-2xl font-bold text-ink">Buat Kata Sandi</h1>
+            <p class="mt-2 text-sm text-text-secondary">Tautan bantuan PTSP berlaku 10 menit dan hanya dapat digunakan sekali. Pilih jenis kata sandi secara pribadi; petugas tidak dapat melihatnya.</p>
 
             <form method="POST" action="{{ route('ptsp.activation.redeem') }}" id="ptsp-activation-form" class="mt-6 space-y-5">
                 @csrf
@@ -14,19 +14,19 @@
 
                 {{-- AUTH-15: guardian can choose auto-generated or custom password --}}
                 <div class="space-y-3">
-                    <label class="block text-sm font-medium text-[#F0F4F8]">Pilih Jenis Kata Sandi</label>
-                    <label class="flex items-start gap-3 cursor-pointer rounded-lg border border-white/10 bg-[#131829] p-3 transition hover:border-[#0F7FA3]/50">
-                        <input type="radio" name="password_choice" value="auto" class="mt-0.5 text-[#0F7FA3] focus:ring-[#0F7FA3]/30" onchange="togglePasswordChoice()" />
+                    <label class="block text-sm font-medium text-text-primary">Pilih Jenis Kata Sandi</label>
+                    <label class="flex items-start gap-3 cursor-pointer rounded-lg border border-ink/10 bg-surface p-3 transition hover:border-primary-600/50">
+                        <input type="radio" name="password_choice" value="auto" class="mt-0.5 text-primary-600 focus:ring-primary-600/30" onchange="togglePasswordChoice()" />
                         <div>
-                            <span class="block text-sm font-medium text-[#F0F4F8]">Otomatis (disarankan)</span>
-                            <span class="block text-xs text-[#8892A8]">Sistem membuat kata sandi aman untuk Anda. Ditampilkan satu kali setelah aktivasi.</span>
+                            <span class="block text-sm font-medium text-text-primary">Otomatis (disarankan)</span>
+                            <span class="block text-xs text-text-secondary">Sistem membuat kata sandi aman untuk Anda. Ditampilkan satu kali setelah aktivasi.</span>
                         </div>
                     </label>
-                    <label class="flex items-start gap-3 cursor-pointer rounded-lg border border-white/10 bg-[#131829] p-3 transition hover:border-[#0F7FA3]/50">
-                        <input type="radio" name="password_choice" value="custom" class="mt-0.5 text-[#0F7FA3] focus:ring-[#0F7FA3]/30" onchange="togglePasswordChoice()" checked />
+                    <label class="flex items-start gap-3 cursor-pointer rounded-lg border border-ink/10 bg-surface p-3 transition hover:border-primary-600/50">
+                        <input type="radio" name="password_choice" value="custom" class="mt-0.5 text-primary-600 focus:ring-primary-600/30" onchange="togglePasswordChoice()" checked />
                         <div>
-                            <span class="block text-sm font-medium text-[#F0F4F8]">Buat Sendiri</span>
-                            <span class="block text-xs text-[#8892A8]">Masukkan kata sandi pribadi minimal 12 karakter.</span>
+                            <span class="block text-sm font-medium text-text-primary">Buat Sendiri</span>
+                            <span class="block text-xs text-text-secondary">Masukkan kata sandi pribadi minimal 12 karakter.</span>
                         </div>
                     </label>
                 </div>

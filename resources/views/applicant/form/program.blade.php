@@ -8,8 +8,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
                 </div>
-                <h3 class="text-lg font-bold text-[#F0F4F8]">Periode Pendaftaran Sedang Ditutup</h3>
-                <p class="text-sm text-[#8892A8] max-w-md mx-auto mt-2">
+                <h3 class="text-lg font-bold text-text-primary">Periode Pendaftaran Sedang Ditutup</h3>
+                <p class="text-sm text-text-secondary max-w-md mx-auto mt-2">
                     Saat ini belum ada periode pendaftaran PPDBM yang berstatus aktif di MIN 1 Kota Madiun. Silakan pantau pengumuman resmi madrasah.
                 </p>
                 <div class="mt-6">
@@ -20,8 +20,8 @@
             </x-ui.card>
         @elseif (! $canEditProgram)
             <x-ui.card class="border-accent-500/30 bg-accent-500/10 p-6">
-                <h2 class="font-bold text-[#F0F4F8]">Program Tidak Dapat Diubah</h2>
-                <p class="mt-2 text-sm text-[#F0F4F8]">Pilihan program menjadi bagian dari identitas pendaftaran dan tidak dapat diubah setelah pendaftaran dikirim.</p>
+                <h2 class="font-bold text-text-primary">Program Tidak Dapat Diubah</h2>
+                <p class="mt-2 text-sm text-text-primary">Pilihan program menjadi bagian dari identitas pendaftaran dan tidak dapat diubah setelah pendaftaran dikirim.</p>
                 <a href="{{ route('applicant.registration.review') }}" class="btn btn-primary mt-4 inline-flex">Kembali ke Tinjauan Pendaftaran</a>
             </x-ui.card>
         @else
@@ -40,17 +40,17 @@
                             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-secondary-500/15 text-secondary-300 mb-2">
                                 <span class="w-2 h-2 rounded-full bg-secondary-500 animate-pulse"></span> Periode Terbuka
                             </span>
-                            <h2 class="text-lg sm:text-xl font-bold text-[#F0F4F8]">
+                            <h2 class="text-lg sm:text-xl font-bold text-text-primary">
                                 {{ $activePeriod->name }}
                             </h2>
-                            <p class="text-xs text-[#8892A8] mt-0.5">
+                            <p class="text-xs text-text-secondary mt-0.5">
                                 Tahun Ajaran {{ $activePeriod->academic_year }} &bull; Tanggal Acuan Usia:
-                                <strong class="text-[#F0F4F8]">{{ $activePeriod->age_reference_date?->translatedFormat('d F Y') ?? $activePeriod->age_reference_date?->format('d F Y') }}</strong>
+                                <strong class="text-text-primary">{{ $activePeriod->age_reference_date?->translatedFormat('d F Y') ?? $activePeriod->age_reference_date?->format('d F Y') }}</strong>
                             </p>
                         </div>
                         <div class="text-left sm:text-right shrink-0">
-                            <p class="text-xs text-[#8892A8]">Jadwal Pendaftaran:</p>
-                            <p class="text-xs font-semibold text-[#F0F4F8]">
+                            <p class="text-xs text-text-secondary">Jadwal Pendaftaran:</p>
+                            <p class="text-xs font-semibold text-text-primary">
                                 {{ $activePeriod->start_date?->translatedFormat('d M Y') ?? $activePeriod->start_date?->format('d M Y') }} s/d {{ $activePeriod->end_date?->translatedFormat('d M Y') ?? $activePeriod->end_date?->format('d M Y') }}
                             </p>
                         </div>
@@ -59,10 +59,10 @@
 
                 <!-- Pilihan Program -->
                 <x-ui.card class="ap-sheet">
-                    <h3 class="text-base font-bold text-[#F0F4F8] mb-1">
+                    <h3 class="text-base font-bold text-text-primary mb-1">
                         Pilih Salah Satu Program Pendidikan <span class="text-red-400 font-bold">*</span>
                     </h3>
-                    <p class="text-xs text-[#8892A8] mb-6">
+                    <p class="text-xs text-text-secondary mb-6">
                         Setiap calon siswa hanya dapat memilih 1 (satu) program peminatan dalam satu periode pendaftaran.
                     </p>
 
@@ -80,12 +80,12 @@
                             <label class="ap-choice program">
                                 <div class="flex items-start justify-between gap-3 mb-3">
                                     <div class="flex items-center gap-3">
-                                        <div class="w-10 h-10 rounded-xl bg-white/5 text-[#8892A8] flex items-center justify-center font-bold text-sm shrink-0">
+                                        <div class="w-10 h-10 rounded-xl bg-ink/5 text-text-secondary flex items-center justify-center font-bold text-sm shrink-0">
                                             {{ strtoupper(substr($program->code, 0, 3)) }}
                                         </div>
                                         <div>
-                                            <h4 class="text-base font-bold text-[#F0F4F8]">{{ $program->name }}</h4>
-                                            <span class="inline-block text-[11px] font-semibold text-[#8892A8] uppercase tracking-wider">
+                                            <h4 class="text-base font-bold text-text-primary">{{ $program->name }}</h4>
+                                            <span class="inline-block text-[11px] font-semibold text-text-secondary uppercase tracking-wider">
                                                 Kode: {{ $program->code }}
                                             </span>
                                         </div>
@@ -99,18 +99,18 @@
                                     />
                                 </div>
 
-                                <p class="text-xs text-[#8892A8] leading-relaxed flex-1">
+                                <p class="text-xs text-text-secondary leading-relaxed flex-1">
                                     {{ $program->description ?? 'Program pendidikan unggulan MIN 1 Kota Madiun yang berfokus pada pengembangan akademik dan karakter Qurani.' }}
                                 </p>
 
                                 @if ($periodProgram->notes)
-                                    <div class="mt-3 pt-3 border-t border-white/10 text-[11px] text-[#8892A8] italic">
+                                    <div class="mt-3 pt-3 border-t border-ink/10 text-[11px] text-text-secondary italic">
                                         Catatan: {{ $periodProgram->notes }}
                                     </div>
                                 @endif
                             </label>
                         @empty
-                            <div class="col-span-2 p-6 text-center text-sm text-[#8892A8] bg-white/5 rounded-xl">
+                            <div class="col-span-2 p-6 text-center text-sm text-text-secondary bg-ink/5 rounded-xl">
                                 Belum ada program pendidikan yang dibuka pada periode ini.
                             </div>
                         @endforelse

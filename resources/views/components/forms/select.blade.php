@@ -17,7 +17,7 @@
 
 <div>
     @if ($label)
-        <label for="{{ $id }}" class="block text-sm font-medium text-[#F0F4F8] mb-1.5">
+        <label for="{{ $id }}" class="block text-sm font-medium text-text-primary mb-1.5">
             {{ $label }}
             @if ($required)
                 <span class="text-red-500 font-bold" title="Wajib diisi">*</span>
@@ -34,7 +34,7 @@
             'class' => 'w-full rounded-lg px-4 py-2.5 text-sm transition focus:outline-none ' .
                 ($hasError
                     ? 'border-red-500/60 text-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 bg-red-500/10'
-                    : 'border-white/10 text-[#F0F4F8] focus:border-[#0F7FA3] focus:ring-2 focus:ring-[#0F7FA3]/30 bg-[#131829]')
+                    : 'border-ink/10 text-text-primary focus:border-primary-600 focus:ring-2 focus:ring-primary-600/30 bg-surface')
         ]) }}
     >
         @if ($placeholder)
@@ -55,7 +55,7 @@
     </select>
 
     @if ($help && !$hasError)
-        <p class="mt-1 text-xs text-[#8892A8]">{{ $help }}</p>
+        <p class="mt-1 text-xs text-text-secondary">{{ $help }}</p>
     @endif
 
     <x-forms.error :name="$name" />
