@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Registration;
 
 use App\Enums\AdmissionPeriodStatus;
+use App\Enums\GuardianRelationship;
 use App\Models\AdmissionPeriod;
 use App\Models\Applicant;
+use App\Models\ApplicantGuardian;
 use App\Models\Registration;
+use App\Services\Applicant\FamilyContactService;
 use App\Services\Document\DocumentCompletenessService;
 
 class RegistrationReadinessService
@@ -29,106 +32,11 @@ class RegistrationReadinessService
         Applicant $applicant,
         ?Registration $registration,
         bool $consentAccepted = false,
-        bool $forPdf = false
+        bool $forPdf = false,
+        bool $authorizedReopen = false
     ): array {
-        $applicant->loadMissing(['user', 'address', 'father', 'mother', 'guardian', 'education']);
-
-        $biodataMissing = $this->missingFields($applicant, [
-            'full_name' => 'Nama lengkap',
-            'gender' => 'Jenis kelamin',
-            'birth_place' => 'Tempat lahir',
-            'birth_date' => 'Tanggal lahir',
-            'student_phone' => 'Nomor handphone calon siswa',
-            'child_order' => 'Urutan anak',
-            'siblings_count' => 'Jumlah saudara',
-            'religion' => 'Agama',
-            'family_card_number_encrypted' => 'Nomor Kartu Keluarga',
-            'hobby' => 'Hobi',
-            'aspiration' => 'Cita-cita',
-            'residence_status' => 'Status tempat tinggal',
-            'travel_time' => 'Waktu tempuh',
-            'transportation' => 'Transportasi',
-            'social_assistance_number_encrypted' => 'Nomor bantuan sosial atau keterangan Tidak Ada',
-        ]);
-
-        if (
-            $this->isMissing($applicant->user?->nik_encrypted)
-            || $this->isMissing($applicant->user?->nik_lookup_hash)
-        ) {
-            $biodataMissing[] = 'NIK calon siswa';
-        }
-        if (! $applicant->nisn_unavailable_reason && $this->isMissing($applicant->nisn)) {
-            $biodataMissing[] = 'NISN calon siswa';
-        }
-
-        $addressMissing = $this->missingFields($applicant->address, [
-            'address_line' => 'Alamat jalan/dusun',
-            'kelurahan' => 'Kelurahan/desa',
-            'kecamatan' => 'Kecamatan',
-            'city' => 'Kota/kabupaten',
-            'province' => 'Provinsi',
-            'rt' => 'RT',
-            'rw' => 'RW',
-            'postal_code' => 'Kode pos',
-            'distance_to_school_km' => 'Jarak ke madrasah',
-        ]);
-
-        $fatherMissing = $this->missingFields($applicant->father, [
-            'name' => 'Nama ayah',
-            'nik' => 'NIK ayah',
-            'education' => 'Pendidikan terakhir ayah',
-            'occupation' => 'Pekerjaan ayah',
-            'monthly_income' => 'Penghasilan ayah',
-            'phone' => 'Nomor telepon ayah',
-            'is_alive' => 'Status ayah',
-            'birth_place' => 'Tempat lahir ayah',
-            'birth_date' => 'Tanggal lahir ayah',
-            'residence' => 'Domisili ayah',
-            'address_line' => 'Alamat ayah',
-            'rt' => 'RT ayah',
-            'rw' => 'RW ayah',
-            'province' => 'Provinsi ayah',
-            'city' => 'Kota/kabupaten ayah',
-            'kecamatan' => 'Kecamatan ayah',
-            'kelurahan' => 'Kelurahan ayah',
-            'postal_code' => 'Kode pos ayah',
-            'residence_status' => 'Status tempat tinggal ayah',
-        ]);
-        $motherMissing = $this->missingFields($applicant->mother, [
-            'name' => 'Nama ibu',
-            'nik' => 'NIK ibu',
-            'education' => 'Pendidikan terakhir ibu',
-            'occupation' => 'Pekerjaan ibu',
-            'monthly_income' => 'Penghasilan ibu',
-            'phone' => 'Nomor telepon ibu',
-            'is_alive' => 'Status ibu',
-            'birth_place' => 'Tempat lahir ibu',
-            'birth_date' => 'Tanggal lahir ibu',
-            'residence' => 'Domisili ibu',
-            'address_line' => 'Alamat ibu',
-            'rt' => 'RT ibu',
-            'rw' => 'RW ibu',
-            'province' => 'Provinsi ibu',
-            'city' => 'Kota/kabupaten ibu',
-            'kecamatan' => 'Kecamatan ibu',
-            'kelurahan' => 'Kelurahan ibu',
-            'postal_code' => 'Kode pos ibu',
-            'residence_status' => 'Status tempat tinggal ibu',
-        ]);
-
-        $educationMissing = [];
-        $education = $applicant->education;
-
-        if ($education === null || $education->education_level === null) {
-            $educationMissing[] = 'Jenjang pendidikan sebelumnya';
-        } else {
-            if ($this->isMissing($education->school_name)) {
-                $educationMissing[] = 'Nama sekolah/lembaga asal';
-            }
-            if ($this->isMissing($education->npsn)) {
-                $educationMissing[] = 'NPSN sekolah asal';
-            }
-        }
+        $profile = $this->profileMissing($applicant, $registration,
+            forSubmission: ! $forPdf && ($consentAccepted || ($registration?->needsResubmission() ?? false)));
 
         $period = $registration?->admissionPeriod;
         if ($registration === null) {
@@ -141,7 +49,7 @@ class RegistrationReadinessService
         $periodMissing = [];
         if ($registration !== null && $registration->applicant_id !== $applicant->id) {
             $periodMissing[] = 'Pendaftaran tidak terikat pada akun ini';
-        } elseif ($period === null || (! $forPdf && ! $period->isOpen())) {
+        } elseif ($period === null || (! $forPdf && ! $authorizedReopen && ! ($registration?->pathwayIsOpen($period) ?? $period->isOpen()))) {
             $periodMissing[] = 'Periode pendaftaran tidak sedang dibuka';
         }
 
@@ -190,17 +98,22 @@ class RegistrationReadinessService
                     : ['Pernyataan kebenaran data dan nama orang tua/wali']));
 
         $sections = [
-            'biodata' => $this->section('Biodata calon siswa', $biodataMissing),
-            'address' => $this->section('Alamat domisili', $addressMissing),
-            'father' => $this->section('Data ayah', $fatherMissing),
-            'mother' => $this->section('Data ibu', $motherMissing),
-            'guardian' => $this->section('Data wali (opsional)', []),
-            'education' => $this->section('Pendidikan sebelumnya', $educationMissing),
+            'biodata' => $this->section('Biodata calon siswa', $profile['biodata']),
+            'address' => $this->section('Alamat domisili', $profile['address']),
+            'father' => $this->section('Data ayah', $profile['father']),
+            'mother' => $this->section('Data ibu', $profile['mother']),
+            'guardian' => $this->section('Data wali (opsional)', $profile['guardian']),
+            'contacts' => $this->section('Kontak keluarga', $profile['contacts']),
+            'education' => $this->section('Pendidikan sebelumnya', $profile['education']),
             'period' => $this->section('Periode pendaftaran', $periodMissing),
             'program' => $this->section('Pilihan program', $programMissing),
             'documents' => $this->section('Dokumen wajib', $documentsMissing),
             'consent' => $this->section('Persetujuan orang tua/wali', $consentMissing),
         ];
+
+        if (! $forPdf && $registration !== null && app(SectionDraftService::class)->pending($registration)) {
+            $sections['drafts'] = $this->section('Draf otomatis', ['Pulihkan dan simpan atau buang draf formulir yang tertunda']);
+        }
 
         $blockingMessages = [];
         foreach ($sections as $section) {
@@ -221,6 +134,145 @@ class RegistrationReadinessService
             'missing_documents' => $missingDocuments,
             'blocking_messages' => $blockingMessages,
         ];
+    }
+
+    /**
+     * One profile completeness contract for dashboard and submission.
+     * Historical submitted records are not retroactively required to have new fields.
+     *
+     * @return array<string, list<string>>
+     */
+    public function profileMissing(Applicant $applicant, ?Registration $registration, bool $forSubmission = false): array
+    {
+        $applicant->loadMissing(['user', 'address', 'guardians', 'education']);
+        // father/mother/guardian derive from the already-loaded guardians
+        // collection, so they cost no extra query each.
+        foreach (['father', 'mother', 'guardian'] as $relation) {
+            if (! $applicant->relationLoaded($relation)) {
+                $applicant->setRelation($relation, $applicant->guardians->first(
+                    fn (ApplicantGuardian $guardian): bool => $guardian->relationship_type === match ($relation) {
+                        'father' => GuardianRelationship::FATHER,
+                        'mother' => GuardianRelationship::MOTHER,
+                        default => GuardianRelationship::GUARDIAN,
+                    }
+                ));
+            }
+        }
+        $historical = ! $forSubmission && $registration?->isSubmitted() && $registration->submitted_data_revision === null
+            && $registration->applicant_id === $applicant->id;
+
+        $biodataMissing = $this->missingFields($applicant, [
+            'full_name' => 'Nama lengkap',
+            'gender' => 'Jenis kelamin',
+            'birth_place' => 'Tempat lahir',
+            'birth_date' => 'Tanggal lahir',
+            'child_order' => 'Urutan anak',
+            'siblings_count' => 'Jumlah saudara',
+            'religion' => 'Agama',
+            'family_card_number_encrypted' => 'Nomor Kartu Keluarga',
+            'hobby' => 'Hobi',
+            'aspiration' => 'Cita-cita',
+            'residence_status' => 'Status tempat tinggal',
+            'travel_time' => 'Waktu tempuh',
+            'transportation' => 'Transportasi',
+        ]);
+
+        if (! $historical) {
+            $biodataMissing = array_merge($biodataMissing, $this->missingFields($applicant, [
+                'height_cm' => 'Tinggi badan',
+                'weight_kg' => 'Berat badan',
+                'family_status' => 'Status dalam keluarga',
+            ]));
+        }
+
+        if (
+            $this->isMissing($applicant->user?->nik_encrypted)
+            || $this->isMissing($applicant->user?->nik_lookup_hash)
+        ) {
+            $biodataMissing[] = 'NIK calon siswa';
+        }
+        if (! $applicant->nisn_unavailable_reason && $this->isMissing($applicant->nisn)) {
+            $biodataMissing[] = 'NISN calon siswa';
+        }
+
+        $addressMissing = $this->missingFields($applicant->address, [
+            'address_line' => 'Alamat jalan/dusun',
+            'kelurahan' => 'Kelurahan/desa',
+            'kecamatan' => 'Kecamatan',
+            'city' => 'Kota/kabupaten',
+            'province' => 'Provinsi',
+            'rt' => 'RT',
+            'rw' => 'RW',
+            'postal_code' => 'Kode pos',
+            'distance_to_school_km' => 'Jarak ke madrasah',
+        ]);
+
+        $educationMissing = [];
+        $education = $applicant->education;
+
+        if ($education === null || $education->education_level === null) {
+            $educationMissing[] = 'Jenjang pendidikan sebelumnya';
+        } else {
+            if ($this->isMissing($education->school_name)) {
+                $educationMissing[] = 'Nama sekolah/lembaga asal';
+            }
+            if ($this->isMissing($education->npsn)) {
+                $educationMissing[] = 'NPSN sekolah asal';
+            }
+        }
+
+        $contactErrors = app(FamilyContactService::class)->errors($applicant, (bool) $registration?->family_contact_required);
+        $contactLabels = ['responsibility' => 'Penanggung jawab', 'primary_contact' => 'Kontak utama', 'alternative_contact' => 'Kontak alternatif'];
+        $contactMissing = array_map(fn (string $key): string => $contactLabels[$key], array_keys($contactErrors));
+
+        return [
+            'contacts' => $contactMissing,
+            'biodata' => $biodataMissing,
+            'address' => $addressMissing,
+            'father' => $this->parentMissing($applicant->father, 'ayah'),
+            'mother' => $this->parentMissing($applicant->mother, 'ibu'),
+            // Old submitted records were allowed incomplete optional guardian details.
+            'guardian' => $applicant->guardian && ! $historical ? $this->parentMissing($applicant->guardian, 'wali') : [],
+            'education' => $educationMissing,
+        ];
+    }
+
+    /** @return list<string> */
+    private function parentMissing(?ApplicantGuardian $parent, string $label): array
+    {
+        if ($parent === null) {
+            return ['Status '.$label];
+        }
+
+        $status = $parent->status_label ?? ($parent->is_alive ? 'Masih Hidup' : 'Sudah Meninggal');
+        if (! in_array($status, ['Masih Hidup', 'Sudah Meninggal', 'Tidak di ketahui'], true)
+            || ($status === 'Masih Hidup') !== $parent->is_alive) {
+            return ['Status '.$label];
+        }
+
+        if ($status !== 'Masih Hidup') {
+            return [];
+        }
+
+        return $this->missingFields($parent, [
+            'name' => 'Nama '.$label,
+            'nik' => 'NIK '.$label,
+            'education' => 'Pendidikan terakhir '.$label,
+            'occupation' => 'Pekerjaan '.$label,
+            'monthly_income' => 'Penghasilan '.$label,
+            'birth_place' => 'Tempat lahir '.$label,
+            'birth_date' => 'Tanggal lahir '.$label,
+            'residence' => 'Domisili '.$label,
+            'address_line' => 'Alamat '.$label,
+            'rt' => 'RT '.$label,
+            'rw' => 'RW '.$label,
+            'province' => 'Provinsi '.$label,
+            'city' => 'Kota/kabupaten '.$label,
+            'kecamatan' => 'Kecamatan '.$label,
+            'kelurahan' => 'Kelurahan '.$label,
+            'postal_code' => 'Kode pos '.$label,
+            'residence_status' => 'Status tempat tinggal '.$label,
+        ]);
     }
 
     /**

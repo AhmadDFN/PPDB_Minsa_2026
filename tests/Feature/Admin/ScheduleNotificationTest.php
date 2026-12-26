@@ -24,16 +24,18 @@ use App\Models\RegistrationDocument;
 use App\Models\User;
 use App\Services\Communication\CommunicationChannelService;
 use App\Services\Communication\ScheduleNotificationService;
+use App\Services\Registration\RegistrationReviewLeaseService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ScheduleNotificationTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, \Tests\Support\P07ReadyRegistration;
 
     protected function setUp(): void
     {
@@ -61,6 +63,27 @@ class ScheduleNotificationTest extends TestCase
             ->get(route('admin.schedule-notifications.index'))
             ->assertOk()
             ->assertSee('Notifikasi Jadwal Wawancara');
+    }
+
+    public function test_index_links_to_delivery_status_and_sending_asks_for_confirmation(): void
+    {
+        $admin = $this->createAdmin();
+        $batch = $this->createBatchWithRegistrations(2, consentCount: 1);
+
+        $this->actingAs($admin)
+            ->get(route('admin.schedule-notifications.index'))
+            ->assertOk()
+            ->assertSee(route('admin.schedule-notifications.status', $batch));
+
+        $this->actingAs($admin)
+            ->get(route('admin.schedule-notifications.preview', $batch))
+            ->assertOk()
+            ->assertSee("return confirm('Kirim jadwal wawancara lewat WhatsApp kepada 1 wali sekarang?", false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.schedule-notifications.status', $batch))
+            ->assertOk()
+            ->assertSee("return confirm('Kirim pemberitahuan perubahan jadwal", false);
     }
 
     public function test_preview_shows_recipients_with_consent_status(): void
@@ -313,6 +336,10 @@ class ScheduleNotificationTest extends TestCase
             'submitted_at' => now(),
             'registration_number' => '270099',
             'verified_at' => now(),
+            'data_revision' => 1,
+            'submitted_data_revision' => 1,
+            'common_published_at' => now(),
+            'schedule_revision' => 1,
             'queue_sequence' => 99,
             'interview_batch_id' => $batch->id,
         ]);
@@ -342,12 +369,11 @@ class ScheduleNotificationTest extends TestCase
         Http::fake(['*' => Http::response(['status' => true, 'message_id' => 'should-not-be-called'])]);
 
         $admin = $this->createAdmin();
-        $batch = $this->createBatchWithRegistrations(1, consentCount: 1);
-        $registration = $batch->registrations()->first();
-
-        // Approve the registration
-        app(ApproveAndAssignQueueNumberAction::class)
-            ->execute($registration, $admin);
+        Storage::fake('ppdb_private');
+        $registration = $this->readyRegistration();
+        $registration->documents()->update(['verification_status' => DocumentVerificationStatus::APPROVED, 'verified_at' => now()]);
+        $lease = app(RegistrationReviewLeaseService::class)->acquire($registration, $admin);
+        app(ApproveAndAssignQueueNumberAction::class)->execute($registration, $admin, null, null, $lease->generation);
 
         // No outbox entries should exist — approval must not auto-send schedule
         $this->assertSame(0, CommunicationOutbox::count(),
@@ -411,6 +437,10 @@ class ScheduleNotificationTest extends TestCase
                 'submitted_at' => now(),
                 'registration_number' => '27000'.($i + 1),
                 'verified_at' => now(),
+                'data_revision' => 1,
+                'submitted_data_revision' => 1,
+                'common_published_at' => now(),
+                'schedule_revision' => 1,
                 'verified_by' => $user->id,
                 'queue_sequence' => $i + 1,
                 'interview_batch_id' => $batch->id,

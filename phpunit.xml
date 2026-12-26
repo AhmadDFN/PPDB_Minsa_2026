@@ -18,7 +18,10 @@
         </include>
     </source>
     <php>
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
+        <env name="FONNTE_URL" value="https://api.fonnte.com/send" force="true"/>
+        <env name="FONNTE_TOKEN" value="" force="true"/>
         <env name="APP_NAME" value="PPDB Minsatama"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
@@ -27,11 +30,11 @@
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
         <env name="DB_URL" value=""/>
-        <env name="DB_TEST_URL" value="" force="true"/>
-        <env name="DB_TEST_HOST" value="127.0.0.1" force="true"/>
-        <env name="DB_TEST_PORT" value="3306" force="true"/>
-        <env name="DB_TEST_DATABASE" value="ppdb_minsatama_cc_concurrency_test" force="true"/>
-        <env name="DB_TEST_SOCKET" value="" force="true"/>
+        <env name="DB_TEST_URL" value=""/>
+        <env name="DB_TEST_HOST" value="127.0.0.1"/>
+        <env name="DB_TEST_PORT" value="3306"/>
+        <env name="DB_TEST_DATABASE" value="ppdb_minsatama_cc_concurrency_test"/>
+        <env name="DB_TEST_SOCKET" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

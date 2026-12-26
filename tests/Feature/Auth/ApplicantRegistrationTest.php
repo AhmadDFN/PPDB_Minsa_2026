@@ -52,8 +52,16 @@ class ApplicantRegistrationTest extends TestCase
     public function test_gateway_timeout_keeps_activation_otp_valid_and_shows_uncertain_warning(): void
     {
         Config::set('ppdb.otp.delivery_driver', 'fonnte');
+        Config::set('services.fonnte.token', 'synthetic-fixture-only');
+        Config::set('services.fonnte.url', 'https://api.fonnte.com/send');
+        Http::preventStrayRequests();
+        $timeoutReached = false;
         Http::fake([
-            'https://api.fonnte.com/send' => fn () => throw new ConnectionException('Operation timed out'),
+            'https://api.fonnte.com/send' => function () use (&$timeoutReached) {
+                $timeoutReached = true;
+
+                throw new ConnectionException('Operation timed out');
+            },
         ]);
 
         $response = $this->post(route('register.store'), [
@@ -66,6 +74,7 @@ class ApplicantRegistrationTest extends TestCase
 
         $response->assertRedirect(route('activation.form'));
         $response->assertSessionHas('warning');
+        $this->assertTrue($timeoutReached, 'The synthetic timeout must actually be exercised.');
         $this->assertStringContainsString('belum dapat dipastikan', session('warning'));
         $this->assertDatabaseCount('user_otp_tokens', 1);
     }

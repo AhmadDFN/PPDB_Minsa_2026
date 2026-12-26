@@ -13,7 +13,7 @@ class WhatsAppProviderRegistry
     /** @return array<string, WhatsAppProviderInterface> */
     public function all(): array
     {
-        return ['fonnte' => app(FonnteProvider::class)];
+        return ['fonnte' => app(FonnteProvider::class), 'watzap' => app(\App\Services\Communication\Providers\WatzapProvider::class)];
     }
 
     public function get(string $code): WhatsAppProviderInterface

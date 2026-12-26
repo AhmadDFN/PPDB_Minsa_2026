@@ -18,6 +18,11 @@ Route::middleware('guest')->group(function () {
     Route::get('/daftar', [ApplicantRegisterController::class, 'create'])->name('register');
     Route::post('/daftar', [ApplicantRegisterController::class, 'store'])->name('register.store');
 
+    // Jalur Undangan: hanya dibuka dari kode QR undangan, tidak ditautkan di halaman publik
+    Route::get('/undangan', [ApplicantRegisterController::class, 'createInvitation'])->name('invitation.register');
+    Route::post('/undangan', [ApplicantRegisterController::class, 'storeInvitation'])->name('invitation.register.store');
+    Route::post('/undangan/periksa', [ApplicantRegisterController::class, 'checkInvitation'])->middleware('throttle:60,1')->name('invitation.check');
+
     // Aktivasi Akun & Password Sementara
     Route::get('/aktivasi', [ApplicantActivationController::class, 'showOtpForm'])->name('activation.form');
     Route::post('/aktivasi/verifikasi', [ApplicantActivationController::class, 'verifyOtp'])->name('activation.verify');

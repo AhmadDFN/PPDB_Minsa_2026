@@ -18,6 +18,8 @@ class AdmissionPeriod extends Model
     /** @use HasFactory<AdmissionPeriodFactory> */
     use HasFactory;
 
+    protected $hidden = ['prestasi_start_date', 'prestasi_end_date'];
+
     protected $fillable = [
         'name',
         'academic_year',
@@ -27,6 +29,8 @@ class AdmissionPeriod extends Model
         'status',
         'is_active',
         'description',
+        'schedule_publication_mode',
+        'schedule_publish_at',
     ];
 
     protected function casts(): array
@@ -34,9 +38,12 @@ class AdmissionPeriod extends Model
         return [
             'start_date' => 'datetime',
             'end_date' => 'datetime',
+            'prestasi_start_date' => 'datetime',
+            'prestasi_end_date' => 'datetime',
             'age_reference_date' => 'date',
             'status' => AdmissionPeriodStatus::class,
             'is_active' => 'boolean',
+            'schedule_publish_at' => 'datetime',
         ];
     }
 
@@ -67,6 +74,17 @@ class AdmissionPeriod extends Model
         return $this->hasMany(InterviewBatch::class);
     }
 
+    /** Tahap yang sudah ada tidak diubah agar hasil suntingan operator tetap tersimpan. */
+    public function ensureInterviewStages(): void
+    {
+        foreach ([1 => ['BTA', 'ALL', false], 2 => ['Calistung', 'ALL', false], 3 => ['Psikologi', 'UNGGULAN', true]] as $order => [$title, $scope, $confidential]) {
+            $this->interviewStages()->firstOrCreate(['stage_order' => $order], [
+                'code' => 'STAGE_'.$order, 'title' => $title, 'program_scope' => $scope,
+                'required_role' => 'interviewer_stage_'.$order, 'is_confidential' => $confidential, 'is_active' => true,
+            ]);
+        }
+    }
+
     public function interviewStages(): HasMany
     {
         return $this->hasMany(InterviewStage::class)->orderBy('stage_order');
@@ -93,5 +111,40 @@ class AdmissionPeriod extends Model
         $now = Carbon::now();
 
         return $now->between($this->start_date, $this->end_date);
+    }
+
+    /** Why public registration is unavailable, or null while it is open. Never mentions the private Prestasi window. */
+    public function publicRegistrationNotice(): ?string
+    {
+        if ($this->isOpen()) {
+            return null;
+        }
+
+        if (! $this->start_date->isFuture()) {
+            return 'Pendaftaran sudah ditutup';
+        }
+
+        $opensAtMidnight = $this->start_date->format('H:i') === '00:00';
+
+        return 'Pendaftaran dibuka '.$this->start_date->translatedFormat('d F Y')
+            .($opensAtMidnight ? '' : ' pukul '.$this->start_date->format('H.i').' WIB');
+    }
+
+    /** Public calendar remains isOpen(). Private dates are never public countdown input. */
+    public function isOpenForPathway(string $pathway): bool
+    {
+        if ($pathway === 'umum') {
+            return $this->isOpen();
+        }
+        if ($pathway !== 'prestasi' || ! $this->is_active || $this->status !== AdmissionPeriodStatus::ACTIVE) {
+            return false;
+        }
+
+        $start = $this->prestasi_start_date;
+        $end = $this->prestasi_end_date;
+
+        // Owner decision, 26 Dec 2026: the two windows may overlap.
+        return $start !== null && $end !== null && $start->lt($end)
+            && Carbon::now()->between($start, $end);
     }
 }

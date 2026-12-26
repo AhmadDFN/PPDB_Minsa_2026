@@ -11,8 +11,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                     </svg>
                 </a>
-                <div>
-                    <div class="flex items-center gap-2">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
                             {{ $applicant?->full_name ?? 'Calon Siswa' }}
                         </h1>
@@ -39,17 +39,16 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
-                @if ($registration->isSubmitted() && !$registration->isVerified())
-                    <form method="POST" action="{{ route('admin.document-verification.approve-registration', $registration) }}" onsubmit="return confirm('Sahkan seluruh berkas dan terbitkan nomor urut pendaftaran untuk calon siswa ini?');">
-                        @csrf
-                        <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-primary-700 hover:bg-primary-800 shadow-xs transition-colors">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            <span>Sahkan Berkas & Terbitkan Nomor</span>
-                        </button>
-                    </form>
-                @endif
-                @can('reopen_registration')
+            <div class="flex flex-wrap items-center gap-2">
+                <x-ui.whatsapp-link :phone="$applicant?->user?->phone" :name="$applicant?->full_name" />
+                @can('verify_documents')
+                    @if ($registration->isSubmitted() && ! $registration->isVerified())
+                        <a href="{{ route('admin.document-verification.index', ['period_id' => $registration->admission_period_id, 'registration_id' => $registration->id]) }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-primary-700">
+                            Buka Antrean Verifikasi
+                        </a>
+                    @endif
+                @endcan
+                @if(\App\Models\RegistrationReopenWindow::authorizedOperator(auth()->user()))
                     @if ($registration->isSubmitted())
                         <a
                             href="{{ route('admin.registrations.reopen.create', $registration) }}"
@@ -61,7 +60,7 @@
                             <span>Buka Ulang Akses</span>
                         </a>
                     @endif
-                @endcan
+                @endif
                 <a
                     href="{{ route('admin.applicants.index') }}"
                     class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 transition-colors"
@@ -95,7 +94,7 @@
                     </div>
                 </div>
                 <div class="pt-3 sm:pt-0 sm:px-4">
-                    <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Periode PPDBM</span>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Periode {{ \App\Models\SystemSetting::getShortName() }}</span>
                     <div class="mt-1 font-bold text-sm text-gray-900">
                         TP {{ $period?->academic_year ?? '-' }}
                     </div>
@@ -153,7 +152,7 @@
                                 </dd>
                             </div>
                             <div>
-                                <dt class="text-gray-500 font-medium">Usia Saat Acuan PPDBM ({{ $period?->age_reference_date ? \Carbon\Carbon::parse($period->age_reference_date)->translatedFormat('d M Y') : 'Mulai Periode' }})</dt>
+                                <dt class="text-gray-500 font-medium">Usia Saat Acuan {{ \App\Models\SystemSetting::getShortName() }} ({{ $period?->age_reference_date ? \Carbon\Carbon::parse($period->age_reference_date)->translatedFormat('d M Y') : 'Mulai Periode' }})</dt>
                                 <dd class="mt-0.5 font-semibold text-primary-700">
                                     @if ($ageInfo && !empty($ageInfo['formatted']))
                                         {{ $ageInfo['formatted'] }}
@@ -170,7 +169,27 @@
                                 <dt class="text-gray-500 font-medium">Nomor Telepon Akun</dt>
                                 <dd class="mt-0.5 font-mono text-gray-900">{{ $applicant?->user?->phone ?? '-' }}</dd>
                             </div>
+                            @if(auth()->user()?->canRegenerateInitialPassword() && $applicant?->user && \App\Actions\Authentication\RegenerateInitialPasswordAction::eligible($applicant->user))
+                                <div class="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-4">
+                                    <h3 class="text-sm font-semibold text-amber-900">Bantuan Kata Sandi Awal</h3>
+                                    <p class="mt-1 text-xs text-amber-800">Kata sandi awal lama tidak berlaku setelah dibuat ulang. Pastikan identitas wali sudah diperiksa.</p>
+                                    <form method="POST" action="{{ route('admin.applicants.initial-password.store', $applicant) }}" class="mt-3 grid gap-3">
+                                        @csrf
+                                        <input type="hidden" name="credential_version" value="{{ \App\Actions\Authentication\RegenerateInitialPasswordAction::credentialVersion($applicant->user) }}">
+                                        <label class="flex items-start gap-2 text-sm text-gray-700">
+                                            <input type="checkbox" name="identity_verified" value="1" required class="mt-0.5 rounded border-gray-300">
+                                            Saya telah memeriksa identitas orang tua/wali di PTSP.
+                                        </label>
+                                        <x-forms.error name="identity_verified" />
+                                        <x-forms.error name="initial_password" />
+                                        <button type="submit" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700">Buat Ulang Password Awal</button>
+                                    </form>
+                                </div>
+                            @endif
                             @can('verify_applicant_identity')
+                                @if ($applicant?->user?->account_status === \App\Enums\AccountStatus::PENDING_ACTIVATION)
+                                    @include('admin.applicants.partials.ptsp-activation')
+                                @endif
                                 <div class="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-4">
                                     <h3 class="text-sm font-semibold text-amber-900">Perubahan Nomor melalui PTSP</h3>
                                     <p class="mt-1 text-xs text-amber-800">Gunakan hanya setelah identitas orang tua/wali diperiksa. Sistem tidak menyimpan salinan atau nomor dokumen identitas.</p>
@@ -246,6 +265,14 @@
                                     <dt class="text-gray-500 font-medium">Perkiraan Jarak ke Madrasah</dt>
                                     <dd class="mt-0.5 font-semibold text-gray-900">
                                         {{ $applicant->address->distance_to_school_km ? $applicant->address->distance_to_school_km . ' km' : '-' }}
+                                        @if (filled($applicant->address->latitude) && filled($applicant->address->longitude))
+                                            <a
+                                                href="https://www.google.com/maps/search/?api=1&query={{ $applicant->address->latitude }},{{ $applicant->address->longitude }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                class="ml-2 inline-flex min-h-11 items-center text-primary-700 underline hover:text-primary-800"
+                                            >Buka titik rumah di peta</a>
+                                        @endif
                                     </dd>
                                 </div>
                             </dl>
@@ -280,7 +307,7 @@
                                     <dt class="text-gray-500 font-medium">Status Keberadaan</dt>
                                     <dd class="mt-0.5 text-gray-900">
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium {{ $applicant->father->is_alive ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600' }}">
-                                            {{ $applicant->father->is_alive ? 'Masih Hidup' : 'Meninggal Dunia' }}
+                                            {{ $applicant->father->livingStatusLabel() }}
                                         </span>
                                     </dd>
                                 </div>
@@ -332,7 +359,7 @@
                                     <dt class="text-gray-500 font-medium">Status Keberadaan</dt>
                                     <dd class="mt-0.5 text-gray-900">
                                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium {{ $applicant->mother->is_alive ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600' }}">
-                                            {{ $applicant->mother->is_alive ? 'Masih Hidup' : 'Meninggal Dunia' }}
+                                            {{ $applicant->mother->livingStatusLabel() }}
                                         </span>
                                     </dd>
                                 </div>
@@ -621,7 +648,7 @@
                                 <div>
                                     <dt class="text-gray-500 font-medium">Gelombang / Sesi Wawancara</dt>
                                     <dd class="mt-0.5 font-bold text-primary-700">
-                                        {{ $registration->interviewBatch?->name ?? 'Belum Ditentukan' }}
+                                        {{ $registration->interviewBatch?->title ?? 'Belum Ditentukan' }}
                                     </dd>
                                 </div>
                                 <div>
@@ -668,6 +695,27 @@
                         </dl>
                     </div>
                 </div>
+
+                @if ($canEditProgramChange ?? false)
+                    <section class="bg-white rounded-xl border border-gray-200 p-5">
+                        <h2 class="font-bold text-gray-900 mb-3">Perubahan Program</h2>
+                        <form method="POST" action="{{ route('admin.registrations.program.change',$registration) }}" class="space-y-3">
+                            @csrf
+                            <input type="hidden" name="expected_data_revision" value="{{ old('expected_data_revision',$registration->data_revision) }}">
+                            <label>Program tujuan
+                                <select name="admission_period_program_id" class="form-input w-full" required>
+                                    @foreach ($programOptions as $option)
+                                        <option value="{{ $option->id }}" @selected((int)old('admission_period_program_id',$registration->admission_period_program_id)===$option->id)>{{ $option->program->name }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+                            <label>Alasan <textarea name="reason" required maxlength="1000" class="form-input w-full">{{ old('reason') }}</textarea></label>
+                            <label>Nama orang tua/wali <input name="consent_name" required maxlength="150" class="form-input w-full" value="{{ old('consent_name') }}"></label>
+                            <label><input type="checkbox" name="consent_confirmed" value="1" required> Persetujuan orang tua/wali telah diperoleh.</label>
+                            <button type="submit" class="btn btn-primary">Simpan perubahan program</button>
+                        </form>
+                    </section>
+                @endif
 
                 {{-- 10. RIWAYAT PERUBAHAN DATA (AUDIT LOGS) --}}
                 <div class="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">

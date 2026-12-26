@@ -91,6 +91,11 @@ class MySqlOutboxConcurrencyTest extends TestCase
                 $results[] = $out;
             }
 
+            // The losing admin must get a normal empty result, not a duplicate-key exception.
+            foreach ($results as $result) {
+                $this->assertTrue($result['success'] ?? false, 'Dispatch worker failed: '.($result['error'] ?? 'no output'));
+            }
+
             // Exactly 1 outbox entry despite concurrent dispatch
             $count = CommunicationOutbox::where('interview_batch_id', $batch->id)->count();
             $this->assertSame(1, $count, 'Concurrent dispatch must not create duplicate outbox entries.');
@@ -219,6 +224,10 @@ class MySqlOutboxConcurrencyTest extends TestCase
                 'registration_number' => '27000'.($i + 1),
                 'verified_at' => now(),
                 'verified_by' => $user->id,
+                'data_revision' => 1,
+                'submitted_data_revision' => 1,
+                'common_published_at' => now(),
+                'schedule_revision' => 1,
                 'queue_sequence' => $i + 1,
                 'interview_batch_id' => $batch->id,
             ]);

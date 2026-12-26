@@ -2,27 +2,24 @@
 
 @section('content')
 <div class="space-y-5">
+    @if(session('success')) <p role="status" class="rounded-lg bg-emerald-50 p-3">{{ session('success') }}</p> @endif
     {{-- Active Stage Information Card --}}
     @if ($stage)
         <div class="p-4 sm:p-5 rounded-2xl bg-linear-to-r from-emerald-800 to-emerald-950 text-white shadow-md">
             <div class="flex items-center justify-between gap-2 mb-2">
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-700/80 text-emerald-100 border border-emerald-500/30">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                    Tahap {{ $stage->stage_order }} Aktif
+                    {{ count($assignments) }} Penugasan Aktif
                 </span>
-                <span class="text-xs text-emerald-200/80 font-medium">
-                    @if ($stage->program_scope === 'UNGGULAN')
-                        Khusus Program Unggulan
-                    @else
-                        Semua Program (Reguler & Unggulan)
-                    @endif
+                <span class="text-xs text-emerald-100 font-medium">
+                    Pilih tahap dan batch
                 </span>
             </div>
             <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white mb-1">
-                {{ $stage->title }}
+                Pilih Penugasan Wawancara
             </h1>
             <p class="text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
-                {{ $stage->description }}
+                Tahap dan batch mengikuti pilihan penugasan di bawah.
             </p>
         </div>
     @else
@@ -127,6 +124,16 @@
             <form id="lookup-form" method="POST" action="{{ route('interview.lookup') }}" class="space-y-4">
                 @csrf
                 <div>
+                    <label for="assignment_id" class="block text-xs font-semibold text-gray-700 mb-1">Penugasan wawancara</label>
+                    <select id="assignment_id" name="assignment_id" required class="w-full rounded-xl border border-gray-300 p-3">
+                        @if (count($assignments) > 1) <option value="">Pilih penugasan</option> @endif
+                        @foreach ($assignments as $assignment)
+                            <option value="{{ $assignment['id'] }}" @selected(old('assignment_id') == $assignment['id'])>{{ $assignment['stage'] }} — {{ $assignment['batch'] }}</option>
+                        @endforeach
+                    </select>
+                    @error('assignment_id') <p class="text-red-700 text-sm">{{ $message }}</p> @enderror
+                </div>
+                <div>
                     <label for="identifier" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
                         Nomor Urut Pendaftaran
                     </label>
@@ -163,15 +170,16 @@
                     </svg>
                     <span>Mulai Wawancara</span>
                 </button>
-            </form>
+                <button type="submit" formaction="{{ route('interview.attendance.lookup') }}" class="w-full rounded-xl border border-emerald-700 px-4 py-3 text-sm font-semibold text-emerald-800">Periksa status / Check-in</button>
+</form>
         </div>
     @endif
 
     {{-- Today's Summary Card (Absolute Score Isolation: Count Only) --}}
     <div class="p-5 rounded-2xl bg-white border border-gray-200 shadow-xs flex items-center justify-between">
         <div class="space-y-0.5">
-            <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Siswa Dinilai Hari Ini</div>
-            <div class="text-xs text-gray-400">Total siswa yang telah Anda selesaikan & kunci</div>
+            <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Sesi Selesai Hari Ini</div>
+            <div class="text-xs text-gray-400">Sesi selesai pada penugasan yang masih berlaku</div>
         </div>
         <div class="text-right">
             <span class="text-3xl sm:text-4xl font-extrabold text-emerald-700 tracking-tight font-mono">
@@ -207,6 +215,18 @@
             });
         }
 
+        // QR bukti pendaftaran memuat tautan verifikasi; tampilkan nomornya saja.
+        function registrationNumberFrom(decodedText) {
+            const text = decodedText.trim();
+            try {
+                const url = new URL(text);
+                const number = url.searchParams.get('registration_number') || '';
+                return url.pathname.includes('/verifikasi/bukti-pendaftaran/') && /^[0-9]{1,12}$/.test(number) ? number : text;
+            } catch (error) {
+                return text;
+            }
+        }
+
         function startScan() {
             if (typeof Html5Qrcode === 'undefined') {
                 alert('Pustaka pemindai QR Code sedang tidak dapat diakses. Silakan ketik nomor pendaftaran secara manual.');
@@ -226,8 +246,8 @@
                 function (decodedText) {
                     // Success callback
                     stopScan();
-                    inputField.value = decodedText;
-                    lookupForm.submit();
+                    inputField.value = registrationNumberFrom(decodedText);
+                    // Scan hanya mengisi nomor; operator memilih check-in atau mulai sesi.
                 },
                 function (errorMessage) {
                     // Ignore transient frame scan errors

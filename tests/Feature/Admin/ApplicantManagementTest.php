@@ -138,8 +138,8 @@ class ApplicantManagementTest extends TestCase
     {
         $admin = $this->createAdminUser('admin_ppdb');
 
-        // Create 20 registrations
-        for ($i = 1; $i <= 20; $i++) {
+        // Create 25 registrations
+        for ($i = 1; $i <= 25; $i++) {
             $nik = sprintf('35730101012000%02d', $i);
             $this->createCompleteRegistration(
                 nik: $nik,
@@ -155,8 +155,11 @@ class ApplicantManagementTest extends TestCase
 
         $response->assertOk();
         // Page 1 should contain items
-        $response->assertSee('Siswa Urut 20');
+        $response->assertSee('Siswa Urut 25');
         $response->assertSee('page=2'); // Pagination controls present (link to page 2)
+
+        $response->assertSeeInOrder(['Menampilkan', 'sampai', 'dari', 'data']);
+        $response->assertDontSee('pagination.next');
 
         // Page 2 should contain remaining 5 items
         $page2Response = $this->actingAs($admin)->get(route('admin.applicants.index', ['page' => 2]));
@@ -208,6 +211,35 @@ class ApplicantManagementTest extends TestCase
         // Masked NIK must be shown on screen
         $response->assertSee('3573********0077');
         $response->assertDontSee('3573********0078');
+    }
+
+    public function test_applicant_pages_link_to_a_whatsapp_chat_with_the_guardian(): void
+    {
+        $admin = $this->createAdminUser('admin_ppdb');
+        $registration = $this->createCompleteRegistration('3573010101200071', 'Siswa Ada WhatsApp', '27071', $this->activePeriod, $this->activeRegulerPeriodProgram)['registration'];
+        $pages = [
+            route('admin.applicants.index'),
+            route('admin.applicants.show', $registration),
+            route('admin.document-verification.index'),
+        ];
+
+        foreach ($pages as $page) {
+            $this->actingAs($admin)->get($page)
+                ->assertOk()
+                ->assertSee('href="https://wa.me/6281234567890"', false);
+        }
+    }
+
+    public function test_whatsapp_link_is_hidden_when_the_phone_number_cannot_be_used(): void
+    {
+        $admin = $this->createAdminUser('admin_ppdb');
+        $data = $this->createCompleteRegistration('3573010101200072', 'Siswa Nomor Salah', '27072', $this->activePeriod, $this->activeRegulerPeriodProgram);
+        $data['user']->update(['phone' => '0351123456']);
+
+        $response = $this->actingAs($admin)->get(route('admin.applicants.show', $data['registration']));
+
+        $response->assertOk();
+        $response->assertDontSee('wa.me');
     }
 
     public function test_filter_by_admission_period(): void
@@ -328,6 +360,29 @@ class ApplicantManagementTest extends TestCase
 
         // 11. Buka Ulang
         $response->assertSee('Riwayat Buka Ulang Pendaftaran');
+    }
+
+    public function test_ptsp_activation_form_is_offered_only_for_accounts_waiting_for_activation(): void
+    {
+        $data = $this->createCompleteRegistration('3573011501180191', 'Anak Belum Aktif', '270191', $this->activePeriod, $this->activeRegulerPeriodProgram, RegistrationStatus::DRAFT);
+        $url = route('admin.applicants.ptsp-activation.issue', $data['applicant']);
+        $admin = $this->createAdminUser('admin_ppdb');
+
+        $this->actingAs($admin)->get(route('admin.applicants.show', $data['registration']))->assertOk()->assertDontSee($url, false);
+
+        $data['user']->update(['account_status' => AccountStatus::PENDING_ACTIVATION]);
+        $this->get(route('admin.applicants.show', $data['registration']))->assertOk()->assertSee($url, false);
+    }
+
+    public function test_parent_with_unknown_status_is_not_shown_as_deceased(): void
+    {
+        $data = $this->createCompleteRegistration('3573011501180192', 'Anak Status Ayah', '270192', $this->activePeriod, $this->activeRegulerPeriodProgram, RegistrationStatus::DRAFT, true);
+        $data['applicant']->father()->firstOrFail()->update(['is_alive' => false, 'status_label' => 'Tidak di ketahui']);
+
+        $this->actingAs($this->createAdminUser('admin_ppdb'))->get(route('admin.applicants.show', $data['registration']))
+            ->assertOk()->assertSee('Tidak diketahui')->assertDontSee('Meninggal');
+        $this->actingAs($data['user'])->get(route('applicant.registration.review'))
+            ->assertOk()->assertSee('Tidak diketahui')->assertDontSee('Meninggal');
     }
 
     public function test_admin_can_preview_and_download_uploaded_document(): void
@@ -566,6 +621,21 @@ class ApplicantManagementTest extends TestCase
 
         // 5 rows, eager-loaded: query count must not scale with row count.
         $this->assertLessThan(20, $queryCount, "Age column introduced N+1: {$queryCount} queries for 5 rows");
+    }
+
+    public function test_detail_links_to_the_map_only_when_the_guardian_set_a_house_point(): void
+    {
+        $admin = $this->createAdminUser('admin_ppdb');
+        $data = $this->createCompleteRegistration('3573010101200077', 'Siswa Peta', '280177', $this->activePeriod, $this->activeRegulerPeriodProgram, withAllDetails: true);
+        $url = route('admin.applicants.show', $data['registration']);
+
+        $this->actingAs($admin)->get($url)->assertOk()->assertDontSee('Buka titik rumah di peta');
+
+        $data['applicant']->address()->first()->forceFill(['latitude' => -7.63, 'longitude' => 111.52])->save();
+
+        $this->get($url)->assertOk()
+            ->assertSee('Buka titik rumah di peta')
+            ->assertSee('https://www.google.com/maps/search/?api=1&query=-7.63', false);
     }
 
     private function createAdminUser(string $role): User

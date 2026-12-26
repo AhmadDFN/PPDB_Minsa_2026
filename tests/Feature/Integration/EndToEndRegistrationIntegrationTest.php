@@ -21,6 +21,7 @@ use App\Models\ApplicantAddress;
 use App\Models\ApplicantEducation;
 use App\Models\ApplicantGuardian;
 use App\Models\DocumentRequirement;
+use App\Models\InterviewBatch;
 use App\Models\Program;
 use App\Models\Registration;
 use App\Models\RegistrationDocument;
@@ -28,6 +29,7 @@ use App\Models\RegistrationLog;
 use App\Models\RegistrationPdfVersion;
 use App\Models\User;
 use App\Services\Authentication\Delivery\ArrayOtpDelivery;
+use App\Services\Registration\RegistrationReviewLeaseService;
 use App\Support\NikManager;
 use Carbon\Carbon;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -37,6 +39,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
+use Tests\Support\UploadPdfFixture;
 use Tests\TestCase;
 
 class EndToEndRegistrationIntegrationTest extends TestCase
@@ -47,6 +50,7 @@ class EndToEndRegistrationIntegrationTest extends TestCase
     {
         parent::setUp();
         ArrayOtpDelivery::clear();
+        $this->seed(RoleAndPermissionSeeder::class);
     }
 
     /**
@@ -162,7 +166,9 @@ class EndToEndRegistrationIntegrationTest extends TestCase
                 'gender' => 'L',
                 'birth_place' => 'Kota Madiun',
                 'birth_date' => '2020-01-15',
-                'student_phone' => '081234567890',
+                'height_cm' => '115.0',
+                'weight_kg' => '22.0',
+                'family_status' => 'anak_kandung',
                 'nisn' => '0123456789',
                 'child_order' => 1,
                 'siblings_count' => 2,
@@ -188,13 +194,17 @@ class EndToEndRegistrationIntegrationTest extends TestCase
                 'city' => 'Kota Madiun',
                 'province' => 'Jawa Timur',
                 'postal_code' => '63117',
-                'distance_to_school_km' => 0.85,
+                'latitude' => config('ppdb.school.campus_one.latitude'),
+                'longitude' => config('ppdb.school.campus_one.longitude'),
             ])->assertRedirect(route('applicant.address.edit'))
             ->assertSessionHas('success');
 
         // 6. Isi Orang Tua
         $this->actingAs($user)->from(route('applicant.parents.edit'))
             ->post(route('applicant.parents.update'), [
+                'responsibility' => 'ayah_dan_ibu',
+                'primary_contact' => 'ayah',
+                'alternative_contact' => 'ibu',
                 'father_name' => 'Bambang Sudarmono',
                 'father_nik' => '3573010101800001',
                 'father_birth_place' => 'Madiun',
@@ -260,7 +270,7 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         $this->assertSame($periodProgramReguler->id, $registration->admission_period_program_id);
 
         // 9. Upload Dokumen Wajib (KK PDF & Pas Foto JPG)
-        $kkFile = UploadedFile::fake()->createWithContent('kartu_keluarga.pdf', "%PDF-1.4\n%real pdf bytes\n%%EOF");
+        $kkFile = UploadedFile::fake()->createWithContent('kartu_keluarga.pdf', UploadPdfFixture::bytes());
         $this->actingAs($user)->post(route('applicant.documents.upload', $reqKk->id), [
             'file' => $kkFile,
         ])->assertRedirect(route('applicant.documents.index'))
@@ -307,6 +317,8 @@ class EndToEndRegistrationIntegrationTest extends TestCase
 
         // 12. Submit pendaftaran
         $submitResponse = $this->actingAs($user)->post(route('applicant.registration.submit'), [
+            'registration_id' => $registration->id,
+            'expected_data_revision' => $registration->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Bambang Sudarmono',
         ]);
@@ -318,17 +330,21 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         $this->assertNull($registration->registration_number);
         $this->assertNotNull($registration->submitted_at);
 
-        // 13. Bukti final menunggu pengesahan berkas dan penerbitan nomor
+        // 13. Bukti final menunggu pengesahan berkas, nomor urut, dan publikasi jadwal
         $this->actingAs($user)->post(route('applicant.registration.pdf.final'))
-            ->assertSessionHas('error', 'Bukti PDF final hanya dapat dibuat setelah pendaftaran disahkan panitia dan diterbitkan nomor urut.');
+            ->assertSessionHas('error', 'Bukti PDF final hanya dapat dibuat setelah pengesahan dan semua jadwal wajib dipublikasikan.');
 
         RegistrationDocument::query()->where('registration_id', $registration->id)->update([
             'verification_status' => DocumentVerificationStatus::APPROVED,
         ]);
         $admin = User::factory()->admin()->create();
-        app(ApproveAndAssignQueueNumberAction::class)->execute($registration, $admin);
+        $admin->assignRole('admin_ppdb');
+        $this->approveWithLease($registration, $admin);
         $registration->refresh();
-        $this->assertSame('270001', $registration->registration_number);
+        $this->assertSame('270101', $registration->registration_number);
+
+        // 14a. P08: bukti final juga menuntut semua jadwal wajib sudah dipublikasikan
+        $this->publishRequiredSchedules($registration, $admin);
 
         // 14. Generate Final PDF
         $finalPdfResponse = $this->actingAs($user)->post(route('applicant.registration.pdf.final'));
@@ -406,6 +422,8 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         );
 
         $this->actingAs($regulerApplicant['user'])->post(route('applicant.registration.submit'), [
+            'registration_id' => $regulerApplicant['registration']->id,
+            'expected_data_revision' => $regulerApplicant['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Orang Tua Reguler',
         ])->assertSessionHas('success');
@@ -418,6 +436,8 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         );
 
         $this->actingAs($unggulanApplicant1['user'])->post(route('applicant.registration.submit'), [
+            'registration_id' => $unggulanApplicant1['registration']->id,
+            'expected_data_revision' => $unggulanApplicant1['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Orang Tua Unggulan 1',
         ])->assertSessionHas('success');
@@ -430,6 +450,8 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         );
 
         $this->actingAs($unggulanApplicant2['user'])->post(route('applicant.registration.submit'), [
+            'registration_id' => $unggulanApplicant2['registration']->id,
+            'expected_data_revision' => $unggulanApplicant2['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Orang Tua Unggulan 2',
         ])->assertSessionHas('success');
@@ -442,35 +464,37 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         );
 
         $this->actingAs($regulerApplicant2['user'])->post(route('applicant.registration.submit'), [
+            'registration_id' => $regulerApplicant2['registration']->id,
+            'expected_data_revision' => $regulerApplicant2['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Orang Tua Reguler 2',
         ])->assertSessionHas('success');
 
         // Panitia memverifikasi dan mengesahkan berkas pendaftaran
         $admin = User::factory()->admin()->create();
-        $action = app(ApproveAndAssignQueueNumberAction::class);
+        $admin->assignRole('admin_ppdb');
 
         foreach ([$regulerApplicant, $unggulanApplicant1, $unggulanApplicant2, $regulerApplicant2] as $applicant) {
             RegistrationDocument::query()->where('registration_id', $applicant['registration']->id)->update([
                 'verification_status' => DocumentVerificationStatus::APPROVED,
             ]);
-            $action->execute($applicant['registration']->fresh(), $admin);
+            $this->approveWithLease($applicant['registration']->fresh(), $admin);
         }
 
         $this->assertSame(
-            '270001',
+            '270101',
             $regulerApplicant['registration']->fresh()->registration_number
         );
         $this->assertSame(
-            '270002',
+            '270102',
             $unggulanApplicant1['registration']->fresh()->registration_number
         );
         $this->assertSame(
-            '270003',
+            '270103',
             $unggulanApplicant2['registration']->fresh()->registration_number
         );
         $this->assertSame(
-            '270004',
+            '270104',
             $regulerApplicant2['registration']->fresh()->registration_number
         );
     }
@@ -526,6 +550,8 @@ class EndToEndRegistrationIntegrationTest extends TestCase
 
         // Coba submit tanpa data lengkap
         $response = $this->actingAs($user)->post(route('applicant.registration.submit'), [
+            'registration_id' => $registration->id,
+            'expected_data_revision' => $registration->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Orang Tua',
         ]);
@@ -562,6 +588,8 @@ class EndToEndRegistrationIntegrationTest extends TestCase
 
         // Submit pendaftaran
         $this->actingAs($user)->post(route('applicant.registration.submit'), [
+            'registration_id' => $data['registration']->id,
+            'expected_data_revision' => $data['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Budi Sudarmono',
         ])->assertSessionHas('success');
@@ -574,9 +602,13 @@ class EndToEndRegistrationIntegrationTest extends TestCase
             'verification_status' => DocumentVerificationStatus::APPROVED,
         ]);
         $admin = User::factory()->admin()->create();
-        app(ApproveAndAssignQueueNumberAction::class)->execute($registration, $admin);
-
+        $admin->assignRole('admin_ppdb');
+        $this->approveWithLease($registration, $admin);
         $registration->refresh();
+
+        // P08: bukti final menuntut semua jadwal wajib sudah dipublikasikan
+        $this->publishRequiredSchedules($registration, $admin);
+
         $initialNumber = $registration->registration_number;
         $initialSubmittedAt = $registration->submitted_at;
 
@@ -592,11 +624,13 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         $this->assertFalse($pdfV1->isOutdated());
 
         // Sprint 1 #4: verified registrations require an active reopen window to edit.
+        // P07: the window must also be scoped to the section being corrected.
         $registration->reopenWindows()->create([
-            'opened_by' => 1,
+            'opened_by' => $admin->id,
             'reason' => 'Koreksi alamat untuk integrasi',
             'expires_at' => now()->addMinutes(30),
             'opened_at' => now(),
+            'sections' => ['address'],
         ]);
 
         // Ubah alamat ketika periode masih aktif
@@ -610,6 +644,8 @@ class EndToEndRegistrationIntegrationTest extends TestCase
             'province' => 'Jawa Timur',
             'postal_code' => '63117',
             'distance_to_school_km' => 0.5,
+            'registration_id' => $registration->id,
+            'expected_data_revision' => $registration->data_revision,
         ])->assertSessionHas('success');
 
         $registration->refresh();
@@ -619,6 +655,16 @@ class EndToEndRegistrationIntegrationTest extends TestCase
 
         // Pastikan PDF v1 lama terdeteksi outdated
         $this->assertTrue($pdfV1->fresh()->isOutdated());
+
+        $this->actingAs($user)->post(route('applicant.registration.pdf.final'))->assertSessionHas('error');
+        $this->actingAs($user)->post(route('applicant.registration.submit'), [
+            'registration_id' => $registration->id,
+            'expected_data_revision' => $registration->fresh()->data_revision,
+            'consent' => '1',
+            'consent_name' => 'Synthetic parent',
+        ])->assertSessionHas('success');
+        $this->approveWithLease($registration->fresh(), $admin);
+        $this->assertSame($initialNumber, $registration->fresh()->registration_number);
 
         // Generate PDF final v2
         $this->actingAs($user)->post(route('applicant.registration.pdf.final'))
@@ -698,17 +744,20 @@ class EndToEndRegistrationIntegrationTest extends TestCase
             'account_status' => AccountStatus::ACTIVE,
             'email' => 'admin@minsatama.sch.id',
         ]);
-        $admin->assignRole('admin_ppdb');
+        $admin->assignRole('superadmin');
 
         // Admin membuka akses edit untuk pendaftar A selama 2 jam
         $expiresAt = now()->addHours(2);
         $this->actingAs($admin)->post(route('admin.registrations.reopen.store', $applicantA['registration']->id), [
             'reason' => 'Perbaikan data alamat berdasarkan instruksi kepala madrasah',
             'expires_at' => $expiresAt->format('Y-m-d H:i:s'),
+            'sections' => ['address'],
         ])->assertRedirect(route('admin.registrations.index'))
             ->assertSessionHas('success');
 
         // Pendaftar A sekarang dapat mengedit data
+        // (P07: kirim registration_id + expected_data_revision agar revision guard lolos)
+        $registrationA = $applicantA['registration']->fresh();
         $this->actingAs($applicantA['user'])->post(route('applicant.address.update'), [
             'address_line' => 'Jalan Pahlawan Direvisi Nomor 55',
             'rt' => '004',
@@ -719,6 +768,8 @@ class EndToEndRegistrationIntegrationTest extends TestCase
             'province' => 'Jawa Timur',
             'postal_code' => '63118',
             'distance_to_school_km' => 0.6,
+            'registration_id' => $registrationA->id,
+            'expected_data_revision' => $registrationA->data_revision,
         ])->assertSessionHas('success');
 
         $this->assertSame(2, $applicantA['registration']->fresh()->data_revision);
@@ -808,6 +859,8 @@ class EndToEndRegistrationIntegrationTest extends TestCase
 
         // Applicant A mencoba bypass status atau registration_number pada submit
         $this->actingAs($applicantA['user'])->post(route('applicant.registration.submit'), [
+            'registration_id' => $applicantA['registration']->id,
+            'expected_data_revision' => $applicantA['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Hacker Name',
             'registration_number' => 'PPDB/FORGED/NUMBER/99999',
@@ -861,13 +914,15 @@ class EndToEndRegistrationIntegrationTest extends TestCase
         $this->assertSame(0, $data['registration']->documents()->where('document_requirement_id', $req->id)->count());
 
         // Unggah berkas valid untuk memenuhi persyaratan wajib sebelum submit
-        $validPdf = UploadedFile::fake()->createWithContent('akta_valid.pdf', "%PDF-1.4\n%real pdf bytes\n%%EOF");
+        $validPdf = UploadedFile::fake()->createWithContent('akta_valid.pdf', UploadPdfFixture::bytes());
         $this->actingAs($user)->post(route('applicant.documents.upload', $req->id), [
             'file' => $validPdf,
         ])->assertSessionHas('success');
 
         // 2. Double submit idempotency
         $this->actingAs($user)->post(route('applicant.registration.submit'), [
+            'registration_id' => $data['registration']->id,
+            'expected_data_revision' => $data['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Budi Santoso',
         ])->assertSessionHas('success');
@@ -876,6 +931,8 @@ class EndToEndRegistrationIntegrationTest extends TestCase
 
         // Submit kedua kalinya pada pendaftaran yang sama -> idempoten, nomor tidak berubah
         $this->actingAs($user)->post(route('applicant.registration.submit'), [
+            'registration_id' => $data['registration']->id,
+            'expected_data_revision' => $data['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Budi Santoso',
         ])->assertSessionHas('success');
@@ -982,5 +1039,38 @@ class EndToEndRegistrationIntegrationTest extends TestCase
             'applicant' => $applicant,
             'registration' => $registration,
         ];
+    }
+
+    private function approveWithLease(Registration $registration, User $admin): void
+    {
+        $lease = app(RegistrationReviewLeaseService::class)->acquire($registration, $admin);
+        app(ApproveAndAssignQueueNumberAction::class)->execute($registration, $admin, null, null, $lease->generation);
+    }
+
+    /**
+     * P08: final PDF requires every mandatory interview schedule published.
+     * Creates an active common batch and stamps the publication timestamps.
+     */
+    private function publishRequiredSchedules(Registration $registration, User $admin): void
+    {
+        $batch = InterviewBatch::create([
+            'admission_period_id' => $registration->admission_period_id,
+            'batch_number' => 1,
+            'title' => 'Wawancara Umum Integrasi',
+            'schedule_kind' => 'common',
+            'interview_date' => now()->addDay()->toDateString(),
+            'start_time' => '08:00',
+            'end_time' => '10:00',
+            'quota' => 20,
+            'sequence_start' => 0,
+            'sequence_end' => 0,
+            'is_active' => true,
+        ]);
+
+        DB::table('registrations')->where('id', $registration->id)->update([
+            'interview_batch_id' => $batch->id,
+            'common_published_at' => now()->subMinute(),
+        ]);
+        $registration->refresh();
     }
 }

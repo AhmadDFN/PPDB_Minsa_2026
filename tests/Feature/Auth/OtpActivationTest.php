@@ -7,6 +7,7 @@ namespace Tests\Feature\Auth;
 use App\Enums\AccountStatus;
 use App\Enums\AccountType;
 use App\Enums\OtpPurpose;
+use App\Models\AdmissionPeriod;
 use App\Models\User;
 use App\Services\Authentication\Delivery\ArrayOtpDelivery;
 use App\Services\Authentication\OtpService;
@@ -63,6 +64,24 @@ class OtpActivationTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Verifikasi Nomor WhatsApp');
         $response->assertSee('0812*****890');
+        $response->assertSee('Pesan WhatsApp mungkin tidak langsung tiba.');
+        AdmissionPeriod::factory()->active()->create();
+        $this->get(route('register'))->assertSee('Memproses pendaftaran');
+    }
+
+    public function test_otp_sent_message_is_shown_once(): void
+    {
+        $user = User::factory()->create([
+            'account_status' => AccountStatus::PENDING_ACTIVATION,
+            'phone_verified_at' => null,
+        ]);
+
+        $response = $this->withSession(['activation_user_id' => $user->id])
+            ->withSession(['success' => 'Kode OTP sudah dikirim.'])
+            ->get(route('activation.form'))
+            ->assertOk();
+
+        $this->assertSame(1, substr_count($response->getContent(), 'Kode OTP sudah dikirim.'));
     }
 
     public function test_valid_otp_activates_account_and_dispatches_temporary_password_via_whatsapp(): void

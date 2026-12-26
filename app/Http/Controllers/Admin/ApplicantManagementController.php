@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Authentication\ChangeApplicantPhoneAction;
+use App\Actions\Registration\ChangeRegistrationProgramAction;
 use App\Enums\RegistrationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ChangeApplicantPhoneRequest;
@@ -14,6 +15,8 @@ use App\Models\Program;
 use App\Models\Registration;
 use App\Models\RegistrationDocument;
 use App\Services\Document\DocumentRequirementService;
+use App\Support\ListFilter;
+use App\Support\ListPageSize;
 use App\Support\NikManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -39,12 +42,11 @@ class ApplicantManagementController extends Controller
                 'applicant.user',
                 'admissionPeriod',
                 'admissionPeriodProgram.program',
-                'documents',
             ]);
 
         // 1. Text Search: Student Name, Registration Number, or 16-digit NIK
-        if ($request->filled('search')) {
-            $search = trim((string) $request->input('search'));
+        $search = ListFilter::text($request, 'search');
+        if ($search !== '') {
             $cleanNumeric = preg_replace('/\D/', '', $search);
 
             $query->where(function (Builder $builder) use ($search, $cleanNumeric) {
@@ -83,20 +85,44 @@ class ApplicantManagementController extends Controller
             });
         }
 
-        // 4. Filter by Status (DRAFT / SUBMITTED)
-        if ($request->filled('status')) {
-            $statusVal = strtoupper(trim((string) $request->input('status')));
-            if (in_array($statusVal, [RegistrationStatus::DRAFT->value, RegistrationStatus::SUBMITTED->value], true)) {
-                $query->where('status', $statusVal);
-            }
-        }
+        // 4. Filter by pathway
+        $pathway = in_array($request->input('pathway'), ['umum', 'prestasi'], true) ? $request->input('pathway') : '';
+        $query->when($pathway !== '', fn (Builder $builder) => $builder->where('pathway', $pathway));
 
-        // Order: prioritize submitted registrations, latest submission first, then newest draft
+        // Tab counts follow every filter above, but not the status tab itself.
+        $counts = (clone $query)->setEagerLoads([])->toBase()->selectRaw('COUNT(*) AS all_rows,
+            SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS submitted_rows,
+            SUM(CASE WHEN status = ? AND verified_at IS NULL THEN 1 ELSE 0 END) AS unverified_rows',
+            [RegistrationStatus::SUBMITTED->value, RegistrationStatus::SUBMITTED->value])->first();
+        $statusCounts = [
+            '' => (int) $counts->all_rows,
+            'SUBMITTED' => (int) $counts->submitted_rows,
+            'UNVERIFIED' => (int) $counts->unverified_rows,
+            'VERIFIED' => (int) $counts->submitted_rows - (int) $counts->unverified_rows,
+            'DRAFT' => (int) $counts->all_rows - (int) $counts->submitted_rows,
+        ];
+
+        // 5. Filter by status tab
+        $status = strtoupper(ListFilter::text($request, 'status'));
+        $status = array_key_exists($status, $statusCounts) ? $status : '';
+        match ($status) {
+            'DRAFT', 'SUBMITTED' => $query->where('status', $status),
+            'UNVERIFIED' => $query->where('status', RegistrationStatus::SUBMITTED->value)->whereNull('verified_at'),
+            'VERIFIED' => $query->where('status', RegistrationStatus::SUBMITTED->value)->whereNotNull('verified_at'),
+            default => null,
+        };
+
+        $sort = in_array($request->input('sort'), ['oldest', 'name', 'number'], true) ? $request->input('sort') : '';
+        match ($sort) {
+            'oldest' => $query->orderByRaw('CASE WHEN submitted_at IS NULL THEN 1 ELSE 0 END')->orderBy('submitted_at'),
+            'name' => $query->orderBy(Applicant::query()->select('full_name')->whereColumn('applicants.id', 'registrations.applicant_id')),
+            'number' => $query->orderByRaw('CASE WHEN registration_number IS NULL THEN 1 ELSE 0 END')->orderBy('registration_number'),
+            // Default: submitted registrations first, latest submission first, then newest draft.
+            default => $query->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [RegistrationStatus::SUBMITTED->value])->orderByDesc('submitted_at'),
+        };
         $registrations = $query
-            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [RegistrationStatus::SUBMITTED->value])
-            ->orderByDesc('submitted_at')
             ->orderByDesc('id')
-            ->paginate(15)
+            ->paginate(ListPageSize::resolve($request))
             ->withQueryString();
 
         // Derived age info per row (runtime, not persisted). Applicant & admissionPeriod are eager loaded above,
@@ -130,11 +156,14 @@ class ApplicantManagementController extends Controller
             'periods' => $periods,
             'programs' => $programs,
             'filters' => [
-                'search' => $request->input('search', ''),
-                'period_id' => $request->input('period_id', ''),
-                'program_id' => $request->input('program_id', ''),
-                'status' => $request->input('status', ''),
+                'search' => $search,
+                'period_id' => ListFilter::text($request, 'period_id'),
+                'program_id' => ListFilter::text($request, 'program_id'),
+                'pathway' => $pathway,
+                'status' => $status,
+                'sort' => $sort,
             ],
+            'statusCounts' => $statusCounts,
         ]);
     }
 
@@ -181,6 +210,9 @@ class ApplicantManagementController extends Controller
             'period' => $period,
             'ageInfo' => $ageInfo,
             'allRequirements' => $allRequirements,
+            'canEditProgramChange' => app(ChangeRegistrationProgramAction::class)->canChange($registration, request()->user()),
+            'programOptions' => $period?->periodPrograms()->where('is_active', true)
+                ->whereHas('program', fn ($query) => $query->where('is_active', true))->with('program')->get() ?? collect(),
         ]);
     }
 

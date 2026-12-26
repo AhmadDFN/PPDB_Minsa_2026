@@ -7,20 +7,13 @@
     </x-slot>
 
     <div class="space-y-4">
-        @if (session('success'))
-            <x-ui.alert type="success">{{ session('success') }}</x-ui.alert>
-        @endif
-        @if (session('error'))
-            <x-ui.alert type="danger">{{ session('error') }}</x-ui.alert>
-        @endif
-
         @if ($batches->isEmpty())
             <x-ui.card class="p-6 text-center">
                 <p class="text-gray-500">Belum ada gelombang wawancara. Buat gelombang terlebih dahulu pada halaman Jadwal Wawancara.</p>
             </x-ui.card>
         @else
             <div class="overflow-x-auto bg-white rounded-lg shadow-sm ring-1 ring-gray-900/5">
-                <table class="min-w-full divide-y divide-gray-200">
+                <table class="table-cards min-w-full divide-y divide-gray-200">
                     <thead class="bg-gray-50">
                         <tr>
                             <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Gelombang</th>
@@ -33,12 +26,13 @@
                     <tbody class="divide-y divide-gray-200">
                         @foreach ($batches as $batch)
                             <tr class="hover:bg-gray-50">
-                                <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ $batch->title }}</td>
-                                <td class="px-4 py-3 text-sm text-gray-600">{{ $batch->interview_date?->format('d M Y') ?? '—' }}</td>
-                                <td class="px-4 py-3 text-sm text-gray-600">{{ $batch->start_time }} - {{ $batch->end_time }}</td>
-                                <td class="px-4 py-3 text-sm text-gray-600">{{ $batch->registrations_count }}</td>
-                                <td class="px-4 py-3 text-right">
-                                    <a href="{{ route('admin.schedule-notifications.preview', $batch) }}" class="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-white bg-primary-600 rounded-md hover:bg-primary-700">Preview & Kirim</a>
+                                <td data-label="Gelombang" class="px-4 py-3 text-sm font-medium text-gray-900">{{ $batch->title }}</td>
+                                <td data-label="Tanggal" class="px-4 py-3 text-sm text-gray-600">{{ $batch->interview_date?->translatedFormat('d M Y') ?? '—' }}</td>
+                                <td data-label="Waktu" class="px-4 py-3 text-sm text-gray-600">{{ $batch->start_time }} - {{ $batch->end_time }}</td>
+                                <td data-label="Pendaftar" class="px-4 py-3 text-sm text-gray-600">{{ $batch->schedule_kind === 'psychology' ? $batch->psychology_registrations_count : $batch->registrations_count }}</td>
+                                <td data-actions class="px-4 py-3 text-right whitespace-nowrap">
+                                    <a href="{{ route('admin.schedule-notifications.status', $batch) }}" class="inline-flex items-center px-3 py-1.5 mr-1 text-xs font-semibold text-primary-700 bg-primary-50 rounded-md hover:bg-primary-100">Status Kirim</a>
+                                    <a href="{{ route('admin.schedule-notifications.preview', $batch) }}" class="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-white bg-primary-600 rounded-md hover:bg-primary-700">Pratinjau & Kirim</a>
                                 </td>
                             </tr>
                         @endforeach

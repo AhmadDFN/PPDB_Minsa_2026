@@ -4,16 +4,14 @@
 {{-- Sidebar Container --}}
 <aside
     id="admin-sidebar"
-    class="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 transform -translate-x-full lg:translate-x-0 lg:static lg:inset-0 transition-transform duration-200 ease-in-out flex flex-col shadow-sm"
+    class="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 transform -translate-x-full lg:translate-x-0 lg:sticky lg:inset-auto lg:top-16 lg:z-10 lg:h-[calc(100dvh-4rem)] lg:shrink-0 lg:self-start transition-transform duration-200 ease-in-out flex flex-col shadow-sm"
 >
     {{-- Sidebar Header --}}
     <div class="h-16 px-6 flex items-center justify-between border-b border-gray-100 bg-white">
         <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-lg bg-primary-600 text-white flex items-center justify-center font-bold text-sm shadow-xs">
-                <span>M1</span>
-            </div>
+            <img src="{{ asset('images/logo-minsatama.png') }}" alt="" class="w-9 h-9 object-contain shrink-0" width="36" height="36">
             <div class="flex flex-col">
-                <span class="text-xs font-bold tracking-tight text-gray-900 uppercase">Panel Admin PPDBM</span>
+                <span class="text-xs font-bold tracking-tight text-gray-900 uppercase">Panel Admin {{ \App\Models\SystemSetting::getShortName() }}</span>
                 <span class="text-[11px] text-gray-500 font-medium">Operasional Pendaftaran</span>
             </div>
         </div>
@@ -32,260 +30,103 @@
     </div>
 
     {{-- Navigation Menu --}}
-    <nav class="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
+    <nav data-sidebar-nav class="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
         <div class="px-3 pb-2 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
             Menu Utama
         </div>
 
         {{-- Dashboard --}}
-        <a
-            href="{{ route('admin.dashboard') }}"
-            class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.dashboard') || request()->is('admin') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}"
-        >
-            <svg class="w-5 h-5 {{ request()->routeIs('admin.dashboard') || request()->is('admin') ? 'text-primary-600' : 'text-gray-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-            </svg>
-            <span>Dashboard</span>
-        </a>
+        <x-navigation.admin-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard') || request()->is('admin')" icon="dashboard">Dashboard</x-navigation.admin-link>
 
         {{-- Data Pendaftar --}}
         @can('view_applicants')
-            <a
-                href="{{ route('admin.applicants.index') }}"
-                class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.applicants*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}"
-            >
-                <svg class="w-5 h-5 {{ request()->routeIs('admin.applicants*') ? 'text-primary-600' : 'text-gray-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                </svg>
-                <span>Data Pendaftar</span>
-            </a>
-        @else
-            <div
-                class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 cursor-not-allowed select-none"
-                title="Modul Data Pendaftar dibatasi untuk akun Anda"
-            >
-                <div class="flex items-center gap-3">
-                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                    </svg>
-                    <span>Data Pendaftar</span>
-                </div>
-                <span class="text-[10px] font-semibold text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">Terkunci</span>
-            </div>
+            <x-navigation.admin-link :href="route('admin.applicants.index')" :active="request()->routeIs('admin.applicants*')" icon="users">Data Pendaftar</x-navigation.admin-link>
         @endcan
 
         @can('export_reports')
-            <a href="{{ route('admin.reports.index') }}"
-                class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.reports.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}">
-                <span class="w-5 text-center">▤</span><span>Laporan & Ekspor</span>
-            </a>
+            <x-navigation.admin-link :href="route('admin.reports.index')" :active="request()->routeIs('admin.reports.*')" icon="chart">Laporan &amp; Ekspor</x-navigation.admin-link>
         @endcan
 
-        @can('reopen_registration')
-            <a
-                href="{{ route('admin.registrations.index') }}"
-                class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.registrations*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}"
-            >
-                <svg class="w-5 h-5 {{ request()->routeIs('admin.registrations*') ? 'text-primary-600' : 'text-gray-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v6h6M20 20v-6h-6M5 9a7 7 0 0112-3l3 3M19 15a7 7 0 01-12 3l-3-3" />
-                </svg>
-                <span>Buka Ulang Pendaftaran</span>
-            </a>
-        @endcan
+        @if(\App\Models\RegistrationReopenWindow::authorizedOperator(auth()->user()))
+            <x-navigation.admin-link :href="route('admin.registrations.index')" :active="request()->routeIs('admin.registrations*')" icon="refresh">Buka Ulang Pendaftaran</x-navigation.admin-link>
+        @endif
 
         @can('verify_documents')
-        <a href="{{ route('admin.document-verification.index') }}"
-            class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.document-verification.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}">
-            <span class="w-5 text-center">✓</span><span>Verifikasi Berkas</span>
-        </a>
-        @else
-        <div
-            class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 cursor-not-allowed select-none"
-            title="Modul Verifikasi Berkas dijadwalkan pada fase berikutnya"
-        >
-            <div class="flex items-center gap-3">
-                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <span>Verifikasi Berkas</span>
-            </div>
-            <span class="text-[10px] font-semibold text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">Segera</span>
-        </div>
+        <x-navigation.admin-link :href="route('admin.document-verification.index')" :active="request()->routeIs('admin.document-verification.*')" icon="badge-check">Verifikasi Berkas</x-navigation.admin-link>
         @endcan
 
+        @canany(['manage_admission_periods', 'manage_programs', 'manage_document_requirements'])
         <div class="pt-5 px-3 pb-2 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-            Konfigurasi PPDBM
+            Konfigurasi {{ \App\Models\SystemSetting::getShortName() }}
         </div>
+        @endcanany
+
+        @if(auth()->user()?->getRoleNames()->all() === ['superadmin'])
+        <x-navigation.admin-link :href="route('admin.annual-config.index')" :active="request()->routeIs('admin.annual-config.*')" icon="sliders">Konfigurasi Tahunan</x-navigation.admin-link>
+        @if (Route::has('admin.prestasi-invitations.index'))
+        <x-navigation.admin-link :href="route('admin.prestasi-invitations.index')" :active="request()->routeIs('admin.prestasi-invitations.*')" icon="mail">Undangan</x-navigation.admin-link>
+        @endif
+        @endif
 
         @can('manage_admission_periods')
-        <a href="{{ route('admin.admission-periods.index') }}"
-            class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.admission-periods.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}">
-            <span class="w-5 text-center">◷</span><span>Periode Pendaftaran</span>
-        </a>
+        <x-navigation.admin-link :href="route('admin.admission-periods.index')" :active="request()->routeIs('admin.admission-periods.*')" icon="clock">Periode Pendaftaran</x-navigation.admin-link>
         @endcan
 
         @can('manage_programs')
-        <a href="{{ route('admin.programs.index') }}"
-            class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.programs.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}">
-            <span class="w-5 text-center">▦</span><span>Program Pendaftaran</span>
-        </a>
+        <x-navigation.admin-link :href="route('admin.programs.index')" :active="request()->routeIs('admin.programs.*')" icon="grid">Program Pendaftaran</x-navigation.admin-link>
         @endcan
 
         @can('manage_document_requirements')
-        <a href="{{ route('admin.document-requirements.index') }}"
-            class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.document-requirements.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}">
-            <span class="w-5 text-center">▤</span><span>Persyaratan Dokumen</span>
-        </a>
+        <x-navigation.admin-link :href="route('admin.document-requirements.index')" :active="request()->routeIs('admin.document-requirements.*')" icon="document">Persyaratan Dokumen</x-navigation.admin-link>
         @endcan
 
-        @if(auth()->user()?->can('interview.manage_master') || auth()->user()?->can('view_interview_recaps'))
+        @if(auth()->user()?->can('interview.manage_master') || auth()->user()?->canManageInterviewScores())
         <div class="pt-5 px-3 pb-2 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
             Modul Wawancara
         </div>
         @endif
 
-        @can('view_interview_recaps')
-        <a href="{{ route('admin.interview-recaps.index') }}"
-            class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.interview-recaps.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}">
-            <svg class="w-5 h-5 {{ request()->routeIs('admin.interview-recaps.*') ? 'text-primary-600' : 'text-gray-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-            </svg>
-            <span>Rekap Nilai Wawancara</span>
-        </a>
-        @endcan
+        @if(auth()->user()?->canManageInterviewScores())
+        @if(auth()->user()?->canManageInterviewScores() && auth()->user()->can('interview.manage_master'))
+<x-navigation.admin-link :href="route('admin.interview-assignments.index')" :active="request()->routeIs('admin.interview-assignments.*')" icon="user-check">Penugasan Pewawancara</x-navigation.admin-link>
+@endif
+<x-navigation.admin-link :href="route('admin.interview-recaps.index')" :active="request()->routeIs('admin.interview-recaps.*')" icon="bars">Rekap Nilai Wawancara</x-navigation.admin-link>
+        @endif
 
         @can('verify_documents')
-        <a href="{{ route('admin.schedule-notifications.index') }}"
-            class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.schedule-notifications.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}">
-            <svg class="w-5 h-5 {{ request()->routeIs('admin.schedule-notifications.*') ? 'text-primary-600' : 'text-gray-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-            </svg>
-            <span>Notifikasi Jadwal</span>
-        </a>
+                <x-navigation.admin-link :href="route('admin.interview-attendance.index')" :active="request()->routeIs('admin.interview-attendance.*')" icon="qr">Kehadiran &amp; Dokumen Fisik</x-navigation.admin-link>
+<x-navigation.admin-link :href="route('admin.interview-scheduling.index')" :active="request()->routeIs('admin.interview-scheduling.*')" icon="swap">Operasi Penjadwalan</x-navigation.admin-link>
+        <x-navigation.admin-link :href="route('admin.schedule-notifications.index')" :active="request()->routeIs('admin.schedule-notifications.*')" icon="bell">Notifikasi Jadwal</x-navigation.admin-link>
         @endcan
 
         @can('interview.manage_master')
-        <a href="{{ route('admin.interview-batches.index') }}"
-            class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.interview-batches.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}">
-            <svg class="w-5 h-5 {{ request()->routeIs('admin.interview-batches.*') ? 'text-primary-600' : 'text-gray-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <span>Jadwal Wawancara</span>
-        </a>
-        <a href="{{ route('admin.interview-stages.index') }}"
-            class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.interview-stages.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}">
-            <svg class="w-5 h-5 {{ request()->routeIs('admin.interview-stages.*') ? 'text-primary-600' : 'text-gray-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-            </svg>
-            <span>Tahap & Poin Wawancara</span>
-        </a>
+        <x-navigation.admin-link :href="route('admin.interview-batches.index')" :active="request()->routeIs('admin.interview-batches.*')" icon="calendar">Jadwal Wawancara</x-navigation.admin-link>
+        <x-navigation.admin-link :href="route('admin.interview-stages.index')" :active="request()->routeIs('admin.interview-stages.*')" icon="clipboard">Tahap &amp; Poin Wawancara</x-navigation.admin-link>
         @endcan
 
-        {{-- Legacy placeholders retained only when permission is absent --}}
-        @cannot('manage_admission_periods')
-        <div
-            class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 cursor-not-allowed select-none"
-            title="Modul Konfigurasi Periode Pendaftaran dijadwalkan pada fase berikutnya"
-        >
-            <div class="flex items-center gap-3">
-                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                <span>Periode Pendaftaran</span>
-            </div>
-            <span class="text-[10px] font-semibold text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">Segera</span>
-        </div>
-        @endcannot
-
-        @cannot('manage_programs')
-        {{-- Program Pendidikan (Upcoming) --}}
-        <div
-            class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 cursor-not-allowed select-none"
-            title="Modul Program MI dijadwalkan pada fase berikutnya"
-        >
-            <div class="flex items-center gap-3">
-                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                </svg>
-                <span>Program MI</span>
-            </div>
-            <span class="text-[10px] font-semibold text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">Segera</span>
-        </div>
-        @endcannot
-
+        @canany(['manage_admin_users', 'manage_system_settings', 'manage_communication_settings', 'view_activity_logs'])
         <div class="pt-5 px-3 pb-2 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
             Laporan & Sistem
         </div>
+        @endcanany
 
         @can('manage_admin_users')
-            <a href="{{ route('admin.admin-users.index') }}" class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('admin.admin-users.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50' }}"><span class="w-5 text-center">♙</span><span>Akun Administrator</span></a>
-            <a href="{{ route('admin.roles.index') }}" class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium {{ request()->routeIs('admin.roles.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50' }}"><span class="w-5 text-center">⚿</span><span>Roles & Permissions</span></a>
+            <x-navigation.admin-link :href="route('admin.admin-users.index')" :active="request()->routeIs('admin.admin-users.*')" icon="user-circle">Akun Administrator</x-navigation.admin-link>
+            <x-navigation.admin-link :href="route('admin.roles.index')" :active="request()->routeIs('admin.roles.*')" icon="key">Peran &amp; Izin</x-navigation.admin-link>
         @endcan
 
         @can('manage_system_settings')
             {{-- Pengaturan Sistem (Superadmin) --}}
-            <a
-                href="{{ route('admin.settings.index') }}"
-                class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.settings.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}"
-            >
-                <svg class="w-5 h-5 {{ request()->routeIs('admin.settings.*') ? 'text-primary-600' : 'text-gray-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-                </svg>
-                <span>Pengaturan Sistem</span>
-            </a>
+            <x-navigation.admin-link :href="route('admin.settings.index')" :active="request()->routeIs('admin.settings.*')" icon="cog">Pengaturan Sistem</x-navigation.admin-link>
         @endcan
 
         @can('manage_communication_settings')
-            <a
-                href="{{ route('admin.communication.index') }}"
-                class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.communication.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}"
-            >
-                <svg class="w-5 h-5 {{ request()->routeIs('admin.communication.*') ? 'text-primary-600' : 'text-gray-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16h6m-8 4h10a3 3 0 003-3V7a3 3 0 00-3-3H7a3 3 0 00-3 3v10a3 3 0 003 3z" />
-                </svg>
-                <span>Communication Center</span>
-            </a>
+            <x-navigation.admin-link :href="route('admin.communication.index')" :active="request()->routeIs('admin.communication.*')" icon="chat">Pusat Komunikasi</x-navigation.admin-link>
         @endcan
 
         @can('view_activity_logs')
-            <a href="{{ route('admin.audit-logs.index') }}"
-                class="flex items-center gap-3 min-h-11 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('admin.audit-logs.*') ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-gray-700 hover:bg-gray-50 hover:text-gray-900' }}">
-                <span class="w-5 text-center">◌</span><span>Audit Aktivitas</span>
-            </a>
+            <x-navigation.admin-link :href="route('admin.audit-logs.index')" :active="request()->routeIs('admin.audit-logs.*')" icon="list">Audit Aktivitas</x-navigation.admin-link>
         @endcan
-
-        @cannot('export_reports')
-        {{-- Laporan Rekapitulasi (Upcoming) --}}
-        <div
-            class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 cursor-not-allowed select-none"
-            title="Modul Laporan & Ekspor dijadwalkan pada fase berikutnya"
-        >
-            <div class="flex items-center gap-3">
-                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <span>Laporan & Ekspor</span>
-            </div>
-            <span class="text-[10px] font-semibold text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">Segera</span>
-        </div>
-        @endcannot
-
-        @cannot('manage_admin_users')
-        {{-- Pengguna & Hak Akses (Upcoming) --}}
-        <div
-            class="flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-gray-400 cursor-not-allowed select-none"
-            title="Modul Manajemen Pengguna dijadwalkan pada fase berikutnya"
-        >
-            <div class="flex items-center gap-3">
-                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-                <span>Manajemen Pengguna</span>
-            </div>
-            <span class="text-[10px] font-semibold text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">Segera</span>
-        </div>
-        @endcannot
     </nav>
 
     {{-- Sidebar Footer: Admin User Info & Logout --}}
@@ -296,8 +137,8 @@
                     {{ substr(auth()->user()?->name ?? 'AD', 0, 2) }}
                 </div>
                 <div class="flex flex-col min-w-0">
-                    <span class="text-xs font-semibold text-gray-900 truncate">{{ auth()->user()?->name ?? 'Administrator PPDBM' }}</span>
-                    <span class="text-[11px] text-gray-500 truncate">{{ auth()->user()?->hasRole('superadmin') ? 'Superadmin' : 'Admin PPDBM' }}</span>
+                    <span class="text-xs font-semibold text-gray-900 truncate">{{ auth()->user()?->name ?? 'Administrator '.\App\Models\SystemSetting::getShortName() }}</span>
+                    <span class="text-[11px] text-gray-500 truncate">{{ auth()->user()?->hasRole('superadmin') ? 'Superadmin' : 'Admin '.\App\Models\SystemSetting::getShortName() }}</span>
                 </div>
             </div>
             <form method="POST" action="{{ route('admin.logout') }}" class="shrink-0">

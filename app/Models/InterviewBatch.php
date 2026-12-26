@@ -24,16 +24,20 @@ class InterviewBatch extends Model
         'sequence_start',
         'sequence_end',
         'is_active',
+        'schedule_kind',
+        'reserved_slots',
     ];
 
     protected function casts(): array
     {
         return [
-            'interview_date' => 'date',
+            // Without a format, JSON carries the UTC instant, which is the previous day in WIB.
+            'interview_date' => 'date:Y-m-d',
             'quota' => 'integer',
             'sequence_start' => 'integer',
             'sequence_end' => 'integer',
             'is_active' => 'boolean',
+            'reserved_slots' => 'integer',
         ];
     }
 
@@ -45,5 +49,26 @@ class InterviewBatch extends Model
     public function registrations(): HasMany
     {
         return $this->hasMany(Registration::class);
+    }
+
+    public function psychologyRegistrations(): HasMany
+    {
+        return $this->hasMany(Registration::class, 'psychology_batch_id');
+    }
+
+    /** Registrations placed in this batch, whichever stage it serves. */
+    public function scheduledRegistrations(): HasMany
+    {
+        return $this->schedule_kind === 'psychology' ? $this->psychologyRegistrations() : $this->registrations();
+    }
+
+    public function hasEnded(): bool
+    {
+        return $this->interview_date->copy()->setTimeFromTimeString((string) $this->end_time)->lte(now());
+    }
+
+    public function assignedCount(): int
+    {
+        return (int) $this->registrations()->count() + (int) $this->psychologyRegistrations()->count();
     }
 }

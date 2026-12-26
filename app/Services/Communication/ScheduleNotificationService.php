@@ -11,7 +11,9 @@ use App\Models\CommunicationOutbox;
 use App\Models\InterviewBatch;
 use App\Models\NonConsentContactLog;
 use App\Models\Registration;
+use App\Models\SystemSetting;
 use App\Models\User;
+use App\Services\Interview\InterviewScheduleService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -26,11 +28,11 @@ class ScheduleNotificationService
      */
     private function eligibleRegistrations(InterviewBatch $batch): Collection
     {
-        return $batch->registrations()
+        return $batch->scheduledRegistrations()
             ->whereNotNull('verified_at')
             ->with(['applicant.user', 'admissionPeriodProgram.program'])
             ->orderBy('queue_sequence')
-            ->get();
+            ->get()->filter(fn (Registration $registration) => $this->isCurrentPublishedBatch($registration, $batch))->values();
     }
 
     /**
@@ -56,7 +58,7 @@ class ScheduleNotificationService
     public function renderMessage(Registration $reg, InterviewBatch $batch, string $templateKey): string
     {
         return $this->templates->render($templateKey, [
-            'institution_name' => (string) (config('app.name') ?: 'MIN 1 Kota Madiun'),
+            'institution_name' => SystemSetting::getInstitutionName(),
             'applicant_name' => (string) ($reg->applicant?->full_name ?? ''),
             'registration_number' => (string) ($reg->registration_number ?? ''),
             'program_name' => (string) ($reg->admissionPeriodProgram?->program?->name ?? ''),
@@ -71,9 +73,20 @@ class ScheduleNotificationService
      * Stable hash of the batch's last update timestamp. Changes when the schedule changes,
      * which invalidates prior idempotency keys for schedule_change notifications.
      */
-    public function scheduleVersion(InterviewBatch $batch): string
+    public function isCurrentPublishedBatch(Registration $registration, InterviewBatch $batch): bool
     {
-        return hash('sha256', $batch->updated_at?->toIso8601String() ?? '');
+        $kind = $batch->schedule_kind === 'psychology' ? 'psychology' : 'common';
+
+        return (app(InterviewScheduleService::class)->publishedSchedule($registration)[$kind]['batch_id'] ?? null) === $batch->id;
+    }
+
+    public function scheduleVersion(InterviewBatch $batch, ?Registration $registration = null): string
+    {
+        // Match MySQL TIME on reload without discarding non-zero seconds.
+        $time = static fn ($value) => strlen((string) $value) === 5 ? $value.':00' : $value;
+
+        return hash('sha256', implode('|', [$batch->id, $batch->updated_at?->toIso8601String(), $batch->interview_date?->toDateString(),
+            $time($batch->start_time), $time($batch->end_time), $batch->title, $registration?->schedule_revision]));
     }
 
     /**
@@ -100,8 +113,15 @@ class ScheduleNotificationService
         $nonConsent = 0;
 
         DB::transaction(function () use ($registrations, $batch, $type, $version, $templateKey, &$created, &$nonConsent): void {
+            // Serialize dispatches per batch; locking before the first read keeps the snapshot current under REPEATABLE READ.
+            InterviewBatch::query()->whereKey($batch->id)->lockForUpdate()->first();
+
             foreach ($registrations as $registration) {
                 /** @var Registration $registration */
+                if (! $this->isCurrentPublishedBatch($registration, $batch)) {
+                    continue;
+                }
+                $version = $this->scheduleVersion($batch, $registration);
                 $user = $registration->applicant?->user;
                 $hasConsent = $user?->hasCommunicationConsent(CommunicationConsent::WHATSAPP_COMMUNICATION) ?? false;
 

@@ -1,3 +1,8 @@
+import './theme-switch.js';
+import './applicant-section-draft.js';
+import './applicant-location-picker.js';
+import './applicant-form-flow.js';
+
 /**
  * PPDB Minsatama — Client-side JavaScript
  * Lightweight, accessible Vanilla JavaScript (No heavyweight frameworks)
@@ -72,6 +77,16 @@ document.addEventListener('DOMContentLoaded', () => {
             adminSidebar.classList.add('-translate-x-full');
             adminSidebarBackdrop.classList.add('hidden');
             document.body.classList.remove('overflow-hidden', 'lg:overflow-auto');
+        }
+    }
+
+    // Menu punya gulungan sendiri, jadi menu halaman aktif digeser agar langsung terlihat.
+    const adminSidebarNav = document.querySelector('[data-sidebar-nav]');
+    const adminSidebarActiveLink = adminSidebarNav?.querySelector('[aria-current="page"]');
+    if (adminSidebarActiveLink) {
+        const overflowBelow = adminSidebarActiveLink.getBoundingClientRect().bottom - adminSidebarNav.getBoundingClientRect().bottom;
+        if (overflowBelow > 0) {
+            adminSidebarNav.scrollTop += overflowBelow + 24;
         }
     }
 

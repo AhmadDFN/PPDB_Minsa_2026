@@ -29,11 +29,11 @@ class CommunicationChannelService
         }
     }
 
-    public function sendMessage(string $target, string $message): SendMessageResult
+    public function sendMessage(string $target, string $message, bool $priority = false, ?string $expectedProvider = null): SendMessageResult
     {
         $channel = $this->resolver->activeChannel();
 
-        if (! $channel) {
+        if (! $channel || ($expectedProvider !== null && $channel->provider_code !== $expectedProvider)) {
             return new SendMessageResult(false, 'error', null, 'active_channel_unavailable');
         }
 
@@ -42,7 +42,11 @@ class CommunicationChannelService
             return new SendMessageResult(false, 'error', null, 'credential_unavailable');
         }
 
-        return $this->resolver->provider($channel)->sendMessage($token, $target, $message);
+        $provider = $this->resolver->provider($channel);
+
+        return $provider instanceof Providers\WatzapProvider
+            ? $provider->sendMessage($token, $target, $message, $priority)
+            : $provider->sendMessage($token, $target, $message);
     }
 
     public function channels()

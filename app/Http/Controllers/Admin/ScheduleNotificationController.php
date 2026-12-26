@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\OutboxStatus;
 use App\Jobs\ProcessOutboxMessageJob;
 use App\Models\AdmissionPeriod;
 use App\Models\CommunicationOutbox;
@@ -11,6 +12,8 @@ use App\Models\InterviewBatch;
 use App\Models\NonConsentContactLog;
 use App\Services\Communication\CommunicationMessageTemplateService;
 use App\Services\Communication\ScheduleNotificationService;
+use App\Support\ListFilter;
+use App\Support\ListPageSize;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,6 +38,7 @@ class ScheduleNotificationController
                 ->where('admission_period_id', $period->id)
                 ->withCount([
                     'registrations',
+                    'psychologyRegistrations',
                     'registrations as verified_registrations_count' => fn (Builder $q): Builder => $q->whereNotNull('verified_at'),
                 ])
                 ->orderBy('batch_number')
@@ -53,7 +57,7 @@ class ScheduleNotificationController
 
         // ponytail: re-fetches one eligible registration for the sample render instead of exposing
         // a private service helper. Read-only duplicate of the eligible query; fine for a preview screen.
-        $sampleRegistration = $interviewBatch->registrations()
+        $sampleRegistration = $interviewBatch->scheduledRegistrations()
             ->whereNotNull('verified_at')
             ->with(['applicant.user', 'admissionPeriodProgram.program'])
             ->orderBy('queue_sequence')
@@ -103,18 +107,22 @@ class ScheduleNotificationController
             ));
     }
 
-    public function status(InterviewBatch $interviewBatch): View
+    public function status(Request $request, InterviewBatch $interviewBatch): View
     {
+        $status = OutboxStatus::tryFrom(ListFilter::text($request, 'status'));
         $entries = CommunicationOutbox::query()
             ->where('interview_batch_id', $interviewBatch->id)
+            ->when($status !== null, fn (Builder $query) => $query->where('status', $status->value))
             ->with(['registration.applicant'])
             ->latest('id')
-            ->get();
+            ->paginate(ListPageSize::resolve($request))
+            ->withQueryString();
 
         return view('admin.schedule-notifications.status', [
             'batch' => $interviewBatch,
             'summary' => $this->service->getSummary($interviewBatch),
             'entries' => $entries,
+            'status' => $status?->value,
         ]);
     }
 

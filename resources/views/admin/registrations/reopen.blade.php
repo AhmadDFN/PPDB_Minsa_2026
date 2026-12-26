@@ -9,12 +9,6 @@
         </div>
     </x-slot:header>
 
-    @if (session('success'))
-        <div class="mb-6">
-            <x-ui.alert type="success" dismissible>{{ session('success') }}</x-ui.alert>
-        </div>
-    @endif
-
     @if ($errors->any())
         <div class="mb-6">
             <x-ui.alert type="danger">
@@ -26,6 +20,17 @@
             </x-ui.alert>
         </div>
     @endif
+
+    @php
+        $sectionLabels = [
+            'biodata' => 'Biodata',
+            'address' => 'Alamat & Koordinat',
+            'parents' => 'Data Orang Tua',
+            'education' => 'Riwayat Pendidikan',
+            'documents' => 'Dokumen',
+            'program' => 'Pilihan Program',
+        ];
+    @endphp
 
     <div class="grid gap-6 lg:grid-cols-2">
         <x-ui.card title="Rincian Pendaftaran">
@@ -62,6 +67,17 @@
                 <div class="space-y-3">
                     <p class="text-sm font-semibold text-amber-700">Aktif sampai {{ $registration->activeReopenWindow->expires_at->format('d-m-Y H:i') }}</p>
                     <p class="text-sm text-gray-700">{{ $registration->activeReopenWindow->reason }}</p>
+                    @php
+                        $activeSections = $registration->activeReopenWindow->sections ?? null;
+                    @endphp
+                    <p class="text-sm text-gray-700">
+                        <span class="font-semibold">Bagian yang dibuka:</span>
+                        @if (is_array($activeSections) && count($activeSections) > 0)
+                            {{ collect($activeSections)->map(fn ($section) => $sectionLabels[$section] ?? $section)->implode(', ') }}
+                        @else
+                            seluruh bagian formulir
+                        @endif
+                    </p>
                     <form method="POST" action="{{ route('admin.registrations.reopen.close', $registration->activeReopenWindow) }}" class="space-y-3 border-t border-gray-100 pt-4">
                         @csrf
                         <label for="close-reason" class="block text-sm font-semibold text-gray-700">Alasan penutupan lebih awal</label>
@@ -72,9 +88,31 @@
             @else
                 <p class="text-sm text-gray-600">Tidak ada akses edit ulang yang sedang berlaku.</p>
 
-                @if (! $registration->admissionPeriod?->isOpen())
+                @if ($registration->isSubmitted())
                     <form method="POST" action="{{ route('admin.registrations.reopen.store', $registration) }}" class="mt-5 space-y-4">
                         @csrf
+                        <fieldset>
+                            <legend class="mb-1 block text-sm font-semibold text-gray-700">Bagian formulir yang dibuka</legend>
+                            <p class="mb-2 text-xs text-gray-500">Centang bagian yang boleh diubah. Minimal satu bagian wajib dipilih.</p>
+                            <label class="mb-2 inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-gray-700">
+                                <input type="checkbox" class="rounded border-gray-300 text-primary-600 focus:ring-primary-500" data-reopen-select-all>
+                                Pilih semua bagian
+                            </label>
+                            <div class="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                                @foreach ($sectionLabels ?? [] as $sectionKey => $sectionLabel)
+                                    @continue (! in_array($sectionKey, ['biodata', 'address', 'parents', 'education', 'documents', 'program'], true))
+                                    <label for="section-{{ $sectionKey }}" class="inline-flex min-h-11 items-center gap-2 text-sm text-gray-700">
+                                        <input id="section-{{ $sectionKey }}" type="checkbox" name="sections[]" value="{{ $sectionKey }}"
+                                            class="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                                            data-reopen-section
+                                            @checked(in_array($sectionKey, old('sections', []), true))>
+                                        {{ $sectionLabel }}
+                                    </label>
+                                @endforeach
+                            </div>
+                            @error('sections')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                            @error('sections.*')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                        </fieldset>
                         <div>
                             <label for="reason" class="mb-1 block text-sm font-semibold text-gray-700">Alasan pembukaan akses</label>
                             <textarea id="reason" name="reason" rows="3" maxlength="1000" required class="form-input w-full">{{ old('reason') }}</textarea>
@@ -118,4 +156,20 @@
             @endif
         </x-ui.card>
     </div>
+
+    <script>
+        document.querySelectorAll('[data-reopen-section]').forEach(function (el) {
+            el.addEventListener('change', function () {
+                var all = document.querySelectorAll('[data-reopen-section]').length;
+                var checked = document.querySelectorAll('[data-reopen-section]:checked').length;
+                document.querySelector('[data-reopen-select-all]').indeterminate = checked > 0 && checked < all;
+                document.querySelector('[data-reopen-select-all]').checked = checked === all;
+            });
+        });
+        document.querySelector('[data-reopen-select-all]')?.addEventListener('change', function (event) {
+            document.querySelectorAll('[data-reopen-section]').forEach(function (el) {
+                el.checked = event.target.checked;
+            });
+        });
+    </script>
 </x-layouts.admin>

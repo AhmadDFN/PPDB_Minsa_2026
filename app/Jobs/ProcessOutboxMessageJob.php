@@ -8,7 +8,9 @@ use App\Data\Communication\SendMessageResult;
 use App\Enums\OutboxStatus;
 use App\Models\CommunicationConsent;
 use App\Models\CommunicationOutbox;
+use App\Services\Authentication\Delivery\FonnteOtpDelivery;
 use App\Services\Communication\CommunicationChannelService;
+use App\Services\Communication\ScheduleNotificationService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -41,7 +43,7 @@ class ProcessOutboxMessageJob implements ShouldQueue
             }
 
             // Send outside the transaction so the row lock is not held during network I/O.
-            $result = $channelService->sendMessage($entry->recipient_phone, $entry->message_body);
+            $result = $channelService->sendMessage(FonnteOtpDelivery::normalizePhone($entry->recipient_phone), $entry->message_body);
 
             $this->applyResult($entry, $result);
         } catch (Throwable $e) {
@@ -91,9 +93,10 @@ class ProcessOutboxMessageJob implements ShouldQueue
             // Stale schedule guard: if the batch was edited after this entry was created,
             // the stored message body reflects the old schedule. Abort and mark failed.
             $batch = $entry->interviewBatch;
-            if ($batch !== null && $entry->schedule_version !== null) {
-                $currentVersion = hash('sha256', $batch->updated_at?->toIso8601String() ?? '');
-                if ($entry->schedule_version !== $currentVersion) {
+            if ($entry->interview_batch_id !== null) {
+                $notifications = app(ScheduleNotificationService::class);
+                if ($batch === null || ! $entry->registration || ! $notifications->isCurrentPublishedBatch($entry->registration, $batch)
+                    || $entry->schedule_version !== $notifications->scheduleVersion($batch, $entry->registration)) {
                     $entry->update([
                         'status' => OutboxStatus::FAILED->value,
                         'last_error' => 'stale_schedule',

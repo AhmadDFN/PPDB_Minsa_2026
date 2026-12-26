@@ -9,6 +9,7 @@ use App\Models\Applicant;
 use App\Models\ApplicantPhoneChangeLog;
 use App\Models\User;
 use App\Services\Authentication\OtpService;
+use App\Support\PhoneNumber;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -27,13 +28,13 @@ class ChangeApplicantPhoneAction
             throw new InvalidArgumentException('Pemeriksaan identitas wajib dikonfirmasi.');
         }
 
-        $normalizedPhone = preg_replace('/\D/', '', $phone) ?? '';
+        $normalizedPhone = PhoneNumber::canonical($phone);
 
         return DB::transaction(function () use ($applicant, $actor, $normalizedPhone, $reason): Applicant {
             $lockedApplicant = Applicant::query()->lockForUpdate()->findOrFail($applicant->id);
             $user = User::query()->lockForUpdate()->findOrFail($lockedApplicant->user_id);
 
-            if ($user->phone === $normalizedPhone) {
+            if (PhoneNumber::same($user->phone, $normalizedPhone)) {
                 throw new InvalidArgumentException('Nomor telepon baru sama dengan nomor yang tersimpan.');
             }
 

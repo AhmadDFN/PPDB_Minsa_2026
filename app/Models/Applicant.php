@@ -28,9 +28,15 @@ class Applicant extends Model
         'gender',
         'birth_place',
         'birth_date',
+        'height_cm',
+        'weight_kg',
         'student_phone',
         'nisn',
         'child_order',
+        'family_status',
+        'responsibility',
+        'primary_contact',
+        'alternative_contact',
         'siblings_count',
         'family_card_number_encrypted',
         'social_assistance_number_encrypted',
@@ -46,11 +52,20 @@ class Applicant extends Model
         'social_assistance_number',
     ];
 
+    protected $hidden = [
+        'family_card_number_encrypted',
+        'family_card_number',
+        'social_assistance_number_encrypted',
+        'social_assistance_number',
+    ];
+
     protected function casts(): array
     {
         return [
             'gender' => Gender::class,
             'birth_date' => 'date',
+            'height_cm' => 'decimal:1',
+            'weight_kg' => 'decimal:1',
             'child_order' => 'integer',
             'siblings_count' => 'integer',
         ];
@@ -66,7 +81,8 @@ class Applicant extends Model
         return $this->encryptedValue('social_assistance_number_encrypted');
     }
 
-    private function encryptedValue(string $column): Attribute
+    /** @return Attribute Keep this parameterized helper out of accessor discovery. */
+    private function encryptedValue(string $column)
     {
         return Attribute::make(
             get: function () use ($column): ?string {

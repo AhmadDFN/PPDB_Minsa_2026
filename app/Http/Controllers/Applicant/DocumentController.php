@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Applicant;
 
 use App\Actions\Document\ReplaceRegistrationDocumentAction;
 use App\Actions\Document\UploadRegistrationDocumentAction;
+use App\Enums\DocumentVerificationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Applicant\UploadDocumentRequest;
+use App\Models\Registration;
 use App\Models\RegistrationDocument;
 use App\Models\RegistrationDocumentRevision;
 use App\Services\Document\DocumentCompletenessService;
@@ -17,6 +19,7 @@ use App\Services\Registration\RegistrationEditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -40,14 +43,14 @@ class DocumentController extends Controller
         $documents = $registration
             ? $registration->documents()->with('revisions')->get()->keyBy('document_requirement_id')
             : collect();
-        $canEdit = $this->registrationEditService->canEdit($registration);
+        $canEdit = $this->registrationEditService->canEdit($registration, 'documents');
 
         return view('applicant.documents.index', [
             'registration' => $registration,
             'requirements' => $requirements,
             'documents' => $documents,
             'completeness' => $this->completenessService->summarize($registration),
-            'globalMaxSizeKb' => min(5120, (int) config('ppdb.documents.global_max_size_kb', 5120)),
+            'globalMaxSizeKb' => DocumentUploadService::effectiveGlobalLimitKb(),
             'canEdit' => $canEdit,
         ]);
     }
@@ -61,10 +64,6 @@ class DocumentController extends Controller
         $registration = $this->registrationEditService->registrationForApplicant($request->user()->applicant);
         abort_unless($registration, 404);
 
-        $requirement = $this->requirementService->findForRegistrationOrFail($requirementId, $registration);
-        $document = $registration->documents()
-            ->where('document_requirement_id', $requirement->id)
-            ->first();
         $file = $request->validated('file');
 
         $this->registrationEditService->run(
@@ -72,15 +71,31 @@ class DocumentController extends Controller
             $request->user(),
             $request->ip(),
             $request->userAgent(),
-            function () use (
-                $document,
+            function (?Registration $locked) use (
                 $registration,
-                $requirement,
+                $requirementId,
                 $request,
                 $file,
                 $replaceAction,
                 $uploadAction
             ): RegistrationDocument {
+                abort_unless($locked && $locked->id === $registration->id, 409);
+                $registration = $locked;
+                $requirement = $this->requirementService->findForRegistrationOrFail($requirementId, $registration);
+                $source = $request->validated('recommendation_source');
+                if (strtoupper(trim($requirement->code)) === DocumentRequirementService::RECOMMENDATION_CODE) {
+                    if ($registration->pathway !== 'prestasi' || ! in_array($source, DocumentRequirementService::RECOMMENDATION_SOURCES, true)) {
+                        throw ValidationException::withMessages(['recommendation_source' => 'Pilih sumber surat rekomendasi yang valid.']);
+                    }
+                    $registration->forceFill(['recommendation_source' => $source])->save();
+                } elseif ($source !== null) {
+                    throw ValidationException::withMessages(['recommendation_source' => 'Sumber rekomendasi hanya untuk surat rekomendasi Jalur Undangan.']);
+                }
+                $document = $registration->documents()->where('document_requirement_id', $requirement->id)->lockForUpdate()->first();
+                if ($registration->isSubmitted() && ! $registration->activeReopenWindow()->exists()
+                    && (! $document || ! in_array($document->verification_status, [DocumentVerificationStatus::REVISION_REQUIRED, DocumentVerificationStatus::REJECTED], true))) {
+                    throw ValidationException::withMessages(['registration' => 'Dokumen ini tidak dikembalikan untuk koreksi.']);
+                }
                 if ($document) {
                     return $replaceAction->execute(
                         $registration,
@@ -95,6 +110,9 @@ class DocumentController extends Controller
                 return $uploadAction->execute($registration, $requirement, $file);
             },
             fn (RegistrationDocument $storedDocument): mixed => $this->uploadService->deleteStoredFile($storedDocument->file_path),
+            section: 'documents',
+            expectedDataRevision: $request->integer('expected_data_revision'),
+            expectedRegistrationId: $request->integer('registration_id'),
         );
 
         return redirect()
@@ -168,7 +186,8 @@ class DocumentController extends Controller
             'Content-Type' => $mimeType,
             'Content-Disposition' => HeaderUtils::makeDisposition(
                 HeaderUtils::DISPOSITION_INLINE,
-                $originalName,
+                basename(str_replace('\\', '/', $originalName)),
+                preg_replace('/[^a-zA-Z0-9._-]/', '_', $originalName) ?: 'dokumen',
             ),
             'Cache-Control' => 'private, no-store, max-age=0',
             'X-Content-Type-Options' => 'nosniff',

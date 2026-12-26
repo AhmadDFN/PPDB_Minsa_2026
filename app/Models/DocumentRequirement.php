@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Services\Document\DocumentRequirementService;
+use App\Services\Document\DocumentUploadService;
 use Database\Factories\DocumentRequirementFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class DocumentRequirement extends Model
@@ -19,8 +22,30 @@ class DocumentRequirement extends Model
     protected static function booted(): void
     {
         static::saving(function (self $requirement): void {
+            $isRecommendation = strtoupper(trim((string) $requirement->code)) === DocumentRequirementService::RECOMMENDATION_CODE;
+            if ($requirement->exists && strtoupper(trim((string) $requirement->getRawOriginal('code'))) === DocumentRequirementService::RECOMMENDATION_CODE
+                && ($requirement->isDirty('code') || $requirement->isDirty('admission_period_id'))) {
+                throw ValidationException::withMessages(['code' => 'Persyaratan rekomendasi Jalur Undangan tidak dapat dipindahkan atau diganti kodenya.']);
+            }
+            if ($isRecommendation) {
+                if ($requirement->exists && $requirement->isDirty('code')) {
+                    throw ValidationException::withMessages(['code' => 'Buat persyaratan rekomendasi baru; jangan ubah jenis dokumen yang ada.']);
+                }
+                if ($requirement->program_id !== null || ! $requirement->is_required) {
+                    throw ValidationException::withMessages(['code' => 'Surat rekomendasi Jalur Undangan wajib dan berlaku untuk semua program.']);
+                }
+                $duplicate = self::query()->where('admission_period_id', $requirement->admission_period_id)
+                    ->whereRaw('UPPER(TRIM(code)) = ?', [DocumentRequirementService::RECOMMENDATION_CODE]);
+                if ($requirement->exists) {
+                    $duplicate->whereKeyNot($requirement->id);
+                }
+                if ($duplicate->exists()) {
+                    throw ValidationException::withMessages(['code' => 'Persyaratan rekomendasi Jalur Undangan sudah tersedia pada periode ini.']);
+                }
+            }
+
             $maxSizeKb = $requirement->max_size_kb;
-            $globalMaxSizeKb = min(5120, (int) config('ppdb.documents.global_max_size_kb', 5120));
+            $globalMaxSizeKb = DocumentUploadService::effectiveGlobalLimitKb();
 
             if ($maxSizeKb !== null && ((int) $maxSizeKb < 1 || (int) $maxSizeKb > $globalMaxSizeKb)) {
                 throw ValidationException::withMessages([
@@ -64,6 +89,12 @@ class DocumentRequirement extends Model
     public function registrationDocuments(): HasMany
     {
         return $this->hasMany(RegistrationDocument::class);
+    }
+
+    public function isApplicantPhoto(): bool
+    {
+        return in_array(strtoupper(trim((string) $this->code)), ['FOTO', 'PAS_FOTO'], true)
+            || Str::contains(Str::lower((string) $this->name), 'pas foto');
     }
 
     /**

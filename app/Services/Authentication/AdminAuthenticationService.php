@@ -8,11 +8,11 @@ use App\Enums\AccountStatus;
 use App\Enums\AccountType;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 
 class AdminAuthenticationService
 {
+    public function __construct(private readonly LoginThrottle $throttle = new LoginThrottle) {}
+
     /**
      * Authenticate an administrator by email and password.
      * Enforces account_type = admin, account_status = ACTIVE, and Spatie roles.
@@ -21,11 +21,10 @@ class AdminAuthenticationService
      */
     public function authenticate(string $email, string $password, string $ipAddress): array
     {
-        $throttleKey = $this->throttleKey($email, $ipAddress);
+        $identifier = $this->identifier($email);
+        $seconds = $this->throttle->blockedFor('admin', $identifier, $ipAddress);
 
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
-
+        if ($seconds !== null) {
             return [
                 'success' => false,
                 'user' => null,
@@ -35,11 +34,11 @@ class AdminAuthenticationService
         }
 
         /** @var User|null $user */
-        $user = User::where('email', strtolower(trim($email)))->first();
+        $user = User::where('email', $identifier)->first();
 
         // Prevent admin login from authenticating applicant accounts or mismatched passwords
         if (! $user || $user->account_type !== AccountType::ADMIN || ! Hash::check($password, $user->password)) {
-            RateLimiter::hit($throttleKey, 60);
+            $this->throttle->recordFailure('admin', $identifier, $ipAddress);
 
             return [
                 'success' => false,
@@ -59,7 +58,7 @@ class AdminAuthenticationService
         }
 
         // Verify Spatie roles
-        if (! $user->hasAnyRole(['superadmin', 'admin_ppdb', 'interviewer_stage_1', 'interviewer_stage_2', 'interviewer_stage_3'])) {
+        if (! $user->hasAnyRole(['superadmin', 'admin_ppdb', 'interviewer', 'interviewer_stage_1', 'interviewer_stage_2', 'interviewer_stage_3'])) {
             return [
                 'success' => false,
                 'user' => null,
@@ -68,7 +67,16 @@ class AdminAuthenticationService
             ];
         }
 
-        RateLimiter::clear($throttleKey);
+        if (! $user->hasAnyRole(['superadmin', 'admin_ppdb']) && $user->getRoleNames()->all() !== ['interviewer']) {
+            return [
+                'success' => false,
+                'user' => null,
+                'message' => 'Akun pewawancara belum dimigrasikan. Hubungi Superadmin.',
+                'code' => 'INTERVIEWER_MIGRATION_REQUIRED',
+            ];
+        }
+
+        $this->throttle->clearAccount('admin', $identifier, $ipAddress);
 
         return [
             'success' => true,
@@ -83,6 +91,11 @@ class AdminAuthenticationService
      */
     public function throttleKey(string $email, string $ipAddress): string
     {
-        return 'login:admin:'.Str::transliterate(strtolower(trim($email)).'|'.$ipAddress);
+        return $this->throttle->accountIpKey('admin', $this->identifier($email), $ipAddress);
+    }
+
+    private function identifier(string $email): string
+    {
+        return strtolower(trim($email));
     }
 }

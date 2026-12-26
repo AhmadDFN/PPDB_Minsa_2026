@@ -9,17 +9,21 @@ use App\Enums\AccountStatus;
 use App\Enums\OtpPurpose;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\VerifyOtpRequest;
+use App\Models\OtpWaitlistEntry;
 use App\Models\User;
 use App\Services\Authentication\OtpDeliveryService;
 use App\Services\Authentication\OtpService;
+use App\Services\Authentication\PrestasiInvitationService;
 use App\Support\NikManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
+use RuntimeException;
 
 class ApplicantActivationController extends Controller
 {
@@ -94,28 +98,42 @@ class ApplicantActivationController extends Controller
 
         RateLimiter::hit($throttleKey, 300);
 
-        $result = $action->execute($user, OtpPurpose::ACTIVATION, $request->validated('otp'));
+        try {
+            $activation = DB::transaction(function () use ($user, $action, $request): array {
+                $invitations = app(PrestasiInvitationService::class);
+                $period = $invitations->lockPrivatePeriodForUser($user->id);
+                $locked = User::query()->lockForUpdate()->findOrFail($user->id);
+                if ($locked->account_status !== AccountStatus::PENDING_ACTIVATION || ! $locked->isApplicant()) {
+                    return ['success' => false, 'message' => 'Akun tidak menunggu aktivasi.'];
+                }
+                $result = $action->execute($locked, OtpPurpose::ACTIVATION, $request->validated('otp'));
+                if (! $result['success']) {
+                    return $result; // Failed OTP attempts must commit.
+                }
+                $invitations->consumeForActivation($locked, $period);
+                $plain = NikManager::generateInitialPassword($locked->getDecryptedNik(), $locked->applicant?->birth_date?->format('Y-m-d'));
+                $locked->update([
+                    'account_status' => AccountStatus::ACTIVE,
+                    'phone_verified_at' => now(),
+                    'password' => Hash::make($plain),
+                    'must_change_password' => false,
+                    'password_is_initial' => true,
+                    'password_changed_at' => null,
+                ]);
 
-        if (! $result['success']) {
-            return back()->withErrors(['otp' => $result['message']]);
+                return ['success' => true, 'user' => $locked, 'plain' => $plain];
+            });
+        } catch (RuntimeException) {
+            session()->forget('activation_user_id');
+
+            return redirect()->route('register')->with('error', PrestasiInvitationService::GENERIC_REJECTION);
         }
-
+        if (! $activation['success']) {
+            return back()->withErrors(['otp' => $activation['message']]);
+        }
         RateLimiter::clear($throttleKey);
-
-        // AUTH-03/F05: Use canonical birth_date from registration data, fall back to NIK
-        $nik = $user->getDecryptedNik();
-        $birthDate = $user->applicant?->birth_date?->format('Y-m-d');
-        $plainTempPassword = NikManager::generateInitialPassword($nik, $birthDate);
-
-        // 2. Persist account activation and temporary password flags
-        $user->update([
-            'account_status' => AccountStatus::ACTIVE,
-            'phone_verified_at' => now(),
-            'password' => Hash::make($plainTempPassword),
-            'must_change_password' => false,
-            'password_is_initial' => true,
-            'password_changed_at' => null,
-        ]);
+        $user = $activation['user'];
+        $plainTempPassword = $activation['plain'];
 
         $registration = $user->applicant?->registrations()->latest()->first();
         $regNumber = $registration?->registration_number ?? '—';
@@ -180,6 +198,11 @@ class ApplicantActivationController extends Controller
         }
 
         $plainPassword = Crypt::decryptString($encryptedPassword);
+        if (! Hash::check($plainPassword, $user->password)) {
+            $request->session()->forget(['activated_user_id', 'password_dispatched']);
+
+            return redirect()->route('login')->with('info', 'Kata sandi telah berubah. Gunakan kata sandi terbaru.');
+        }
         $passwordDispatched = (bool) $request->session()->get('password_dispatched', false);
         $registration = $user->applicant?->registrations()->latest()->first();
         $regNumber = $registration?->registration_number ?? '—';
@@ -229,15 +252,19 @@ class ApplicantActivationController extends Controller
         }
 
         try {
-            $result = $otpService->generateAndSend($user, OtpPurpose::ACTIVATION);
+            $result = $otpService->sendActivationOrWait($user);
             $otpService->hitSendRateLimiter($throttleKey, 300);
+
+            if ($result['wait_minutes'] !== null) {
+                return back()->with('warning', OtpWaitlistEntry::notice($result['wait_minutes']));
+            }
 
             if ($result['delivery_uncertain']) {
                 return back()->with('warning', 'Pengiriman kode OTP belum dapat dipastikan. Jika pesan masuk, gunakan kode tersebut. Jika belum, tunggu sebentar sebelum meminta kode baru.');
             }
 
             return back()->with('success', 'Kode verifikasi OTP baru telah berhasil dikirimkan.');
-        } catch (\RuntimeException $e) {
+        } catch (RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }
     }

@@ -17,9 +17,9 @@
     $group = $prefix === '' ? 'student' : trim($prefix, '_');
 @endphp
 
-<fieldset class="space-y-4" data-region-group="{{ $group }}" data-region-endpoint="{{ route('applicant.regions.index') }}">
-    <legend class="mb-2 text-sm font-semibold text-neutral-800">{{ $label }}</legend>
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+<fieldset class="ap-region" data-region-group="{{ $group }}" data-region-endpoint="{{ route('applicant.regions.index') }}">
+    <legend>{{ $label }}</legend>
+    <div class="ap-grid">
         @foreach ($levels as $level)
             @php
                 $field = $prefix.$level['suffix'];
@@ -28,8 +28,8 @@
                 $initialName = old($field, $names[$level['suffix']] ?? '');
             @endphp
             <div>
-                <label for="{{ $codeField }}" class="mb-1.5 block text-sm font-medium text-neutral-700">{{ $level['label'] }} @if ($required)<span class="text-red-500">*</span>@endif</label>
-                <select id="{{ $codeField }}" name="{{ $codeField }}" data-region-level="{{ $level['suffix'] }}" data-initial-code="{{ $selectedCode }}" data-initial-name="{{ $initialName }}" @if ($required) required @endif class="min-h-11 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm text-neutral-900 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/20">
+                <label for="{{ $codeField }}" class="mb-1.5 block text-sm font-medium text-text-primary">{{ $level['label'] }} @if ($required)<span class="text-red-500 font-bold">*</span>@endif</label>
+                <select id="{{ $codeField }}" name="{{ $codeField }}" data-region-level="{{ $level['suffix'] }}" data-initial-code="{{ $selectedCode }}" data-initial-name="{{ $initialName }}" @if ($required) required @endif class="min-h-11 w-full rounded-lg border border-ink/10 bg-surface text-sm text-text-primary focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/30">
                     <option value="">Pilih {{ strtolower($level['label']) }}</option>
                 </select>
                 <input type="hidden" name="{{ $field }}" value="{{ $initialName }}" data-region-name="{{ $level['suffix'] }}">
@@ -40,6 +40,10 @@
             </div>
         @endforeach
     </div>
+    <p class="ap-region-error" data-region-error role="alert" hidden>
+        <span>Daftar wilayah belum bisa dimuat. Periksa sambungan internet.</span>
+        <button type="button" class="btn btn-outline" data-region-retry>Muat lagi</button>
+    </p>
 </fieldset>
 
 @once
@@ -48,15 +52,18 @@
             const groups = [...document.querySelectorAll('[data-region-group]')];
             const groupReady = new Map();
             const labels = ['province', 'city', 'kecamatan', 'kelurahan'];
+            const levelNames = { province: 'provinsi', city: 'kabupaten/kota', kecamatan: 'kecamatan', kelurahan: 'desa/kelurahan' };
+            // Pilihan yang masih terkunci menyebut apa yang harus dipilih lebih dulu.
+            const waitingText = (index) => `Pilih ${levelNames[labels[index - 1]]} dulu`;
 
             const selectOf = (group, level) => group.querySelector(`[data-region-level="${level}"]`);
             const nameOf = (group, level) => group.querySelector(`[data-region-name="${level}"]`);
 
-            async function getChildren(group, parentCode = null) {
+            async function getChildren(group, parentCode) {
                 const url = new URL(group.dataset.regionEndpoint, window.location.origin);
                 if (parentCode) url.searchParams.set('parent', parentCode);
                 const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-                if (!response.ok) throw new Error('Daftar wilayah tidak dapat dimuat. Muat ulang halaman atau isi ulang alamat.');
+                if (!response.ok) throw new Error('Daftar wilayah tidak dapat dimuat.');
                 return (await response.json()).items;
             }
 
@@ -66,10 +73,18 @@
                 select.disabled = false;
             }
 
-            async function populate(group, startIndex = 0, parentCode = null, selectStored = false) {
-                const items = await getChildren(group, parentCode);
+            async function populate(group, startIndex, parentCode, selectStored, run) {
                 const select = selectOf(group, labels[startIndex]);
-                const placeholder = `Pilih ${labels[startIndex] === 'city' ? 'kabupaten/kota' : labels[startIndex] === 'kecamatan' ? 'kecamatan' : labels[startIndex] === 'kelurahan' ? 'desa/kelurahan' : 'provinsi'}`;
+                select.replaceChildren(new Option('Memuat…', ''));
+                let items;
+                try {
+                    items = await getChildren(group, parentCode);
+                } catch (error) {
+                    throw Object.assign(error, { index: startIndex, parentCode });
+                }
+                // Wali sudah mengganti pilihan sebelum jawaban ini datang.
+                if (run !== group.regionRun) return;
+                const placeholder = `Pilih ${levelNames[labels[startIndex]]}`;
                 setOptions(select, items, placeholder);
                 const hidden = nameOf(group, labels[startIndex]);
                 const initialCode = select.dataset.initialCode;
@@ -82,11 +97,11 @@
                     hidden.value = selected.name;
                     const studentCopy = group.querySelector(`[data-student-region-name="${labels[startIndex]}"]`);
                     if (studentCopy) studentCopy.textContent = selected.name;
-                    if (startIndex < labels.length - 1) await populate(group, startIndex + 1, selected.code, selectStored);
+                    if (startIndex < labels.length - 1) await populate(group, startIndex + 1, selected.code, selectStored, run);
                 } else {
                     for (let i = startIndex + 1; i < labels.length; i++) {
                         const child = selectOf(group, labels[i]);
-                        setOptions(child, [], `Pilih ${labels[i]}`);
+                        setOptions(child, [], waitingText(i));
                         child.disabled = true;
                         nameOf(group, labels[i]).value = '';
                     }
@@ -96,6 +111,21 @@
                         element.dataset.initialCode = '';
                         element.dataset.initialName = '';
                     });
+                }
+            }
+
+            async function loadLevel(group, index, parentCode, selectStored) {
+                const errorBox = group.querySelector('[data-region-error]');
+                const run = group.regionRun = (group.regionRun ?? 0) + 1;
+                errorBox.hidden = true;
+                try {
+                    await populate(group, index, parentCode, selectStored, run);
+                } catch (error) {
+                    if (run !== group.regionRun) return;
+                    const failed = error.index ?? index;
+                    selectOf(group, labels[failed]).replaceChildren(new Option('Belum bisa dimuat', ''));
+                    errorBox.hidden = false;
+                    errorBox.querySelector('[data-region-retry]').onclick = () => loadLevel(group, failed, error.parentCode ?? parentCode, selectStored);
                 }
             }
 
@@ -109,17 +139,18 @@
                         if (studentCopy) studentCopy.textContent = hidden.value;
                         for (let i = index + 1; i < labels.length; i++) {
                             const child = selectOf(group, labels[i]);
-                            child.replaceChildren(new Option(`Pilih ${labels[i]}`, ''));
+                            child.replaceChildren(new Option(waitingText(i), ''));
                             child.disabled = true;
                             nameOf(group, labels[i]).value = '';
                         }
+                        // Peta di halaman alamat ikut berpindah ke wilayah yang dipilih.
+                        group.dispatchEvent(new CustomEvent('regionchange', { bubbles: true, detail: { level: labels[index], code: select.value, name: hidden.value } }));
                         if (select.value && index < labels.length - 1) {
-                            try { await populate(group, index + 1, select.value, false); }
-                            catch (error) { group.dataset.error = error.message; }
+                            await loadLevel(group, index + 1, select.value, false);
                         }
                     });
                 });
-                groupReady.set(group, populate(group, 0, null, true).catch((error) => { group.dataset.error = error.message; }));
+                groupReady.set(group, loadLevel(group, 0, null, true));
             });
 
             window.copyStudentRegionToParent = async (targetName, storedCodes = {}, storedNames = {}) => {
@@ -132,7 +163,7 @@
                     const sourceSelect = source ? selectOf(source, labels[i]) : null;
                     const targetSelect = selectOf(target, labels[i]);
                     const items = await getChildren(target, parentCode);
-                    setOptions(targetSelect, items, `Pilih ${labels[i]}`);
+                    setOptions(targetSelect, items, `Pilih ${levelNames[labels[i]]}`);
                     const code = sourceSelect?.value || storedCodes[labels[i]];
                     const name = storedNames[labels[i]];
                     const match = items.find((item) => code ? item.code === code : name && item.name.toLocaleLowerCase('id') === name.toLocaleLowerCase('id'));

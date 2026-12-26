@@ -48,6 +48,12 @@ class ApplicantGuardian extends Model
         'residence_status',
     ];
 
+    protected $hidden = [
+        'nik',
+        'nik_encrypted',
+        'nik_lookup_hash',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -72,6 +78,15 @@ class ApplicantGuardian extends Model
                 return $value === null ? null : (string) $value;
             },
         );
+    }
+
+    public function livingStatusLabel(): string
+    {
+        return match (true) {
+            $this->is_alive => 'Masih Hidup',
+            $this->status_label === 'Tidak di ketahui' => 'Tidak diketahui',
+            default => 'Sudah Meninggal',
+        };
     }
 
     public function applicant(): BelongsTo

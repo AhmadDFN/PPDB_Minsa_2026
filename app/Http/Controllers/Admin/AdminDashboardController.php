@@ -4,20 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\AccountType;
 use App\Enums\AdmissionPeriodStatus;
 use App\Enums\RegistrationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AdmissionPeriod;
 use App\Models\Registration;
 use App\Models\RegistrationLog;
-use App\Models\User;
+use App\Services\Registration\VerificationQueueService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class AdminDashboardController extends Controller
 {
+    public function __construct(private readonly VerificationQueueService $queue) {}
+
     /**
      * Display the administrative dashboard with real PPDB metrics.
      */
@@ -38,23 +40,17 @@ class AdminDashboardController extends Controller
             ->with(['periodPrograms.program'])
             ->first();
 
-        // Global metrics
-        $totalAccounts = User::query()->where('account_type', AccountType::APPLICANT->value)->count();
-        $totalDraftAll = Registration::query()->where('status', RegistrationStatus::DRAFT->value)->count();
-        $totalSubmittedAll = Registration::query()->where('status', RegistrationStatus::SUBMITTED->value)->count();
-        $totalRegistrationsAll = Registration::query()->count();
-
         $stats = [
             'total' => 0,
             'submitted' => 0,
             'draft' => 0,
             'reguler' => 0,
             'unggulan' => 0,
-            'total_accounts' => $totalAccounts,
-            'total_draft_all' => $totalDraftAll,
-            'total_submitted_all' => $totalSubmittedAll,
-            'total_registrations_all' => $totalRegistrationsAll,
+            'undangan' => 0,
+            'umum' => 0,
         ];
+        $work = ['ready' => 0, 'correction' => 0, 'blocked' => 0, 'completed' => 0];
+        $nextReviews = collect();
 
         $latestSubmissions = collect();
         $periodTimeInfo = null;
@@ -68,13 +64,18 @@ class AdminDashboardController extends Controller
                 ->selectRaw('
                     COUNT(*) as total,
                     SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as submitted,
-                    SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as draft
+                    SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as draft,
+                    SUM(CASE WHEN pathway = \'prestasi\' THEN 1 ELSE 0 END) as undangan
                 ', [RegistrationStatus::SUBMITTED->value, RegistrationStatus::DRAFT->value])
                 ->first();
 
             $stats['total'] = (int) ($statusCounts->total ?? 0);
             $stats['submitted'] = (int) ($statusCounts->submitted ?? 0);
             $stats['draft'] = (int) ($statusCounts->draft ?? 0);
+            $stats['undangan'] = (int) ($statusCounts->undangan ?? 0);
+            $stats['umum'] = $stats['total'] - $stats['undangan'];
+
+            [$work, $nextReviews] = $this->workQueue($activePeriod, $stats['submitted']);
 
             // Aggregation 2: Program breakdown for active period
             $programCounts = Registration::query()
@@ -95,7 +96,8 @@ class AdminDashboardController extends Controller
                 ->where('admission_period_id', $periodId)
                 ->where('status', RegistrationStatus::SUBMITTED)
                 ->with([
-                    'applicant:id,full_name',
+                    'applicant:id,user_id,full_name',
+                    'applicant.user:id,phone',
                     'admissionPeriodProgram.program:id,name,code',
                 ])
                 ->orderByDesc('submitted_at')
@@ -147,7 +149,8 @@ class AdminDashboardController extends Controller
             $latestSubmissions = Registration::query()
                 ->where('status', RegistrationStatus::SUBMITTED)
                 ->with([
-                    'applicant:id,full_name',
+                    'applicant:id,user_id,full_name',
+                    'applicant.user:id,phone',
                     'admissionPeriodProgram.program:id,name,code',
                 ])
                 ->orderByDesc('submitted_at')
@@ -158,7 +161,9 @@ class AdminDashboardController extends Controller
 
         // Recent audit activity logs (5 latest activities)
         $recentActivities = RegistrationLog::query()
-            ->with(['user:id,name,email', 'registration.applicant:id,full_name', 'registration:id,registration_number'])
+            // Every autosaved form section writes one of these and would push out the events staff care about.
+            ->where('action', '!=', 'updated_draft')
+            ->with(['user:id,name', 'registration.applicant:id,full_name', 'registration:id,applicant_id,registration_number'])
             ->latest('id')
             ->limit(5)
             ->get();
@@ -166,11 +171,39 @@ class AdminDashboardController extends Controller
         return view('admin.dashboard', [
             'activePeriod' => $activePeriod,
             'stats' => $stats,
+            'work' => $work,
+            'nextReviews' => $nextReviews,
             'latestSubmissions' => $latestSubmissions,
             'recentActivities' => $recentActivities,
             'periodTimeInfo' => $periodTimeInfo,
             'submissionTrend' => $this->submissionTrend($activePeriod),
         ]);
+    }
+
+    /**
+     * Count submitted registrations by the same state the verification page shows,
+     * plus the next five to review in the order the queue enforces.
+     *
+     * @return array{0: array{ready: int, correction: int, blocked: int, completed: int}, 1: Collection<int, Registration>}
+     */
+    private function workQueue(AdmissionPeriod $period, int $submitted): array
+    {
+        $states = $this->queue->openStates($period->id)['states'];
+        $counts = array_count_values($states) + ['ready' => 0, 'correction' => 0, 'blocked' => 0];
+        $readyIds = array_keys($states, 'ready', true);
+
+        return [
+            [
+                'ready' => $counts['ready'],
+                'correction' => $counts['correction'],
+                'blocked' => $counts['blocked'],
+                'completed' => $submitted - $counts['ready'] - $counts['correction'] - $counts['blocked'],
+            ],
+            $this->queue->orderByReadyTime(Registration::query()->whereKey($readyIds))
+                ->with(['applicant.user', 'admissionPeriodProgram.program'])
+                ->limit(5)
+                ->get(),
+        ];
     }
 
     /**

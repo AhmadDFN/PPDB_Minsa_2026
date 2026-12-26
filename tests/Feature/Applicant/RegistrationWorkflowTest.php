@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Applicant;
 
+use App\Actions\Applicant\SelectAdmissionProgramAction;
 use App\Actions\Registration\ApproveAndAssignQueueNumberAction;
 use App\Enums\AccountStatus;
 use App\Enums\AccountType;
@@ -25,14 +26,19 @@ use App\Models\RegistrationConsent;
 use App\Models\RegistrationDocument;
 use App\Models\RegistrationLog;
 use App\Models\User;
+use App\Services\Applicant\ApplicantProfileService;
+use App\Services\Registration\RegistrationReadinessService;
+use App\Services\Registration\RegistrationReviewLeaseService;
 use App\Support\NikManager;
 use Carbon\Carbon;
+use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Tests\Support\UploadPdfFixture;
 use Tests\TestCase;
 
 class RegistrationWorkflowTest extends TestCase
@@ -40,15 +46,33 @@ class RegistrationWorkflowTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * @return array{
-     *     user: User,
-     *     applicant: Applicant,
-     *     period: AdmissionPeriod,
-     *     periodProgram: AdmissionPeriodProgram,
-     *     registration: Registration,
-     *     requirement: DocumentRequirement
-     * }
+     * Open a reopen window scoped to the given sections, as the admin flow does.
+     *
+     * @param  list<string>  $sections
      */
+    private function reopenFor(Registration $registration, array $sections): void
+    {
+        $registration->reopenWindows()->create([
+            'opened_by' => User::factory()->admin()->create()->id,
+            'reason' => 'Koreksi pasca-pengajuan',
+            'expires_at' => now()->addMinutes(30),
+            'opened_at' => now(),
+            'sections' => $sections,
+        ]);
+    }
+
+    /**
+     * The revision contract every post-submission write must carry.
+     *
+     * @return array{registration_id: int, expected_data_revision: int}
+     */
+    private function revisionFields(Registration $registration): array
+    {
+        $fresh = $registration->fresh();
+
+        return ['registration_id' => $fresh->id, 'expected_data_revision' => $fresh->data_revision];
+    }
+
     private function createRegistration(
         bool $complete = true,
         ?AdmissionPeriod $period = null,
@@ -229,6 +253,7 @@ class RegistrationWorkflowTest extends TestCase
 
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Orang Tua Siswa',
             ])
@@ -239,14 +264,108 @@ class RegistrationWorkflowTest extends TestCase
         $this->assertDatabaseCount('registration_consents', 0);
     }
 
+    public function test_new_registration_requires_family_contacts_but_legacy_is_preserved(): void
+    {
+        $data = $this->createRegistration();
+        $applicant = $data['applicant'];
+        $data['registration']->delete();
+        $registration = app(SelectAdmissionProgramAction::class)->execute($applicant, $data['periodProgram']->id, $data['period']);
+        $this->assertTrue($registration->family_contact_required);
+        $this->assertNull($registration->academic_year_config_revision_id);
+        $service = app(RegistrationReadinessService::class);
+        $missing = $service->profileMissing($applicant->fresh(), $registration);
+        $this->assertContains('Kontak utama', $missing['contacts']);
+        $this->assertContains('Penanggung jawab', $missing['contacts']);
+        $summary = app(ApplicantProfileService::class)->getCompletionSummary($applicant->fresh(), $data['period']);
+        $this->assertFalse($summary['contacts']['is_complete']);
+        $this->actingAs($data['user'])->post(route('applicant.registration.submit'), [
+            'registration_id' => $registration->fresh()->id, 'expected_data_revision' => $registration->fresh()->data_revision, 'consent' => '1', 'consent_name' => 'Synthetic'])->assertSessionHasErrors('registration');
+        $applicant->update(['responsibility' => 'ayah_dan_ibu', 'primary_contact' => 'ayah']);
+        $this->assertSame([], $service->profileMissing($applicant->fresh(), $registration)['contacts']);
+        $registration->delete();
+        $legacy = Registration::query()->create(['applicant_id' => $applicant->id, 'admission_period_id' => $data['period']->id, 'admission_period_program_id' => $data['periodProgram']->id, 'status' => RegistrationStatus::DRAFT, 'data_revision' => 1]);
+        $applicant->update(['responsibility' => null, 'primary_contact' => null]);
+        $this->assertSame([], $service->profileMissing($applicant->fresh(), $legacy->fresh())['contacts']);
+    }
+
+    public function test_v2_readiness_matches_dashboard_for_conditional_family_and_new_biodata(): void
+    {
+        Storage::fake('ppdb_private');
+        $data = $this->createRegistration();
+        $applicant = $data['applicant'];
+        $applicant->update([
+            'student_phone' => null,
+            'social_assistance_number_encrypted' => null,
+            'height_cm' => '115.0',
+            'weight_kg' => '22.0',
+            'family_status' => 'anak_kandung',
+        ]);
+        $applicant->father->update([
+            'status_label' => 'Sudah Meninggal', 'is_alive' => false,
+            'nik' => null, 'nik_encrypted' => null, 'nik_lookup_hash' => null,
+            'birth_place' => null, 'birth_date' => null, 'phone' => null,
+        ]);
+        $applicant->mother->update(['phone' => null]);
+        $readiness = app(RegistrationReadinessService::class);
+        $profile = app(ApplicantProfileService::class);
+        $sections = $readiness->assess($applicant->fresh(), $data['registration'], true)['sections'];
+        $summary = $profile->getCompletionSummary($applicant->fresh(), $data['period']);
+        foreach (['biodata', 'father', 'mother', 'guardian'] as $section) {
+            $this->assertTrue($sections[$section]['is_complete'], $section);
+            $this->assertTrue($summary[$section]['is_complete'], $section);
+        }
+
+        $applicant->update(['height_cm' => null]);
+        $sections = $readiness->assess($applicant->fresh(), $data['registration'], true)['sections'];
+        $this->assertContains('Tinggi badan', $sections['biodata']['missing']);
+        $this->assertFalse($profile->getCompletionSummary($applicant->fresh(), $data['period'])['biodata']['is_complete']);
+        $this->actingAs($data['user'])->post(route('applicant.registration.submit'), [
+            'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
+            'consent' => '1', 'consent_name' => 'Ibu Sintetis',
+        ])->assertSessionHasErrors('registration');
+        $this->assertSame(RegistrationStatus::DRAFT, $data['registration']->fresh()->status);
+    }
+
+    public function test_historical_biodata_edit_can_omit_new_fields_without_overwriting_existing_values(): void
+    {
+        $data = $this->createRegistration();
+        $data['registration']->update(['status' => RegistrationStatus::SUBMITTED, 'submitted_at' => now()]);
+        $data['applicant']->update(['height_cm' => '115.0', 'weight_kg' => null, 'family_status' => null]);
+
+        $this->reopenFor($data['registration'], ['biodata']);
+
+        $payload = [
+            'full_name' => 'Nama Sintetis Diperbarui', 'gender' => 'L',
+            'birth_place' => 'Kota Madiun', 'birth_date' => '2020-01-15',
+            'child_order' => 1, 'siblings_count' => 1,
+            'height_cm' => '', 'weight_kg' => '', 'family_status' => '',
+        ] + $this->revisionFields($data['registration']);
+        $this->actingAs($data['user'])->post(route('applicant.biodata.update'), $payload)
+            ->assertSessionHas('success');
+        $applicant = $data['applicant']->fresh();
+        $this->assertSame('115.0', $applicant->height_cm);
+        $this->assertNull($applicant->weight_kg);
+        $this->assertNull($applicant->family_status);
+        $this->assertSame('Nama Sintetis Diperbarui', $applicant->full_name);
+
+        $payload['height_cm'] = '116.0';
+        $payload = array_merge($payload, $this->revisionFields($data['registration']));
+        $this->actingAs($data['user'])->post(route('applicant.biodata.update'), $payload)
+            ->assertSessionHas('success');
+        $this->assertSame('116.0', $applicant->fresh()->height_cm);
+        $log = $data['registration']->logs()->latest('id')->firstOrFail();
+        $this->assertSame(['fields' => ['biodata.height_cm']], $log->changes);
+    }
+
     public function test_missing_required_parent_fields_block_submission(): void
     {
         Storage::fake('ppdb_private');
         $data = $this->createRegistration();
-        $data['applicant']->father->update(['phone' => null]);
+        $data['applicant']->father->update(['birth_place' => null]);
 
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Orang Tua Siswa',
             ])
@@ -274,6 +393,7 @@ class RegistrationWorkflowTest extends TestCase
         $this->expectException(ValidationException::class);
 
         $this->actingAs($data['user'])->post(route('applicant.registration.submit'), [
+            'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Orang Tua Siswa',
         ]);
@@ -286,6 +406,7 @@ class RegistrationWorkflowTest extends TestCase
 
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Budi Santoso',
                 'registration_number' => 'ATTACKER-CONTROLLED',
@@ -318,15 +439,16 @@ class RegistrationWorkflowTest extends TestCase
         $this->actingAs($data['user'])
             ->get(route('applicant.dashboard'))
             ->assertOk()
-            ->assertSee('Menunggu Pengesahan Berkas')
-            ->assertSee('Terkirim (Resmi)');
+            ->assertSee('Anda tinggal menunggu')
+            ->assertSee('Nomor pendaftaran muncul di sini setelah berkas diterima panitia.')
+            ->assertSee('Sudah dikirim');
     }
 
     public function test_repeated_submission_is_idempotent_and_does_not_issue_another_number(): void
     {
         Storage::fake('ppdb_private');
         $data = $this->createRegistration();
-        $payload = ['consent' => '1', 'consent_name' => 'Budi Santoso'];
+        $payload = ['registration_id' => $data['registration']->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision, 'consent' => '1', 'consent_name' => 'Budi Santoso'];
 
         $this->actingAs($data['user'])->post(route('applicant.registration.submit'), $payload);
         $firstRegistration = $data['registration']->fresh();
@@ -356,6 +478,7 @@ class RegistrationWorkflowTest extends TestCase
 
         foreach ([$first, $second] as $data) {
             $this->actingAs($data['user'])->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Orang Tua Siswa',
             ])->assertRedirect(route('applicant.registration.review'));
@@ -364,13 +487,17 @@ class RegistrationWorkflowTest extends TestCase
         RegistrationDocument::query()->whereIn('registration_id', [$first['registration']->id, $second['registration']->id])->update([
             'verification_status' => DocumentVerificationStatus::APPROVED,
         ]);
+        $this->seed(RoleAndPermissionSeeder::class);
         $admin = User::factory()->admin()->create();
+        $admin->assignRole('admin_ppdb');
         $action = app(ApproveAndAssignQueueNumberAction::class);
-        $action->execute($first['registration']->fresh(), $admin);
-        $action->execute($second['registration']->fresh(), $admin);
+        $lease = app(RegistrationReviewLeaseService::class)->acquire($first['registration']->fresh(), $admin);
+        $action->execute($first['registration']->fresh(), $admin, null, null, $lease->generation);
+        $lease = app(RegistrationReviewLeaseService::class)->acquire($second['registration']->fresh(), $admin);
+        $action->execute($second['registration']->fresh(), $admin, null, null, $lease->generation);
 
-        $this->assertSame('270001', $first['registration']->fresh()->registration_number);
-        $this->assertSame('270002', $second['registration']->fresh()->registration_number);
+        $this->assertSame('270101', $first['registration']->fresh()->registration_number);
+        $this->assertSame('270102', $second['registration']->fresh()->registration_number);
         $this->assertDatabaseCount('yearly_registration_sequences', 1);
     }
 
@@ -382,6 +509,7 @@ class RegistrationWorkflowTest extends TestCase
 
         foreach ([$first, $second] as $data) {
             $this->actingAs($data['user'])->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Orang Tua Siswa',
             ])->assertRedirect(route('applicant.registration.review'));
@@ -390,13 +518,17 @@ class RegistrationWorkflowTest extends TestCase
         RegistrationDocument::query()->whereIn('registration_id', [$first['registration']->id, $second['registration']->id])->update([
             'verification_status' => DocumentVerificationStatus::APPROVED,
         ]);
+        $this->seed(RoleAndPermissionSeeder::class);
         $admin = User::factory()->admin()->create();
+        $admin->assignRole('admin_ppdb');
         $action = app(ApproveAndAssignQueueNumberAction::class);
-        $action->execute($first['registration']->fresh(), $admin);
-        $action->execute($second['registration']->fresh(), $admin);
+        $lease = app(RegistrationReviewLeaseService::class)->acquire($first['registration']->fresh(), $admin);
+        $action->execute($first['registration']->fresh(), $admin, null, null, $lease->generation);
+        $lease = app(RegistrationReviewLeaseService::class)->acquire($second['registration']->fresh(), $admin);
+        $action->execute($second['registration']->fresh(), $admin, null, null, $lease->generation);
 
-        $this->assertSame('270001', $first['registration']->fresh()->registration_number);
-        $this->assertSame('270002', $second['registration']->fresh()->registration_number);
+        $this->assertSame('270101', $first['registration']->fresh()->registration_number);
+        $this->assertSame('270102', $second['registration']->fresh()->registration_number);
         $this->assertDatabaseCount('yearly_registration_sequences', 1);
     }
 
@@ -405,6 +537,7 @@ class RegistrationWorkflowTest extends TestCase
         Storage::fake('ppdb_private');
         $first = $this->createRegistration();
         $this->actingAs($first['user'])->post(route('applicant.registration.submit'), [
+            'registration_id' => $first['registration']->fresh()->id, 'expected_data_revision' => $first['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Orang Tua Siswa',
         ])->assertRedirect(route('applicant.registration.review'));
@@ -434,6 +567,7 @@ class RegistrationWorkflowTest extends TestCase
         );
 
         $this->actingAs($second['user'])->post(route('applicant.registration.submit'), [
+            'registration_id' => $second['registration']->fresh()->id, 'expected_data_revision' => $second['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Orang Tua Siswa',
         ])->assertRedirect(route('applicant.registration.review'));
@@ -441,13 +575,17 @@ class RegistrationWorkflowTest extends TestCase
         RegistrationDocument::query()->whereIn('registration_id', [$first['registration']->id, $second['registration']->id])->update([
             'verification_status' => DocumentVerificationStatus::APPROVED,
         ]);
+        $this->seed(RoleAndPermissionSeeder::class);
         $admin = User::factory()->admin()->create();
+        $admin->assignRole('admin_ppdb');
         $action = app(ApproveAndAssignQueueNumberAction::class);
-        $action->execute($first['registration']->fresh(), $admin);
-        $action->execute($second['registration']->fresh(), $admin);
+        $lease = app(RegistrationReviewLeaseService::class)->acquire($first['registration']->fresh(), $admin);
+        $action->execute($first['registration']->fresh(), $admin, null, null, $lease->generation);
+        $lease = app(RegistrationReviewLeaseService::class)->acquire($second['registration']->fresh(), $admin);
+        $action->execute($second['registration']->fresh(), $admin, null, null, $lease->generation);
 
-        $this->assertSame('270001', $first['registration']->fresh()->registration_number);
-        $this->assertSame('270002', $second['registration']->fresh()->registration_number);
+        $this->assertSame('270101', $first['registration']->fresh()->registration_number);
+        $this->assertSame('270102', $second['registration']->fresh()->registration_number);
         $this->assertDatabaseCount('yearly_registration_sequences', 1);
     }
 
@@ -504,6 +642,7 @@ class RegistrationWorkflowTest extends TestCase
         $this->actingAs($data['user'])
             ->from(route('applicant.registration.review'))
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Orang Tua Siswa',
             ])
@@ -523,6 +662,7 @@ class RegistrationWorkflowTest extends TestCase
         $this->from(route('applicant.registration.review'))
             ->actingAs($required['user'])
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $required['registration']->fresh()->id, 'expected_data_revision' => $required['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Orang Tua Siswa',
             ])
@@ -546,6 +686,7 @@ class RegistrationWorkflowTest extends TestCase
 
         $this->actingAs($optional['user'])
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $optional['registration']->fresh()->id, 'expected_data_revision' => $optional['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Orang Tua Siswa',
             ])
@@ -566,6 +707,7 @@ class RegistrationWorkflowTest extends TestCase
 
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Orang Tua Siswa',
             ])
@@ -584,6 +726,7 @@ class RegistrationWorkflowTest extends TestCase
 
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Orang Tua Siswa',
             ])
@@ -601,6 +744,7 @@ class RegistrationWorkflowTest extends TestCase
 
         $this->actingAs($data['user'])
             ->post(route('applicant.registration.submit'), [
+                'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
                 'consent' => '1',
                 'consent_name' => 'Orang Tua Siswa',
             ])
@@ -623,6 +767,7 @@ class RegistrationWorkflowTest extends TestCase
 
         $this->actingAs($other['user'])
             ->post(route('applicant.registration.submit'), [
+                'expected_data_revision' => $other['registration']->fresh()->data_revision,
                 'registration_id' => $owner['registration']->id,
                 'registration_number' => 'ATTACKER-CONTROLLED',
                 'status' => RegistrationStatus::SUBMITTED->value,
@@ -641,6 +786,7 @@ class RegistrationWorkflowTest extends TestCase
         Storage::fake('ppdb_private');
         $data = $this->createRegistration();
         $this->actingAs($data['user'])->post(route('applicant.registration.submit'), [
+            'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Budi Santoso',
         ]);
@@ -648,6 +794,8 @@ class RegistrationWorkflowTest extends TestCase
         $registrationNumber = $registration->registration_number;
         $submittedAt = $registration->submitted_at?->toISOString();
         $nik = $data['user']->getDecryptedNik();
+
+        $this->reopenFor($registration, ['biodata']);
 
         $this->actingAs($data['user'])
             ->post(route('applicant.biodata.update'), [
@@ -658,7 +806,7 @@ class RegistrationWorkflowTest extends TestCase
                 'nisn' => $data['applicant']->nisn,
                 'child_order' => 1,
                 'siblings_count' => 1,
-            ])
+            ] + $this->revisionFields($registration))
             ->assertSessionHas('success');
 
         $registration->refresh();
@@ -681,6 +829,7 @@ class RegistrationWorkflowTest extends TestCase
         Storage::fake('ppdb_private');
         $data = $this->createRegistration();
         $this->actingAs($data['user'])->post(route('applicant.registration.submit'), [
+            'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Budi Santoso',
         ]);
@@ -705,6 +854,7 @@ class RegistrationWorkflowTest extends TestCase
         Storage::fake('ppdb_private');
         $data = $this->createRegistration();
         $this->actingAs($data['user'])->post(route('applicant.registration.submit'), [
+            'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Budi Santoso',
         ]);
@@ -737,6 +887,7 @@ class RegistrationWorkflowTest extends TestCase
         Storage::fake('ppdb_private');
         $data = $this->createRegistration();
         $this->actingAs($data['user'])->post(route('applicant.registration.submit'), [
+            'registration_id' => $data['registration']->fresh()->id, 'expected_data_revision' => $data['registration']->fresh()->data_revision,
             'consent' => '1',
             'consent_name' => 'Budi Santoso',
         ]);
@@ -746,11 +897,13 @@ class RegistrationWorkflowTest extends TestCase
             ->firstOrFail();
         $oldPath = $document->file_path;
 
+        $this->reopenFor($data['registration'], ['documents']);
+
         $this->actingAs($data['user'])
             ->post(route('applicant.documents.upload', $data['requirement']->id), [
-                'file' => UploadedFile::fake()->createWithContent('akta-baru.pdf', "%PDF-1.4\nreplacement"),
+                'file' => UploadedFile::fake()->createWithContent('akta-baru.pdf', UploadPdfFixture::bytes()),
                 'reason' => 'Memperbarui hasil pindai',
-            ])
+            ] + $this->revisionFields($data['registration']))
             ->assertRedirect(route('applicant.documents.index'));
 
         $document->refresh();

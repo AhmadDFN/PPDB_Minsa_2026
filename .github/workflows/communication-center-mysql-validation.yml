@@ -24,7 +24,8 @@ jobs:
       NIK_HMAC_KEY: ci-only-nik-hmac-key
       OTP_HMAC_KEY: ci-only-otp-hmac-key
       DB_CONNECTION: mysql_test
-      DB_DATABASE: ppdb_minsatama_cc_concurrency_test
+      # Keep the application connection distinct from the disposable test connection.
+      DB_DATABASE: ppdb_ci_application_unused
       DB_TEST_URL: ''
       DB_TEST_HOST: 127.0.0.1
       DB_TEST_PORT: 3306
@@ -97,6 +98,9 @@ jobs:
             echo "This CI job must not report sequential tests as concurrency validation."
             exit 1
           fi
+
+      - name: Seed roles for concurrency fixtures on disposable MySQL
+        run: php artisan db:seed --database=mysql_test --class=RoleAndPermissionSeeder --force
 
       - name: Run Communication Center MySQL concurrency tests
         run: php artisan test tests/Feature/Database/MySqlCommunicationCenterConcurrencyTest.php --compact

@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ isset($title) ? $title . ' — ' : '' }}Admin PPDBM — {{ config('app.name') }}</title>
+    <title>{{ isset($title) ? $title . ' — ' : '' }}Admin — {{ \App\Models\SystemSetting::getInstitutionName() }}</title>
 
     <link rel="icon" type="image/png" href="{{ asset('images/logo-minsatama.png') }}">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
 
+    @include('partials.theme-head')
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
-<body class="bg-gray-100 text-gray-800 antialiased min-h-screen flex flex-col">
+<body class="staff-panel bg-canvas text-gray-800 antialiased min-h-screen flex flex-col">
 
     {{-- Top Navigation Bar --}}
     <header class="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-xs">
@@ -38,14 +38,16 @@
                         <img src="{{ asset('images/logo-minsatama.png') }}" alt="Logo MIN 1 Kota Madiun" class="w-full h-full object-contain">
                     </div>
                     <div class="hidden sm:flex flex-col">
-                        <span class="text-sm font-bold text-gray-900 leading-tight">PPDBM Minsatama</span>
+                        <span class="text-sm font-bold text-gray-900 leading-tight">{{ \App\Models\SystemSetting::getShortName() }} Minsatama</span>
                         <span class="text-[11px] text-gray-500 font-medium">Panel Administrasi</span>
                     </div>
                 </a>
             </div>
 
             {{-- Right Header Actions --}}
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2 sm:gap-4">
+                <x-ui.theme-switch />
+
                 {{-- Quick Link to Public Site --}}
                 <a
                     href="{{ url('/') }}"
@@ -65,7 +67,7 @@
                 <div class="flex items-center gap-3">
                     <div class="hidden sm:flex flex-col text-right">
                         <span class="text-xs font-semibold text-gray-800">{{ auth()->user()?->name ?? 'Administrator' }}</span>
-                        <span class="text-[11px] text-gray-500">{{ auth()->user()?->hasRole('superadmin') ? 'Superadmin' : 'Admin PPDBM' }}</span>
+                        <span class="text-[11px] text-gray-500">{{ auth()->user()?->hasRole('superadmin') ? 'Superadmin' : 'Admin '.\App\Models\SystemSetting::getShortName() }}</span>
                     </div>
                     <div class="w-8 h-8 rounded-full bg-primary-100 text-primary-800 flex items-center justify-center font-semibold text-xs border border-primary-200">
                         {{ substr(auth()->user()?->name ?? 'A', 0, 1) }}
@@ -87,12 +89,12 @@
         </div>
     </header>
 
-    <div class="flex flex-1 overflow-hidden">
+    <div class="flex flex-1">
         {{-- Sidebar --}}
         <x-navigation.admin-sidebar />
 
         {{-- Main Content Area --}}
-        <main class="flex-1 p-6 lg:p-8 overflow-y-auto">
+        <main class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
             {{-- Breadcrumb Placeholder --}}
             @isset($breadcrumbs)
                 <nav class="mb-4 flex items-center text-xs text-gray-500 gap-2" aria-label="Breadcrumb">

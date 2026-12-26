@@ -1,4 +1,7 @@
 @import 'tailwindcss';
+@import './theme.css';
+@import './applicant-portal.css' layer(components);
+@import './applicant-form.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -57,20 +60,6 @@
     --color-accent-800: #916321;
     --color-accent-900: #77511f;
     --color-accent-950: #442b0d;
-
-    /* Dark Canvas System */
-    --color-canvas: #0A0E1A;
-    --color-surface: #131829;
-    --color-elevated: #1A1F35;
-    --color-border-dark: rgba(255, 255, 255, 0.08);
-    --color-border-strong: rgba(255, 255, 255, 0.15);
-    --color-text-primary: #F0F4F8;
-    --color-text-secondary: #8892A8;
-    --color-text-muted: #4A5378;
-
-    /* Brand Body Text & Neutral (kept for component compatibility) */
-    --color-brand-text: #F0F4F8;
-    --color-brand-bg: #0A0E1A;
 }
 
 /* ===================================================
@@ -126,6 +115,10 @@
     input[type="number"],
     input[type="tel"],
     input[type="date"],
+    input[type="time"],
+    input[type="datetime-local"],
+    input[type="search"],
+    input:not([type]),
     input[type="url"],
     select,
     textarea {
@@ -151,6 +144,10 @@
     input[type="number"]:focus,
     input[type="tel"]:focus,
     input[type="date"]:focus,
+    input[type="time"]:focus,
+    input[type="datetime-local"]:focus,
+    input[type="search"]:focus,
+    input:not([type]):focus,
     input[type="url"]:focus,
     select:focus,
     textarea:focus {
@@ -176,6 +173,56 @@
         color: var(--color-text-secondary);
         margin-bottom: 0.5rem;
         letter-spacing: 0.01em;
+    }
+
+    /* clip, bukan hidden: hidden menjadikan body wadah gulir sehingga header dan sidebar sticky ikut tergulung. */
+    body.staff-panel {
+        overflow-x: clip;
+    }
+
+    /* Panel petugas (admin & pewawancara) memakai garis isian yang lebih tegas. */
+    .staff-panel input[type="text"],
+    .staff-panel input[type="email"],
+    .staff-panel input[type="password"],
+    .staff-panel input[type="number"],
+    .staff-panel input[type="tel"],
+    .staff-panel input[type="date"],
+    .staff-panel input[type="url"],
+    .staff-panel input[type="time"],
+    .staff-panel input[type="datetime-local"],
+    .staff-panel input[type="search"],
+    .staff-panel input:not([type]),
+    .staff-panel select,
+    .staff-panel textarea {
+        color: var(--color-gray-900);
+        background-color: var(--color-surface);
+        border: 1px solid var(--color-gray-300);
+    }
+
+    .staff-panel input::placeholder,
+    .staff-panel textarea::placeholder {
+        color: var(--color-gray-500);
+    }
+
+    .staff-panel input[type="text"]:focus,
+    .staff-panel input[type="email"]:focus,
+    .staff-panel input[type="password"]:focus,
+    .staff-panel input[type="number"]:focus,
+    .staff-panel input[type="tel"]:focus,
+    .staff-panel input[type="date"]:focus,
+    .staff-panel input[type="url"]:focus,
+    .staff-panel input[type="time"]:focus,
+    .staff-panel input[type="datetime-local"]:focus,
+    .staff-panel input[type="search"]:focus,
+    .staff-panel input:not([type]):focus,
+    .staff-panel select:focus,
+    .staff-panel textarea:focus {
+        border-color: var(--color-primary-600);
+        background-color: var(--color-surface);
+    }
+
+    .staff-panel label {
+        color: var(--color-gray-700);
     }
 
     a, button {
@@ -298,7 +345,7 @@
         background-color: var(--color-surface);
         border-radius: 1rem;
         border: 1px solid var(--color-border-dark);
-        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+        box-shadow: 0 4px 24px light-dark(rgb(15 40 60 / 0.08), rgb(0 0 0 / 0.2));
     }
 
     .card-body {
@@ -333,37 +380,37 @@
 
     .badge-primary {
         background-color: rgba(15, 127, 163, 0.15);
-        color: var(--color-primary-400);
+        color: light-dark(var(--color-primary-800), var(--color-primary-400));
         border: 1px solid rgba(15, 127, 163, 0.25);
     }
     .badge-secondary {
         background-color: rgba(11, 110, 63, 0.15);
-        color: var(--color-secondary-400);
+        color: light-dark(var(--color-secondary-800), var(--color-secondary-400));
         border: 1px solid rgba(11, 110, 63, 0.25);
     }
     .badge-accent {
         background-color: rgba(242, 201, 76, 0.15);
-        color: var(--color-accent-400);
+        color: light-dark(var(--color-accent-900), var(--color-accent-400));
         border: 1px solid rgba(242, 201, 76, 0.25);
     }
     .badge-success {
         background-color: rgba(22, 163, 74, 0.15);
-        color: #4ade80;
+        color: light-dark(#166534, #4ade80);
         border: 1px solid rgba(22, 163, 74, 0.25);
     }
     .badge-warning {
         background-color: rgba(245, 158, 11, 0.15);
-        color: #fbbf24;
+        color: light-dark(#92400e, #fbbf24);
         border: 1px solid rgba(245, 158, 11, 0.25);
     }
     .badge-danger {
         background-color: rgba(220, 38, 38, 0.15);
-        color: #f87171;
+        color: light-dark(#991b1b, #f87171);
         border: 1px solid rgba(220, 38, 38, 0.25);
     }
     .badge-info {
         background-color: rgba(59, 130, 246, 0.15);
-        color: #60a5fa;
+        color: light-dark(#1e40af, #60a5fa);
         border: 1px solid rgba(59, 130, 246, 0.25);
     }
     .badge-gray {
@@ -384,22 +431,22 @@
     .alert-success {
         background-color: rgba(22, 163, 74, 0.1);
         border-color: rgba(22, 163, 74, 0.3);
-        color: #4ade80;
+        color: light-dark(#166534, #4ade80);
     }
     .alert-warning {
         background-color: rgba(245, 158, 11, 0.1);
         border-color: rgba(245, 158, 11, 0.3);
-        color: #fbbf24;
+        color: light-dark(#92400e, #fbbf24);
     }
     .alert-danger {
         background-color: rgba(220, 38, 38, 0.1);
         border-color: rgba(220, 38, 38, 0.3);
-        color: #f87171;
+        color: light-dark(#991b1b, #f87171);
     }
     .alert-info {
         background-color: rgba(15, 127, 163, 0.1);
         border-color: rgba(15, 127, 163, 0.3);
-        color: var(--color-primary-400);
+        color: light-dark(var(--color-primary-800), var(--color-primary-400));
     }
 
     /* Step Progress Indicator */
@@ -446,7 +493,7 @@
     .interactive-card:hover {
         transform: translateY(-4px);
         border-color: var(--color-border-strong);
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        box-shadow: 0 12px 40px light-dark(rgb(15 40 60 / 0.14), rgb(0 0 0 / 0.3));
     }
 
     /* Glow utilities (dose-capped: 1-2 elements only) */
@@ -456,6 +503,30 @@
     .glow-accent {
         box-shadow: 0 0 40px -8px rgba(242, 201, 76, 0.3);
     }
+
+    /* Komponen bersama di panel petugas: garis lebih tegas, bayangan lebih tipis. */
+    .staff-panel .card {
+        border-color: var(--color-gray-200);
+        box-shadow: 0 1px 3px rgba(17, 24, 39, 0.08);
+    }
+    .staff-panel .card-header {
+        border-color: var(--color-gray-200);
+    }
+    .staff-panel .card-footer {
+        background-color: var(--color-gray-50);
+        border-color: var(--color-gray-200);
+    }
+    .staff-panel .btn-outline {
+        border-color: var(--color-gray-300);
+        color: var(--color-gray-700);
+    }
+    .staff-panel .btn-ghost {
+        color: var(--color-gray-700);
+    }
+    .staff-panel .btn-ghost:hover:not(:disabled) {
+        background-color: var(--color-gray-100);
+        color: var(--color-gray-900);
+    }
 }
 
 /* ===================================================
@@ -463,6 +534,21 @@
    =================================================== */
 
 @layer utilities {
+    /* Warna yang ditulis langsung di komponen card/alert, khusus panel petugas */
+    .staff-panel .card-header h3 {
+        color: var(--color-gray-900);
+    }
+    .staff-panel .card-header h3 + p {
+        color: var(--color-gray-600);
+    }
+    .staff-panel .alert button[data-dismiss="alert"] {
+        color: var(--color-gray-600);
+    }
+    .staff-panel .alert button[data-dismiss="alert"]:hover {
+        color: var(--color-gray-900);
+        background-color: var(--color-gray-100);
+    }
+
     /* Reveal on scroll */
     .reveal {
         opacity: 0;
@@ -484,14 +570,14 @@
 
     /* Gradient text */
     .text-gradient {
-        background: linear-gradient(135deg, var(--color-primary-400) 0%, var(--color-accent-400) 100%);
+        background: linear-gradient(135deg, light-dark(var(--color-primary-700), var(--color-primary-400)) 0%, light-dark(var(--color-accent-800), var(--color-accent-400)) 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         background-clip: text;
     }
 
     .text-gradient-gold {
-        background: linear-gradient(135deg, var(--color-accent-500) 0%, var(--color-accent-700) 100%);
+        background: linear-gradient(135deg, light-dark(var(--color-accent-700), var(--color-accent-500)) 0%, light-dark(var(--color-accent-900), var(--color-accent-700)) 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
         background-clip: text;
@@ -548,7 +634,7 @@
 
     /* Glass surface (used sparingly: max 2 elements per page) */
     .glass {
-        background: rgba(19, 24, 41, 0.6);
+        background: color-mix(in oklab, var(--color-surface) 78%, transparent);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
         border: 1px solid var(--color-border-dark);
@@ -634,7 +720,7 @@
 
 .console-step .step-dot {
     width: 0.75rem; height: 0.75rem; border-radius: 9999px; flex: none;
-    border: 2px solid rgba(255,255,255,0.18);
+    border: 2px solid var(--color-border-strong);
 }
 .step-dot--active { border-color: #f4cb59; background: #f4cb59; box-shadow: 0 0 0 4px rgba(242,201,76,0.15); }
 .step-dot--idle { background: transparent; }
@@ -668,5 +754,105 @@
     }
     .float-slow, .pulse-glow, .shimmer, .animated-gradient {
         animation: none !important;
+    }
+}
+
+/* Tabel alur di beranda: di HP setiap tahapan ditumpuk. */
+@media (max-width: 767px) {
+    .landing-steps,
+    .landing-steps tbody,
+    .landing-steps tr,
+    .landing-steps td {
+        display: block;
+    }
+
+    .landing-steps thead {
+        display: none;
+    }
+
+    .landing-steps tr {
+        padding-block: 0.75rem;
+    }
+
+    .landing-steps td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.375rem 0;
+        text-align: right;
+    }
+
+    .landing-steps td::before {
+        content: attr(data-label);
+        color: var(--color-text-secondary);
+        font-size: 0.8125rem;
+    }
+
+    .landing-steps td:first-child::before {
+        content: none;
+    }
+}
+
+/* ===================================================
+   Tabel panel petugas: di HP setiap baris menjadi kartu.
+   Sengaja di luar @layer agar menang atas utility padding,
+   perataan, dan nowrap milik sel tabel di layar lebar.
+   =================================================== */
+@media (max-width: 767px) {
+    .table-cards,
+    .table-cards tbody,
+    .table-cards tr,
+    .table-cards td {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .table-cards thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .table-cards tr {
+        padding-block: 0.75rem;
+    }
+
+    .table-cards td {
+        padding: 0.375rem 1rem;
+        overflow-wrap: anywhere;
+        text-align: left;
+        white-space: normal;
+    }
+
+    .table-cards td[data-label] {
+        display: flow-root;
+        padding-left: 8.5rem;
+    }
+
+    .table-cards td[data-label]::before {
+        content: attr(data-label);
+        float: left;
+        width: 7rem;
+        margin-left: -7.5rem;
+        color: var(--color-gray-600);
+        font-family: var(--font-sans);
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.25rem;
+    }
+
+    .table-cards td[data-actions] {
+        padding-top: 0.625rem;
+    }
+
+    .table-cards td[data-actions] :is(a, button) {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
     }
 }

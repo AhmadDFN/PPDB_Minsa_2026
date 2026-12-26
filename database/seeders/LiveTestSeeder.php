@@ -28,6 +28,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class LiveTestSeeder extends Seeder
 {
@@ -37,6 +38,10 @@ class LiveTestSeeder extends Seeder
      */
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            throw new RuntimeException('LiveTestSeeder hanya untuk lingkungan local atau testing.');
+        }
+
         // 1. Ensure Roles, Programs, Periods, Admins & Interviewers
         $this->call([
             RoleAndPermissionSeeder::class,
@@ -82,7 +87,12 @@ class LiveTestSeeder extends Seeder
             ['quota' => 70, 'is_active' => true]
         );
 
-        $defaultApplicantPassword = Hash::make('Pendaftar2026!');
+        $plainPassword = (string) env('LIVETEST_APPLICANT_PASSWORD', '');
+        if ($plainPassword === '') {
+            $plainPassword = Str::random(16);
+            $this->command?->warn("Sandi akun pendaftar uji (hanya tampil sekali): {$plainPassword}");
+        }
+        $defaultApplicantPassword = Hash::make($plainPassword);
 
         // =========================================================================
         // AKUN UJI 1: Status DRAFT (Siap uji pengisian form 5 tahap & upload berkas)

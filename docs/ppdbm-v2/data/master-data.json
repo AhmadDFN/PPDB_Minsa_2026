@@ -1,0 +1,984 @@
+{
+  "status": "DESIGN_NOT_SEEDED",
+  "source": "PPDB_INPUT_RAPI + Q35–Q47",
+  "seeder_rules": [
+    "seed all approved options",
+    "stable IDs mapped to existing",
+    "idempotent",
+    "non-destructive",
+    "preserve custom labels, inactive options and history",
+    "never hardcode live year dates"
+  ],
+  "groups": {
+    "jenis_kelamin": {
+      "configurable": false,
+      "options": [
+        {
+          "code": "laki_laki",
+          "label": "Laki-laki",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "perempuan",
+          "label": "Perempuan",
+          "active": true,
+          "requires_other_text": false
+        }
+      ]
+    },
+    "agama": {
+      "configurable": false,
+      "options": [
+        {
+          "code": "islam",
+          "label": "Islam",
+          "active": true,
+          "requires_other_text": false
+        }
+      ]
+    },
+    "status_orang_tua": {
+      "configurable": false,
+      "options": [
+        {
+          "code": "alive",
+          "label": "Masih Hidup",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "deceased",
+          "label": "Sudah Meninggal",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "unknown",
+          "label": "Tidak Diketahui",
+          "active": true,
+          "requires_other_text": false
+        }
+      ]
+    },
+    "status_dalam_keluarga": {
+      "configurable": true,
+      "options": [
+        {
+          "code": "anak_kandung",
+          "label": "Anak Kandung",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "anak_sambung",
+          "label": "Anak Sambung",
+          "active": true,
+          "requires_other_text": false
+        }
+      ]
+    },
+    "jumlah_saudara": {
+      "configurable": true,
+      "options": [
+        {
+          "code": "0",
+          "label": 0,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "1",
+          "label": 1,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "2",
+          "label": 2,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "3",
+          "label": 3,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "4",
+          "label": 4,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "5",
+          "label": 5,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "6",
+          "label": 6,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "7",
+          "label": 7,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "8",
+          "label": 8,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "9",
+          "label": 9,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "10",
+          "label": 10,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "11",
+          "label": 11,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "12",
+          "label": 12,
+          "active": true,
+          "requires_other_text": false
+        }
+      ]
+    },
+    "anak_ke": {
+      "configurable": true,
+      "options": [
+        {
+          "code": "1",
+          "label": 1,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "2",
+          "label": 2,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "3",
+          "label": 3,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "4",
+          "label": 4,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "5",
+          "label": 5,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "6",
+          "label": 6,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "7",
+          "label": 7,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "8",
+          "label": 8,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "9",
+          "label": 9,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "10",
+          "label": 10,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "11",
+          "label": 11,
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "12",
+          "label": 12,
+          "active": true,
+          "requires_other_text": false
+        }
+      ]
+    },
+    "hobi": {
+      "configurable": true,
+      "options": [
+        {
+          "code": "olahraga",
+          "label": "Olahraga",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "kesenian",
+          "label": "Kesenian",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "membaca",
+          "label": "Membaca",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "menulis",
+          "label": "Menulis",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "jalan_jalan",
+          "label": "Jalan-jalan",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "other",
+          "label": "Lainnya",
+          "active": true,
+          "requires_other_text": true
+        }
+      ]
+    },
+    "cita_cita": {
+      "configurable": true,
+      "options": [
+        {
+          "code": "pns",
+          "label": "PNS",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "tni_polri",
+          "label": "TNI/POLRI",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "guru_dosen",
+          "label": "Guru/Dosen",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "dokter",
+          "label": "Dokter",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "politikus",
+          "label": "Politikus",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "wiraswasta",
+          "label": "Wiraswasta",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "seniman_artis",
+          "label": "Seniman/Artis",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "ilmuwan",
+          "label": "Ilmuwan",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "agamawan",
+          "label": "Agamawan",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "other",
+          "label": "Lainnya",
+          "active": true,
+          "requires_other_text": true
+        }
+      ]
+    },
+    "pendidikan_terakhir": {
+      "configurable": true,
+      "options": [
+        {
+          "code": "sd_sederajat",
+          "label": "SD/Sederajat",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "smp_sederajat",
+          "label": "SMP/Sederajat",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "sma_sederajat",
+          "label": "SMA/Sederajat",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "d1",
+          "label": "D1",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "d2",
+          "label": "D2",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "d3",
+          "label": "D3",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "d4_s1",
+          "label": "D4/S1",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "s2",
+          "label": "S2",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "s3",
+          "label": "S3",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "tidak_bersekolah",
+          "label": "Tidak Bersekolah",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "other",
+          "label": "Lainnya",
+          "active": true,
+          "requires_other_text": true
+        }
+      ]
+    },
+    "pekerjaan_utama": {
+      "configurable": true,
+      "options": [
+        {
+          "code": "tidak_bekerja",
+          "label": "Tidak bekerja",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "pensiunan",
+          "label": "Pensiunan",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "pns",
+          "label": "PNS",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "tni_polri",
+          "label": "TNI/POLRI",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "guru_dosen",
+          "label": "Guru/Dosen",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "wiraswasta",
+          "label": "Wiraswasta",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "pegawai_swasta",
+          "label": "Pegawai Swasta",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "pengacara_jaksa_hakim_notaris",
+          "label": "Pengacara/Jaksa/Hakim/Notaris",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "seniman_pelukis_artis",
+          "label": "Seniman/Pelukis/Artis",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "dokter_bidan_perawat",
+          "label": "Dokter/Bidan/Perawat",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "pilot_pramugara",
+          "label": "Pilot/Pramugara",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "buruh_tani_pabrik_bangunan",
+          "label": "Buruh (Tani/Pabrik/Bangunan)",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "politikus",
+          "label": "Politikus",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "other",
+          "label": "Lainnya",
+          "active": true,
+          "requires_other_text": true
+        }
+      ]
+    },
+    "penghasilan": {
+      "configurable": true,
+      "options": [
+        {
+          "code": "tidak_berpenghasilan",
+          "label": "Tidak Berpenghasilan",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rp1_rp800_000",
+          "label": "Rp1–Rp800.000",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rp800_001_rp1_200_000",
+          "label": "Rp800.001–Rp1.200.000",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rp1_200_001_rp1_800_000",
+          "label": "Rp1.200.001–Rp1.800.000",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rp1_800_001_rp2_500_000",
+          "label": "Rp1.800.001–Rp2.500.000",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rp2_500_001_rp3_500_000",
+          "label": "Rp2.500.001–Rp3.500.000",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rp3_500_001_rp4_800_000",
+          "label": "Rp3.500.001–Rp4.800.000",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rp4_800_001_rp6_500_000",
+          "label": "Rp4.800.001–Rp6.500.000",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rp6_500_001_rp10_000_000",
+          "label": "Rp6.500.001–Rp10.000.000",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rp10_000_001_rp20_000_000",
+          "label": "Rp10.000.001–Rp20.000.000",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "di_atas_rp20_000_000",
+          "label": "Di atas Rp20.000.000",
+          "active": true,
+          "requires_other_text": false
+        }
+      ],
+      "bounds_rupiah": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          800000
+        ],
+        [
+          800001,
+          1200000
+        ],
+        [
+          1200001,
+          1800000
+        ],
+        [
+          1800001,
+          2500000
+        ],
+        [
+          2500001,
+          3500000
+        ],
+        [
+          3500001,
+          4800000
+        ],
+        [
+          4800001,
+          6500000
+        ],
+        [
+          6500001,
+          10000000
+        ],
+        [
+          10000001,
+          20000000
+        ],
+        [
+          20000001,
+          null
+        ]
+      ]
+    },
+    "status_tempat_tinggal_siswa": {
+      "configurable": true,
+      "options": [
+        {
+          "code": "rumah_orang_tua",
+          "label": "Rumah Orang Tua",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rumah_saudara_kerabat",
+          "label": "Rumah Saudara/Kerabat",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rumah_dinas",
+          "label": "Rumah Dinas",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rumah_sewa_kontrak",
+          "label": "Rumah Sewa/Kontrak",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "other",
+          "label": "Lainnya",
+          "active": true,
+          "requires_other_text": true
+        }
+      ]
+    },
+    "status_tempat_tinggal_orang_tua": {
+      "configurable": true,
+      "options": [
+        {
+          "code": "rumah_sendiri",
+          "label": "Rumah Sendiri",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rumah_orang_tua",
+          "label": "Rumah Orang Tua",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rumah_saudara_kerabat",
+          "label": "Rumah Saudara/Kerabat",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rumah_dinas",
+          "label": "Rumah Dinas",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "rumah_sewa_kontrak",
+          "label": "Rumah Sewa/Kontrak",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "other",
+          "label": "Lainnya",
+          "active": true,
+          "requires_other_text": true
+        }
+      ]
+    },
+    "waktu_tempuh": {
+      "configurable": true,
+      "options": [
+        {
+          "code": "1_10_menit",
+          "label": "1–10 menit",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "11_19_menit",
+          "label": "11–19 menit",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "20_29_menit",
+          "label": "20–29 menit",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "30_39_menit",
+          "label": "30–39 menit",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "40_60_menit",
+          "label": "40–60 menit",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "lebih_dari_60_menit",
+          "label": "Lebih dari 60 menit",
+          "active": true,
+          "requires_other_text": false
+        }
+      ],
+      "bounds_minutes": [
+        [
+          1,
+          10
+        ],
+        [
+          11,
+          19
+        ],
+        [
+          20,
+          29
+        ],
+        [
+          30,
+          39
+        ],
+        [
+          40,
+          60
+        ],
+        [
+          61,
+          null
+        ]
+      ]
+    },
+    "transportasi_ke_sekolah": {
+      "configurable": true,
+      "options": [
+        {
+          "code": "jalan_kaki",
+          "label": "Jalan Kaki",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "sepeda",
+          "label": "Sepeda",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "kendaraan_pribadi",
+          "label": "Kendaraan Pribadi",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "antar_jemput_sekolah",
+          "label": "Antar Jemput Sekolah",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "transportasi_umum",
+          "label": "Transportasi Umum",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "other",
+          "label": "Lainnya",
+          "active": true,
+          "requires_other_text": true
+        }
+      ],
+      "note": "Transportasi Umum dari contoh Q40; default dapat dinonaktifkan (O11)."
+    },
+    "program": {
+      "configurable": false,
+      "options": [
+        {
+          "code": "reguler",
+          "label": "Reguler",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "unggulan",
+          "label": "Unggulan",
+          "active": true,
+          "requires_other_text": false
+        }
+      ]
+    },
+    "jalur": {
+      "configurable": false,
+      "options": [
+        {
+          "code": "umum",
+          "label": "Umum",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "prestasi",
+          "label": "Prestasi",
+          "active": true,
+          "requires_other_text": false
+        }
+      ]
+    },
+    "jenis_wawancara": {
+      "configurable": false,
+      "options": [
+        {
+          "code": "bta",
+          "label": "BTA",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "calistung",
+          "label": "Calistung",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "psikologi",
+          "label": "Psikologi",
+          "active": true,
+          "requires_other_text": false
+        }
+      ]
+    },
+    "sumber_rekomendasi": {
+      "configurable": false,
+      "options": [
+        {
+          "code": "tk_ra_paud_asal",
+          "label": "TK/RA/PAUD asal",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "min_1_kota_madiun",
+          "label": "MIN 1 Kota Madiun",
+          "active": true,
+          "requires_other_text": false
+        }
+      ]
+    },
+    "penanggung_jawab": {
+      "configurable": false,
+      "options": [
+        {
+          "code": "ayah",
+          "label": "Ayah",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "ibu",
+          "label": "Ibu",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "ayah_dan_ibu",
+          "label": "Ayah dan Ibu",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "wali",
+          "label": "Wali",
+          "active": true,
+          "requires_other_text": false
+        }
+      ]
+    },
+    "hubungan_kontak": {
+      "configurable": false,
+      "options": [
+        {
+          "code": "ayah",
+          "label": "Ayah",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "ibu",
+          "label": "Ibu",
+          "active": true,
+          "requires_other_text": false
+        },
+        {
+          "code": "wali",
+          "label": "Wali",
+          "active": true,
+          "requires_other_text": false
+        }
+      ]
+    }
+  },
+  "reference_datasets": {
+    "wilayah": "official/licensed dataset local-first, verify availability and coverage P00",
+    "sekolah": "official/licensed dataset local-first, verify NPSN and corrections P00"
+  },
+  "assessment": {
+    "BTA": {
+      "jilid": "text",
+      "catatan": "text"
+    },
+    "Calistung": {
+      "components": [
+        "Membaca",
+        "Menulis",
+        "Berhitung"
+      ],
+      "total": "sum",
+      "scale": "configurable; proposed 1–5, verify O06",
+      "catatan": "text"
+    },
+    "Psikologi": {
+      "components": [
+        "Kecerdasan",
+        "Kesiapan Sekolah"
+      ],
+      "min": 1,
+      "max": 5,
+      "total": "sum",
+      "only_program": "Unggulan",
+      "catatan": "text"
+    }
+  },
+  "configuration_defaults": {
+    "reference_age_date": "1 July of first academic year, configurable",
+    "upload_max_mb": 15,
+    "achievement_months": 12,
+    "achievement_ranks": [
+      1,
+      2,
+      3
+    ],
+    "achievement_max_files": 1,
+    "achievement_default_required": false,
+    "recommendation_prestasi_required": true,
+    "religion": "Islam",
+    "other_max_chars_candidate": 100,
+    "notifications": "templates and switches Q23; seed full text in WP; OTP mandatory",
+    "guidance": "seed localized contextual instructions per field, Q31/Q36/Q40/Q42/Q44"
+  }
+}

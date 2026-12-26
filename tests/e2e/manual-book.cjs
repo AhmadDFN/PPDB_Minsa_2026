@@ -381,7 +381,7 @@ async function main(browser) {
         const details = {
             'admission-periods': ['Edit', '02-periode-edit'],
             'admin-users': ['Tambah Admin', '04-tambah-admin'],
-            roles: ['Atur permission', '05-izin'],
+            roles: ['Atur izin', '05-izin'],
         };
         if (details[route]) {
             const [label, image] = details[route];

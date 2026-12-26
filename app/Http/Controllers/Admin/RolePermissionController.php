@@ -16,7 +16,7 @@ use Throwable;
 
 class RolePermissionController
 {
-    private const ADMIN_ALLOWLIST = ['view_dashboard', 'view_applicants', 'export_reports', 'verify_documents', 'reopen_registration', 'manage_admission_periods', 'manage_programs', 'manage_document_requirements'];
+    private const ADMIN_ALLOWLIST = ['view_dashboard', 'view_applicants', 'regenerate_initial_password', 'export_reports', 'verify_documents', 'reopen_registration', 'manage_admission_periods', 'manage_programs', 'manage_document_requirements'];
 
     public function __construct(private readonly AdminConfigurationAuditService $audit) {}
 
@@ -42,17 +42,34 @@ class RolePermissionController
         if ($permissions->count() !== count($data['permissions'] ?? [])) {
             return back()->withInput()->withErrors(['permissions' => 'Terdapat permission yang tidak diizinkan.']);
         }
-        $before = $role->getPermissionNames()->values()->all();
         try {
-            DB::transaction(function () use ($role, $permissions, $request, $before): void {
-                $role->syncPermissions($permissions);
-                app(PermissionRegistrar::class)->forgetCachedPermissions();
-                $this->audit->record('role', $role->id, 'permissions_updated', $request->user(), ['permissions' => $before], ['permissions' => $permissions->pluck('name')->values()->all()]);
+            DB::transaction(function () use ($role, $permissions, $request): void {
+                $locked = Role::query()->lockForUpdate()->findOrFail($role->id);
+                $this->ensureRole($locked);
+                $current = $locked->permissions()->get();
+                $before = $current->pluck('name')->sort()->values()->all();
+                $editable = $current->whereIn('name', self::ADMIN_ALLOWLIST);
+                $removed = $editable->whereNotIn('id', $permissions->modelKeys());
+                $added = $permissions->whereNotIn('id', $current->modelKeys());
+
+                foreach ($removed as $permission) {
+                    $locked->revokePermissionTo($permission);
+                }
+                foreach ($added as $permission) {
+                    $locked->givePermissionTo($permission);
+                }
+
+                $after = $locked->permissions()->pluck('name')->sort()->values()->all();
+                if ($before !== $after) {
+                    $this->audit->record('role', $locked->id, 'permissions_updated', $request->user(), ['permissions' => $before], ['permissions' => $after]);
+                }
             });
         } catch (Throwable $e) {
             report($e);
 
             return back()->with('error', 'Permission gagal diperbarui.');
+        } finally {
+            app(PermissionRegistrar::class)->forgetCachedPermissions();
         }
 
         return redirect()->route('admin.roles.index')->with('success', 'Permission role diperbarui.');

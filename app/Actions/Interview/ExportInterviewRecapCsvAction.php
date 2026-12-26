@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Actions\Interview;
 
 use App\Models\AdmissionPeriod;
+use App\Models\InterviewAssessmentRevision;
+use App\Models\InterviewSession;
 use App\Models\InterviewStage;
 use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -22,6 +24,9 @@ class ExportInterviewRecapCsvAction
      */
     public function execute(AdmissionPeriod $period, array $filters): StreamedResponse
     {
+        abort_if(InterviewAssessmentRevision::query()->whereIn('interview_session_id',
+            InterviewSession::query()->whereHas('stage', fn ($query) => $query->where('admission_period_id', $period->id))->select('id'))->exists(),
+            409, 'Rekap legacy tidak mendukung penilaian berversi.');
         $stages = InterviewStage::query()
             ->where('admission_period_id', $period->id)
             ->with(['criteria' => function ($query): void {

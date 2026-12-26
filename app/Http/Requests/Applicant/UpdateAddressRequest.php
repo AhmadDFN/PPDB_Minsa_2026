@@ -51,7 +51,7 @@ class UpdateAddressRequest extends FormRequest
             'province' => ['required', 'string', 'max:100'],
             'postal_code' => ['required', 'string', 'digits:5'],
             'distance_to_school_km' => ['required_without:latitude', 'nullable', 'numeric', 'min:0', 'max:999.99'],
-            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'latitude' => ['required_with:longitude', 'nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['required_with:latitude', 'nullable', 'numeric', 'between:-180,180'],
             'province_code' => ['nullable', 'string', 'max:10'],
             'city_code' => ['nullable', 'string', 'max:15'],
@@ -75,10 +75,13 @@ class UpdateAddressRequest extends FormRequest
             'city.required' => 'Kota / Kabupaten domisili wajib diisi.',
             'province.required' => 'Provinsi domisili wajib diisi.',
             'postal_code.max' => 'Kode pos maksimal 10 karakter.',
+            'distance_to_school_km.required_without' => 'Pilih titik lokasi pada peta atau isi lintang dan bujur.',
             'distance_to_school_km.numeric' => 'Estimasi jarak ke madrasah harus berupa angka (kilometer).',
             'postal_code.required' => 'Kode pos wajib diisi.',
             'postal_code.digits' => 'Kode pos harus terdiri dari 5 angka.',
             'latitude.between' => 'Titik lintang lokasi tidak valid.',
+            'latitude.required_with' => 'Titik lokasi harus lengkap: lintang dan bujur diisi bersama.',
+            'longitude.required_with' => 'Titik lokasi harus lengkap: lintang dan bujur diisi bersama.',
             'longitude.between' => 'Titik bujur lokasi tidak valid.',
         ];
     }

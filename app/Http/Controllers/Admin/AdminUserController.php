@@ -27,8 +27,9 @@ class AdminUserController
 
     public function index(Request $request): View
     {
+        $this->authorizeManager();
         $users = User::query()->where('account_type', AccountType::ADMIN)
-            ->whereHas('roles', fn ($q) => $q->whereIn('name', ['superadmin', 'admin_ppdb']))
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', ['superadmin', 'admin_ppdb', 'interviewer']))
             ->with('roles')->when($request->filled('q'), fn ($q) => $q->where(fn ($x) => $x->where('name', 'like', '%'.$request->string('q').'%')->orWhere('email', 'like', '%'.$request->string('q').'%')))
             ->when($request->filled('status'), fn ($q) => $q->where('account_status', $request->string('status')))
             ->when($request->filled('role'), fn ($q) => $q->whereHas('roles', fn ($x) => $x->where('name', $request->string('role'))))
@@ -39,16 +40,21 @@ class AdminUserController
 
     public function create(): View
     {
+        $this->authorizeManager();
+
         return view('admin.admin-users.create');
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'email' => ['required', 'email', 'max:255', 'unique:users,email'], 'phone' => ['nullable', 'string', 'max:30']]);
+        $this->authorizeManager();
+        $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'email' => ['required', 'email', 'max:255', 'unique:users,email'], 'phone' => ['nullable', 'string', 'max:30'], 'role' => ['sometimes', 'required', 'in:admin_ppdb,interviewer']]);
         try {
             DB::transaction(function () use ($data, $request, &$user): void {
+                $role = $data['role'] ?? 'admin_ppdb';
+                unset($data['role']);
                 $user = User::query()->create($data + ['account_type' => AccountType::ADMIN, 'account_status' => AccountStatus::PENDING_ACTIVATION, 'password' => Str::random(64), 'must_change_password' => true]);
-                $user->assignRole('admin_ppdb');
+                $user->assignRole($role);
                 $this->audit->record('admin_user', $user->id, 'created', $request->user(), null, $this->snapshot($user));
             });
         } catch (Throwable $e) {
@@ -67,14 +73,16 @@ class AdminUserController
 
     public function edit(User $user): View
     {
-        $this->ensureAdminTarget($user);
+        $this->authorizeManager();
+        $this->ensureAdminTarget($user->fresh());
 
         return view('admin.admin-users.edit', compact('user'));
     }
 
     public function update(Request $request, User $user): RedirectResponse
     {
-        $this->ensureAdminTarget($user);
+        $this->authorizeManager();
+        $this->ensureAdminTarget($user->fresh());
         $data = $request->validate(['name' => ['required', 'string', 'max:255'], 'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)], 'phone' => ['nullable', 'string', 'max:30']]);
         $before = $this->snapshot($user);
         try {
@@ -93,7 +101,8 @@ class AdminUserController
 
     public function toggle(Request $request, User $user): RedirectResponse
     {
-        $this->ensureAdminTarget($user);
+        $this->authorizeManager();
+        $this->ensureAdminTarget($user->fresh());
         if ($user->is($request->user())) {
             return back()->with('error', 'Anda tidak dapat menonaktifkan akun sendiri.');
         }
@@ -101,6 +110,10 @@ class AdminUserController
             DB::transaction(function () use ($user, $request): void {
                 Role::query()->where('name', 'superadmin')->where('guard_name', 'web')->lockForUpdate()->firstOrFail();
                 $target = User::query()->lockForUpdate()->findOrFail($user->id);
+                $this->ensureAdminTarget($target);
+                if ($target->account_status === AccountStatus::PENDING_ACTIVATION) {
+                    throw new \DomainException('Akun menunggu aktivasi melalui undangan.');
+                }
                 if ($target->hasRole('superadmin') && $target->account_status === AccountStatus::ACTIVE && User::query()->where('account_type', AccountType::ADMIN)->where('account_status', AccountStatus::ACTIVE)->whereHas('roles', fn ($q) => $q->where('name', 'superadmin'))->count() <= 1) {
                     throw new \DomainException('Superadmin aktif terakhir tidak dapat dinonaktifkan.');
                 }
@@ -120,7 +133,8 @@ class AdminUserController
 
     public function passwordReset(Request $request, User $user): RedirectResponse
     {
-        $this->ensureAdminTarget($user);
+        $this->authorizeManager();
+        $this->ensureAdminTarget($user->fresh());
         try {
             $status = Password::broker()->sendResetLink(['email' => $user->email], function (User $notifiable, string $token) use ($request): string {
                 $notifiable->notify(new AdminAccountPasswordNotification($token, 'reset'));
@@ -152,7 +166,8 @@ class AdminUserController
 
     public function resendInvitation(Request $request, User $user): RedirectResponse
     {
-        $this->ensureAdminTarget($user);
+        $this->authorizeManager();
+        $this->ensureAdminTarget($user->fresh());
         if ($user->account_status !== AccountStatus::PENDING_ACTIVATION) {
             return back()->with('error', 'Undangan hanya tersedia untuk akun yang belum diaktifkan.');
         }
@@ -186,9 +201,15 @@ class AdminUserController
         }
     }
 
+    private function authorizeManager(): void
+    {
+        $actor = auth()->user()?->fresh();
+        abort_unless($actor && $actor->canManageInterviewScores() && $actor->can('manage_admin_users'), 403);
+    }
+
     private function ensureAdminTarget(User $user): void
     {
-        abort_unless($user->account_type === AccountType::ADMIN && $user->hasAnyRole(['superadmin', 'admin_ppdb']), 404);
+        abort_unless($user->account_type === AccountType::ADMIN && count($user->getRoleNames()) === 1 && in_array($user->getRoleNames()->first(), ['superadmin', 'admin_ppdb', 'interviewer'], true), 404);
     }
 
     private function snapshot(User $user): array

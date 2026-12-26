@@ -24,11 +24,13 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Symfony\Component\Process\Process;
+use Tests\Support\RequiresOwnedMariaDbLab;
 use Tests\TestCase;
-use Throwable;
 
 class MySqlRegistrationConcurrencyTest extends TestCase
 {
+    use RequiresOwnedMariaDbLab;
+
     private const TEST_DATABASE = 'ppdb_minsatama_cc_concurrency_test';
 
     /**
@@ -55,34 +57,10 @@ class MySqlRegistrationConcurrencyTest extends TestCase
     {
         parent::setUp();
 
-        $database = (string) config('database.connections.mysql_test.database');
-        $applicationDatabase = (string) config('database.connections.mysql.database');
-        $testUrl = (string) config('database.connections.mysql_test.url');
-
-        $this->assertSame(
-            self::TEST_DATABASE,
-            $database,
-            'Concurrency tests must use the dedicated ppdb_minsatama_cc_concurrency_test database.',
-        );
-        $this->assertNotSame(
-            $applicationDatabase,
-            $database,
-            'Concurrency tests must not use the application database.',
-        );
-        $this->assertSame(
-            '',
-            $testUrl,
-            'Concurrency tests must not use a URL that can override the isolated database.',
-        );
-
-        if (! extension_loaded('pdo_mysql')) {
-            $this->markTestSkipped('Ekstensi pdo_mysql belum aktif di lingkungan PHP.');
-        }
-
-        try {
-            DB::connection('mysql_test')->getPdo();
-        } catch (Throwable) {
-            $this->markTestSkipped('Server MySQL untuk pengujian integrasi tidak tersedia.');
+        // Port reachability is not consent: require explicit opt-in plus verified
+        // owned-lab identity before any database mutation.
+        if (! $this->requireOwnedMariaDbLab('REGISTRATION_MYSQL_CONCURRENCY', self::TEST_DATABASE)) {
+            return;
         }
 
         Artisan::call('migrate', [
@@ -90,8 +68,6 @@ class MySqlRegistrationConcurrencyTest extends TestCase
             '--force' => true,
         ]);
 
-        config(['database.default' => 'mysql_test']);
-        DB::purge();
         DB::table('yearly_registration_sequences')->delete();
     }
 

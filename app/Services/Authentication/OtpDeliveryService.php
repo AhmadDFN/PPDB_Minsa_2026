@@ -22,19 +22,28 @@ class OtpDeliveryService implements OtpDeliveryInterface
             $driver = $driver->getDriver();
         }
 
-        $this->driver = $driver ?? $this->resolveDriver();
+        $this->driver = $driver;
     }
 
     public function getDriver(): ?OtpDeliveryInterface
     {
-        return $this->driver;
+        return $this->driver ?? $this->resolveDriver();
     }
 
     /**
      * Resolve the configured OTP delivery driver.
      */
-    protected function resolveDriver(): OtpDeliveryInterface
+    protected function resolveDriver(): ?OtpDeliveryInterface
     {
+        $channels = app(\App\Services\Communication\CommunicationChannelService::class);
+        if ($channels->databaseModeEnabled()) {
+            return match (app(\App\Services\Communication\WhatsAppProviderResolver::class)->activeChannel()?->provider_code) {
+                'watzap' => app(Delivery\WatzapOtpDelivery::class),
+                'fonnte' => new FonnteOtpDelivery,
+                default => null,
+            };
+        }
+
         $driverName = config('ppdb.otp.delivery_driver', 'log');
 
         return match ($driverName) {
@@ -60,9 +69,9 @@ class OtpDeliveryService implements OtpDeliveryInterface
 
     public function send(string $phone, string $otp, string $purpose, User $user): bool
     {
-        $activeDriver = $this->driver instanceof self ? $this->driver->getDriver() : $this->driver;
+        $activeDriver = $this->getDriver();
 
-        return $activeDriver ? $activeDriver->send($phone, $otp, $purpose, $user) : true;
+        return $activeDriver ? $activeDriver->send($phone, $otp, $purpose, $user) : false;
     }
 
     /**
@@ -75,9 +84,9 @@ class OtpDeliveryService implements OtpDeliveryInterface
         string $registrationNumber,
         bool $isResend = false
     ): bool {
-        $activeDriver = $this->driver instanceof self ? $this->driver->getDriver() : $this->driver;
+        $activeDriver = $this->getDriver();
 
-        if ($activeDriver instanceof FonnteOtpDelivery) {
+        if ($activeDriver instanceof FonnteOtpDelivery || $activeDriver instanceof Delivery\WatzapOtpDelivery) {
             return $activeDriver->sendTemporaryPassword($phone, $temporaryPassword, $user, $registrationNumber, $isResend);
         }
 
@@ -89,6 +98,6 @@ class OtpDeliveryService implements OtpDeliveryInterface
             return $activeDriver->sendTemporaryPassword($phone, $temporaryPassword, $user, $registrationNumber, $isResend);
         }
 
-        return true;
+        return $activeDriver instanceof NullOtpDelivery;
     }
 }

@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Authentication\OtpDeliveryService;
 use App\Services\Authentication\OtpService;
+use App\Support\PhoneNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +63,8 @@ class ApplicantPhoneChangeController extends Controller
         }
 
         // New phone cannot be same as old
-        if ($validated['new_phone'] === $user->phone) {
+        $newPhone = PhoneNumber::canonical($validated['new_phone']);
+        if (PhoneNumber::same($newPhone, $user->phone)) {
             return back()->withErrors(['new_phone' => 'Nomor baru tidak boleh sama dengan nomor saat ini.']);
         }
 
@@ -86,7 +88,7 @@ class ApplicantPhoneChangeController extends Controller
         $request->session()->put('phone_change_txn', [
             'user_id' => $user->id,
             'old_phone' => $user->phone,
-            'new_phone' => $validated['new_phone'],
+            'new_phone' => $newPhone,
             'stage' => 'old_sent',
             'old_otp_verified' => false,
         ]);
@@ -113,25 +115,34 @@ class ApplicantPhoneChangeController extends Controller
             'old_otp' => ['required', 'string', 'size:6'],
         ]);
 
-        // Verify old OTP
-        $result = $this->otpService->verify($user, OtpPurpose::PHONE_CHANGE_OLD, $validated['old_otp']);
+        // The old OTP is single-use. Once verified, a failed send to the new
+        // number is retried without asking for the consumed code again.
+        if (! $txn['old_otp_verified']) {
+            $result = $this->otpService->verify($user, OtpPurpose::PHONE_CHANGE_OLD, $validated['old_otp']);
 
-        if (! $result['success']) {
-            return back()->withErrors(['old_otp' => $result['message']]);
+            if (! $result['success']) {
+                return back()->withErrors(['old_otp' => $result['message']]);
+            }
+
+            $txn['old_otp_verified'] = true;
+            $request->session()->put('phone_change_txn', $txn);
         }
 
         // Send OTP to new number (create a temporary user-like object for delivery)
         $newPhone = $txn['new_phone'];
 
         // Generate OTP for new number
-        $otpResult = $this->otpService->generateAndSend(
-            $this->createTempUserForOtp($user->id, $newPhone),
-            OtpPurpose::PHONE_CHANGE_NEW
-        );
+        try {
+            $this->otpService->generateAndSend(
+                $this->createTempUserForOtp($user->id, $newPhone),
+                OtpPurpose::PHONE_CHANGE_NEW
+            );
+        } catch (\RuntimeException) {
+            return back()->withErrors(['old_otp' => 'Nomor lama sudah terverifikasi, tetapi kode OTP ke nomor baru belum dapat dikirim. Tunggu sebentar, lalu tekan tombol verifikasi lagi dengan kode yang sama.']);
+        }
 
         // Advance transaction
         $txn['stage'] = 'new_sent';
-        $txn['old_otp_verified'] = true;
         $request->session()->put('phone_change_txn', $txn);
 
         return redirect()->route('applicant.phone_change.form')

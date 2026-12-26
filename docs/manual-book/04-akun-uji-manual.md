@@ -13,11 +13,12 @@ PERINGATAN KEAMANAN
 
 ## Persiapan
 
-Sebelum menjalankan seeder, atur dua variabel environment di file .env:
+Sebelum menjalankan seeder, atur tiga variabel environment di file .env:
 
 ```
-SUPERADMIN_PASSWORD=AdminMinsatama2026!
-DEFAULT_ADMIN_PASSWORD=AdminMinsatama2026!
+SUPERADMIN_PASSWORD=<sandi-acak-buatan-sendiri>
+DEFAULT_ADMIN_PASSWORD=<sandi-acak-buatan-sendiri>
+LIVETEST_APPLICANT_PASSWORD=<sandi-acak-buatan-sendiri>
 ```
 
 Kemudian jalankan migrasi dan seeder:
@@ -25,7 +26,7 @@ Kemudian jalankan migrasi dan seeder:
 ```
 php artisan migrate --force
 php artisan db:seed
-php artisan tinker --execute="Database\\Seeders\\LiveTestSeeder"
+php artisan db:seed --class=LiveTestSeeder
 ```
 
 Catatan: DatabaseSeeder memanggil ProgramSeeder, RoleAndPermissionSeeder, SuperAdminSeeder, AdmissionPeriodSeeder, InterviewAccountSeeder, InterviewMasterSeeder, dan AdministrativeRegionSeeder. LiveTestSeeder tidak otomatis dipanggil DatabaseSeeder; jalankan terpisah untuk membuat akun pendaftar dummy.
@@ -45,8 +46,8 @@ Dibuat oleh `LiveTestSeeder`. Login melalui `/login` menggunakan NIK.
 
 | NIK | Nama anak | Sandi | Status pendaftaran |
 |---|---|---|---|
-| 3577022003990001 | Budi Santoso | Pendaftar2026! | DRAFT (data awal seeder) |
-| 3577022003990002 | Siti Rahmawati | Pendaftar2026! | DRAFT (data awal seeder) |
+| 3577022003990001 | Budi Santoso | nilai LIVETEST_APPLICANT_PASSWORD | DRAFT (data awal seeder) |
+| 3577022003990002 | Siti Rahmawati | nilai LIVETEST_APPLICANT_PASSWORD | DRAFT (data awal seeder) |
 
 Orang tua/wali dummy pada kedua akun:
 
@@ -113,7 +114,7 @@ Sandi seluruh akun pewawancara sama dengan DEFAULT_ADMIN_PASSWORD di .env. Akses
 
 ### 1. Pendaftar — isi dan kirim formulir
 
-1. Buka `/login`, masuk dengan NIK `3577022003990001` dan sandi `Pendaftar2026!`.
+1. Buka `/login`, masuk dengan NIK `3577022003990001` dan sandi `nilai LIVETEST_APPLICANT_PASSWORD`.
 2. Lengkapi biodata, alamat, orang tua, pendidikan, dan pilih program.
 3. Unggah dokumen (KK, akta, foto, rapor, dll).
 4. Tinjau, centang persetujuan, dan kirim.
@@ -147,7 +148,7 @@ Untuk membersihkan dan membuat ulang seluruh data dummy:
 ```
 php artisan migrate:fresh
 php artisan db:seed
-php artisan tinker --execute="Database\\Seeders\\LiveTestSeeder"
+php artisan db:seed --class=LiveTestSeeder
 ```
 
 PERINGATAN: `migrate:fresh` menghapus seluruh data database. Hanya jalankan pada lingkungan lokal/testing. Dilarang keras pada staging atau produksi (AGENTS.md §6.5).

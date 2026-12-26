@@ -4,336 +4,185 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Interview;
 
-use App\Actions\Interview\AdminOverrideInterviewScoreAction;
 use App\Actions\Interview\SubmitAndLockInterviewAction;
-use App\Enums\AccountStatus;
-use App\Enums\AdmissionPeriodStatus;
+use App\Actions\Registration\ApproveAndAssignQueueNumberAction;
 use App\Enums\DocumentVerificationStatus;
-use App\Enums\RegistrationStatus;
-use App\Models\AdmissionPeriod;
-use App\Models\AdmissionPeriodProgram;
-use App\Models\Applicant;
-use App\Models\DocumentRequirement;
+use App\Models\AdminConfigurationAuditLog;
 use App\Models\InterviewBatch;
-use App\Models\InterviewCriterion;
 use App\Models\InterviewSession;
 use App\Models\InterviewStage;
-use App\Models\Program;
-use App\Models\Registration;
-use App\Models\RegistrationDocument;
 use App\Models\User;
+use App\Services\Interview\InterviewAssignmentService;
+use App\Services\Interview\InterviewAttendanceService;
+use App\Services\Registration\RegistrationReviewLeaseService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Support\P07ReadyRegistration;
 use Tests\TestCase;
 
 class InterviewDocumentHoldAndAuditTest extends TestCase
 {
-    use RefreshDatabase;
+    use P07ReadyRegistration, RefreshDatabase;
 
-    protected function setUp(): void
+    private function setupReady(): array
     {
-        parent::setUp();
         $this->seed(RoleAndPermissionSeeder::class);
+        Storage::fake('ppdb_private');
+        $reg = $this->readyRegistration();
+        $batch = InterviewBatch::factory()->create([
+            'admission_period_id' => $reg->admission_period_id, 'batch_number' => 1,
+            'sequence_start' => 101, 'sequence_end' => 110, 'quota' => 10,
+            'schedule_kind' => 'common', 'interview_date' => now()->addDay()->toDateString(),
+        ]);
+        $admin = User::factory()->admin()->create();
+        $admin->assignRole('admin_ppdb');
+        $super = User::factory()->admin()->create();
+        $super->assignRole('superadmin');
+        $actor = User::factory()->admin()->create();
+        $actor->assignRole('interviewer');
+        $reg->documents()->update(['verification_status' => DocumentVerificationStatus::APPROVED]);
+        $lease = app(RegistrationReviewLeaseService::class)->acquire($reg, $admin);
+        $reg = app(ApproveAndAssignQueueNumberAction::class)->execute($reg, $admin, null, null, $lease->generation);
+        $stage = InterviewStage::factory()->create(['admission_period_id' => $reg->admission_period_id, 'code' => 'STAGE_1', 'stage_order' => 1]);
+        $assignment = app(InterviewAssignmentService::class)->setAssignment($super, $actor, $stage, $batch, true, false, 'Synthetic assignment');
+        $attendance = app(InterviewAttendanceService::class);
+        $attendance->checkIn($admin, $reg, $batch, $reg->data_revision, $reg->schedule_revision);
+        $attendance->recordPhysical($admin, $reg, $batch, $reg->data_revision, $reg->schedule_revision, 0, 'matched', 'Synthetic check');
+
+        return [$reg, $batch, $stage, $actor, $assignment, $admin, $super];
+    }
+
+    private function lookup(array $setup): TestResponse
+    {
+        [$reg, , , $actor, $assignment] = $setup;
+
+        return $this->actingAs($actor)->postJson(route('interview.lookup'), ['identifier' => $reg->registration_number, 'assignment_id' => $assignment->id]);
+    }
+
+    private function start(array $setup): InterviewSession
+    {
+        $this->lookup($setup)->assertRedirect();
+
+        return InterviewSession::query()->sole();
+    }
+
+    private function payload($reg, int $revision, string $jilid): array
+    {
+        return ['data_revision' => $reg->data_revision, 'schedule_revision' => $reg->schedule_revision,
+            'expected_revision' => $revision, 'expected_rubric_version' => 1, 'values' => ['jilid' => $jilid]];
+    }
+
+    private function assertDocumentHold(DocumentVerificationStatus $status): void
+    {
+        $setup = $this->setupReady();
+        $setup[0]->documents()->update(['verification_status' => $status]);
+        $this->lookup($setup)->assertForbidden();
+        $this->assertDatabaseCount('interview_sessions', 0);
     }
 
     public function test_document_pending_blocks_interview_lookup(): void
     {
-        $interviewer = $this->createInterviewer();
-        $setup = $this->createSetup(docStatus: DocumentVerificationStatus::PENDING);
-
-        $this->actingAs($interviewer)
-            ->post(route('interview.lookup'), ['identifier' => $setup['registration']->registration_number])
-            ->assertSessionHasErrors(['identifier']);
+        $this->assertDocumentHold(DocumentVerificationStatus::PENDING);
     }
 
     public function test_document_revision_required_blocks_interview_lookup(): void
     {
-        $interviewer = $this->createInterviewer();
-        $setup = $this->createSetup(docStatus: DocumentVerificationStatus::REVISION_REQUIRED);
-
-        $this->actingAs($interviewer)
-            ->post(route('interview.lookup'), ['identifier' => $setup['registration']->registration_number])
-            ->assertSessionHasErrors(['identifier']);
+        $this->assertDocumentHold(DocumentVerificationStatus::REVISION_REQUIRED);
     }
 
     public function test_document_rejected_blocks_interview_lookup(): void
     {
-        $interviewer = $this->createInterviewer();
-        $setup = $this->createSetup(docStatus: DocumentVerificationStatus::REJECTED);
-
-        $this->actingAs($interviewer)
-            ->post(route('interview.lookup'), ['identifier' => $setup['registration']->registration_number])
-            ->assertSessionHasErrors(['identifier']);
+        $this->assertDocumentHold(DocumentVerificationStatus::REJECTED);
     }
 
     public function test_all_documents_approved_allows_interview_lookup(): void
     {
-        $interviewer = $this->createInterviewer();
-        $setup = $this->createSetup(docStatus: DocumentVerificationStatus::APPROVED);
-
-        $this->actingAs($interviewer)
-            ->post(route('interview.lookup'), ['identifier' => $setup['registration']->registration_number])
-            ->assertRedirect(route('interview.session', InterviewSession::latest('id')->first()));
+        $setup = $this->setupReady();
+        $session = $this->start($setup);
+        $this->assertSame($setup[4]->id, (int) $session->interview_assignment_id);
     }
 
     public function test_re_approved_document_allows_interview_after_hold(): void
     {
-        $interviewer = $this->createInterviewer();
-        $setup = $this->createSetup(docStatus: DocumentVerificationStatus::REVISION_REQUIRED);
-
-        // Initially blocked
-        $this->actingAs($interviewer)
-            ->post(route('interview.lookup'), ['identifier' => $setup['registration']->registration_number])
-            ->assertSessionHasErrors(['identifier']);
-
-        // Fix document: re-approve
-        $setup['document']->update(['verification_status' => DocumentVerificationStatus::APPROVED]);
-
-        // Now lookup succeeds
-        $this->actingAs($interviewer)
-            ->post(route('interview.lookup'), ['identifier' => $setup['registration']->registration_number])
-            ->assertRedirect(route('interview.session', InterviewSession::latest('id')->first()));
+        $setup = $this->setupReady();
+        $setup[0]->documents()->update(['verification_status' => DocumentVerificationStatus::REVISION_REQUIRED]);
+        $this->lookup($setup)->assertForbidden();
+        $setup[0]->documents()->update(['verification_status' => DocumentVerificationStatus::APPROVED]);
+        $this->start($setup);
     }
 
     public function test_existing_session_blocked_when_document_status_changes(): void
     {
-        $interviewer = $this->createInterviewer();
-        $setup = $this->createSetup(docStatus: DocumentVerificationStatus::APPROVED);
-
-        // Start interview session
-        $this->actingAs($interviewer)
-            ->post(route('interview.lookup'), ['identifier' => $setup['registration']->registration_number]);
-
-        $session = InterviewSession::latest('id')->first();
-        $this->assertNotNull($session);
-
-        // Document status changes to REVISION_REQUIRED after session started
-        $setup['document']->update(['verification_status' => DocumentVerificationStatus::REVISION_REQUIRED]);
-
-        // Resuming session should be blocked
-        $this->actingAs($interviewer)
-            ->get(route('interview.session', $session))
-            ->assertRedirect(route('interview.index'))
-            ->assertSessionHas('error');
+        $setup = $this->setupReady();
+        $session = $this->start($setup);
+        $setup[0]->documents()->update(['verification_status' => DocumentVerificationStatus::REVISION_REQUIRED]);
+        $this->get(route('interview.session', $session))->assertForbidden();
+        $this->get(route('interview.session.photo', $session))->assertForbidden();
+        $this->assertDatabaseCount('interview_sessions', 1);
     }
 
     public function test_submit_blocked_when_document_status_changed_after_session_start(): void
     {
-        $interviewer = $this->createInterviewer();
-        $setup = $this->createSetup(docStatus: DocumentVerificationStatus::APPROVED);
-
-        // Start interview session
-        $this->actingAs($interviewer)
-            ->post(route('interview.lookup'), ['identifier' => $setup['registration']->registration_number]);
-
-        $session = InterviewSession::latest('id')->first();
-
-        // Document status changes
-        $setup['document']->update(['verification_status' => DocumentVerificationStatus::PENDING]);
-
-        // Submit scores should fail
-        $scores = $setup['criteria']->pluck('id')->mapWithKeys(fn ($id) => [$id => 80])->toArray();
-        $this->actingAs($interviewer)
-            ->post(route('interview.session.submit', $session), ['scores' => $scores])
-            ->assertSessionHasErrors(['scores']);
+        $setup = $this->setupReady();
+        $session = $this->start($setup);
+        $setup[0]->documents()->update(['verification_status' => DocumentVerificationStatus::PENDING]);
+        $this->postJson(route('interview.assessment.final', $session), $this->payload($setup[0], 0, 'Jilid 1'))->assertForbidden();
+        $this->assertDatabaseCount('interview_assessment_revisions', 0);
+        $this->assertSame('IN_PROGRESS', $session->fresh()->status);
     }
 
-    public function test_score_override_records_structured_score_changes(): void
+    public function test_versioned_correction_preserves_score_changes_and_audit(): void
     {
-        $admin = $this->createAdmin();
-        $setup = $this->createSetup(docStatus: DocumentVerificationStatus::APPROVED);
-        $interviewer = $this->createInterviewer();
-
-        // Create and complete a session
-        $this->actingAs($interviewer)
-            ->post(route('interview.lookup'), ['identifier' => $setup['registration']->registration_number]);
-        $session = InterviewSession::latest('id')->first();
-
-        $originalScores = $setup['criteria']->pluck('id')->mapWithKeys(fn ($id) => [$id => 75])->toArray();
-        app(SubmitAndLockInterviewAction::class)->execute($interviewer, $session, $originalScores, 'Initial');
-
-        // Override one score
-        $criterionToChange = $setup['criteria']->first();
-        $newScores = $originalScores;
-        $newScores[$criterionToChange->id] = 90;
-
-        app(AdminOverrideInterviewScoreAction::class)
-            ->execute($admin, $session->fresh(), $newScores, 'Koreksi nilai karena kesalahan input', 'Updated note');
-
-        // Check audit record has structured score_changes
-        $audit = DB::table('admin_configuration_audit_logs')
-            ->where('entity_type', 'interview_session')
-            ->where('entity_id', $session->id)
-            ->where('action', 'score_overridden')
-            ->latest('id')
-            ->first();
-
-        $this->assertNotNull($audit, 'Audit record must exist for score override.');
-        $after = json_decode($audit->after, true);
-        $this->assertArrayHasKey('score_changes', $after, 'Audit must include structured score_changes.');
-        $this->assertCount(1, $after['score_changes'], 'Exactly one criterion should be in score_changes.');
-        $this->assertSame($criterionToChange->id, $after['score_changes'][0]['criterion_id']);
-        $this->assertSame(75, $after['score_changes'][0]['old_score']);
-        $this->assertSame(90, $after['score_changes'][0]['new_score']);
-        $this->assertSame($criterionToChange->title, $after['score_changes'][0]['criterion_title']);
+        $setup = $this->setupReady();
+        [$reg, , , $actor, , , $super] = $setup;
+        $session = $this->start($setup);
+        $this->postJson(route('interview.assessment.final', $session), $this->payload($reg, 0, 'Jilid 1'))->assertOk();
+        $this->actingAs($super)->postJson(route('admin.interview-assessment.reopen', $session), ['expected_revision' => 1, 'reason' => 'Synthetic correction'])->assertOk();
+        $this->actingAs($actor)->postJson(route('interview.assessment.final', $session), $this->payload($reg, 2, 'Jilid 2'))->assertOk();
+        $this->actingAs($super)->getJson(route('admin.interview-assessment.history', $session))
+            ->assertOk()->assertJsonCount(3, 'data')
+            ->assertJsonPath('data.0.values.jilid', 'Jilid 1')
+            ->assertJsonPath('data.1.reason', 'Synthetic correction')
+            ->assertJsonPath('data.2.values.jilid', 'Jilid 2');
+        $audit = AdminConfigurationAuditLog::query()->where('entity_type', 'interview_assessment')->where('entity_id', $session->id)->where('action', 'reopened')->sole();
+        $this->assertSame($super->id, $audit->user_id);
+        $this->assertSame(1, $audit->before['revision']);
+        $this->assertSame(2, $audit->after['revision']);
     }
 
     public function test_previous_override_history_remains_available(): void
     {
-        $admin = $this->createAdmin();
-        $setup = $this->createSetup(docStatus: DocumentVerificationStatus::APPROVED);
-        $interviewer = $this->createInterviewer();
-
-        // Complete session
-        $this->actingAs($interviewer)
-            ->post(route('interview.lookup'), ['identifier' => $setup['registration']->registration_number]);
-        $session = InterviewSession::latest('id')->first();
-
-        $scores = $setup['criteria']->pluck('id')->mapWithKeys(fn ($id) => [$id => 70])->toArray();
-        app(SubmitAndLockInterviewAction::class)->execute($interviewer, $session, $scores, 'Initial');
-
-        // First override
-        $scores1 = $scores;
-        $scores1[$setup['criteria']->first()->id] = 80;
-        app(AdminOverrideInterviewScoreAction::class)->execute($admin, $session->fresh(), $scores1, 'Koreksi pertama minimal 10 karakter');
-
-        // Second override
-        $scores2 = $scores1;
-        $scores2[$setup['criteria']->first()->id] = 90;
-        app(AdminOverrideInterviewScoreAction::class)->execute($admin, $session->fresh(), $scores2, 'Koreksi kedua minimal 10 karakter');
-
-        // Both audit records should exist
-        $auditCount = DB::table('admin_configuration_audit_logs')
-            ->where('entity_type', 'interview_session')
-            ->where('entity_id', $session->id)
-            ->where('action', 'score_overridden')
-            ->count();
-        $this->assertSame(2, $auditCount, 'Both override audit records must be preserved.');
+        $setup = $this->setupReady();
+        [$reg, , , $actor, , , $super] = $setup;
+        $session = $this->start($setup);
+        $this->postJson(route('interview.assessment.final', $session), $this->payload($reg, 0, 'Jilid 1'))->assertOk();
+        foreach ([1, 3] as $revision) {
+            $this->actingAs($super)->postJson(route('admin.interview-assessment.reopen', $session), ['expected_revision' => $revision, 'reason' => 'Synthetic correction '.$revision])->assertOk();
+            $this->actingAs($actor)->postJson(route('interview.assessment.final', $session), $this->payload($reg, $revision + 1, 'Jilid '.($revision + 1)))->assertOk();
+        }
+        $this->actingAs($super)->getJson(route('admin.interview-assessment.history', $session))->assertOk()->assertJsonCount(5, 'data')
+            ->assertJsonPath('data.0.values.jilid', 'Jilid 1')->assertJsonPath('data.4.values.jilid', 'Jilid 4');
+        $this->assertSame(2, AdminConfigurationAuditLog::query()->where('entity_type', 'interview_assessment')->where('entity_id', $session->id)->where('action', 'reopened')->count());
     }
 
     public function test_non_authorized_user_cannot_override_scores(): void
     {
-        $setup = $this->createSetup(docStatus: DocumentVerificationStatus::APPROVED);
-        $interviewer = $this->createInterviewer();
-
-        // Complete session
-        $this->actingAs($interviewer)
-            ->post(route('interview.lookup'), ['identifier' => $setup['registration']->registration_number]);
-        $session = InterviewSession::latest('id')->first();
-        $scores = $setup['criteria']->pluck('id')->mapWithKeys(fn ($id) => [$id => 70])->toArray();
-        app(SubmitAndLockInterviewAction::class)->execute($interviewer, $session, $scores, 'Initial');
-
-        // Interviewer tries to override (should be forbidden)
-        $newScores = $scores;
-        $newScores[$setup['criteria']->first()->id] = 90;
-
-        $this->actingAs($interviewer)
-            ->put(route('admin.interview-recaps.override', $session), [
-                'scores' => $newScores,
-                'reason' => 'Interviewer trying to override',
-            ])
-            ->assertForbidden();
-    }
-
-    private function createInterviewer(): User
-    {
-        $user = User::factory()->admin()->create([
-            'account_status' => AccountStatus::ACTIVE,
-            'email_verified_at' => now(),
-        ]);
-        $user->assignRole('interviewer_stage_1');
-
-        return $user;
-    }
-
-    private function createAdmin(): User
-    {
-        $user = User::factory()->admin()->create([
-            'account_status' => AccountStatus::ACTIVE,
-            'email_verified_at' => now(),
-        ]);
-        $user->assignRole('admin_ppdb');
-
-        return $user;
-    }
-
-    private function createSetup(DocumentVerificationStatus $docStatus): array
-    {
-        $period = AdmissionPeriod::factory()->create([
-            'status' => AdmissionPeriodStatus::ACTIVE,
-            'is_active' => true,
-            'start_date' => now()->subDay(),
-            'end_date' => now()->addDay(),
-            'academic_year' => 2027,
-        ]);
-
-        $program = Program::query()->firstOrCreate(['code' => 'REGULER'], ['name' => 'Reguler', 'is_active' => true]);
-        $periodProgram = AdmissionPeriodProgram::factory()->create([
-            'admission_period_id' => $period->id,
-            'program_id' => $program->id,
-            'is_active' => true,
-        ]);
-
-        $requirement = DocumentRequirement::factory()->create([
-            'admission_period_id' => $period->id,
-            'program_id' => null,
-            'is_required' => true,
-        ]);
-
-        $batch = InterviewBatch::factory()->create([
-            'admission_period_id' => $period->id,
-            'is_active' => true,
-            'sequence_start' => 1,
-            'sequence_end' => 100,
-        ]);
-
-        $stage = InterviewStage::factory()->create([
-            'admission_period_id' => $period->id,
-            'code' => 'STAGE_1',
-            'stage_order' => 1,
-            'is_active' => true,
-        ]);
-
-        $criteria = InterviewCriterion::factory()->count(2)->create([
-            'interview_stage_id' => $stage->id,
-            'is_active' => true,
-        ]);
-
-        $user = User::factory()->applicant()->create([
-            'account_status' => AccountStatus::ACTIVE,
-            'phone_verified_at' => now(),
-        ]);
-        $applicant = Applicant::factory()->for($user)->create();
-
-        $registration = Registration::factory()->create([
-            'applicant_id' => $applicant->id,
-            'admission_period_id' => $period->id,
-            'admission_period_program_id' => $periodProgram->id,
-            'status' => RegistrationStatus::SUBMITTED,
-            'submitted_at' => now(),
-            'registration_number' => '270001',
-            'verified_at' => now(),
-            'queue_sequence' => 1,
-            'interview_batch_id' => $batch->id,
-        ]);
-
-        $document = RegistrationDocument::factory()->create([
-            'registration_id' => $registration->id,
-            'document_requirement_id' => $requirement->id,
-            'verification_status' => $docStatus,
-            'verified_at' => $docStatus === DocumentVerificationStatus::APPROVED ? now() : null,
-        ]);
-
-        return [
-            'period' => $period,
-            'program' => $program,
-            'requirement' => $requirement,
-            'batch' => $batch,
-            'stage' => $stage,
-            'criteria' => $criteria,
-            'registration' => $registration,
-            'document' => $document,
-        ];
+        $setup = $this->setupReady();
+        [$reg, , , $actor, , $admin] = $setup;
+        $session = $this->start($setup);
+        try {
+            app(SubmitAndLockInterviewAction::class)->execute($actor, $session, [1 => 70]);
+            $this->fail('Legacy direct action must not write scores.');
+        } catch (HttpException $e) {
+            $this->assertSame(409, $e->getStatusCode());
+        }
+        $this->postJson(route('interview.assessment.final', $session), $this->payload($reg, 0, 'Jilid 1'))->assertOk();
+        foreach ([$actor, $admin] as $unauthorized) {
+            $this->actingAs($unauthorized)->postJson(route('admin.interview-assessment.reopen', $session), ['expected_revision' => 1, 'reason' => 'Synthetic unauthorized'])->assertForbidden();
+        }
+        $this->assertDatabaseCount('interview_assessment_revisions', 1);
     }
 }

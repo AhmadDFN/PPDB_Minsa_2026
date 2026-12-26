@@ -26,13 +26,14 @@ class UpdateParentsRequest extends FormRequest
             }
 
             foreach (['name', 'nik', 'birth_place', 'birth_date', 'education', 'occupation', 'monthly_income', 'phone', 'residence', 'address_line', 'rt', 'rw', 'province', 'city', 'kecamatan', 'kelurahan', 'postal_code', 'residence_status', 'province_code', 'city_code', 'district_code', 'village_code'] as $field) {
-                $stored[$prefix.'_'.$field] = $record->{$field};
+                $stored[$prefix.'_'.$field] = $field === 'birth_date'
+                    ? $record->birth_date?->format('Y-m-d')
+                    : $record->{$field};
             }
             $stored[$prefix.'_status_label'] = $record->status_label
                 ?? ($record->is_alive ? 'Masih Hidup' : 'Sudah Meninggal');
         }
 
-        $stored['has_guardian'] = $applicant->guardian !== null;
         $this->merge(array_filter(array_diff_key($stored, $this->all()), static fn (mixed $value): bool => $value !== null));
     }
 
@@ -53,78 +54,76 @@ class UpdateParentsRequest extends FormRequest
         ];
         $education = ['SD/Sederajat', 'SMP/Sederajat', 'SMA/Sederajat', 'D1', 'D2', 'D3', 'D4/S1', 'S2', 'S3', 'Tidak Bersekolah', 'Lainnya'];
         $income = ['dibawah 800.000', '800.001 - 1.200.000', '1.200.001 - 1.800.000', '1.800.001 - 2.500.000', '2.500.001 - 3.500.000', '3.500.001 - 4.800.000', '4.800.001 - 6.500.000', '6.500.001 - 10.000.000', '10.000.001 - 20.000.000', 'diatas 20.000.001'];
+        $statusValues = ['Masih Hidup', 'Sudah Meninggal', 'Tidak di ketahui'];
+        $residenceStatuses = ['Rumah Orangtua', 'Rumah Saudara/Kerabat', 'Rumah Dinas', 'Rumah Sewa/Kontrak', 'Lainnya'];
+        $fieldRules = [
+            'name' => ['string', 'max:255'],
+            'nik' => ['string', 'regex:/^\d{16}$/'],
+            'birth_place' => ['string', 'max:100'],
+            'birth_date' => ['date', 'before:today'],
+            'education' => ['string', Rule::in($education)],
+            'occupation' => ['string', Rule::in($occupations)],
+            'monthly_income' => ['string', Rule::in($income)],
+            'phone' => ['string', 'max:25'],
+            'residence' => ['string', 'max:255'],
+            'address_line' => ['string', 'max:500'],
+            'rt' => ['string', 'max:5'],
+            'rw' => ['string', 'max:5'],
+            'province' => ['string', 'max:100'],
+            'city' => ['string', 'max:100'],
+            'kecamatan' => ['string', 'max:100'],
+            'kelurahan' => ['string', 'max:100'],
+            'postal_code' => ['string', 'digits:5'],
+            'residence_status' => ['string', Rule::in($residenceStatuses)],
+        ];
 
         $rules = [
-            // Data Ayah Kandung (Wajib)
-            'father_name' => ['required', 'string', 'min:2', 'max:255'],
-            'father_nik' => ['required', 'string', 'regex:/^\d{16}$/'],
-            'father_birth_place' => ['required', 'string', 'max:100'],
-            'father_birth_date' => ['required', 'date', 'before:today'],
-            'father_status_label' => ['required', 'string', 'in:Masih Hidup,Sudah Meninggal,Tidak di ketahui'],
-            'father_education' => ['required', 'string', Rule::in($education)],
-            'father_occupation' => ['required', 'string', Rule::in($occupations)],
-            'father_monthly_income' => ['required', 'string', Rule::in($income)],
-            'father_phone' => ['required', 'string', 'max:25'],
-            'father_residence' => ['required', 'string', 'max:255'],
-            'father_address_line' => ['required', 'string', 'max:500'],
-            'father_rt' => ['required', 'string', 'max:5'],
-            'father_rw' => ['required', 'string', 'max:5'],
-            'father_province' => ['required', 'string', 'max:100'],
-            'father_city' => ['required', 'string', 'max:100'],
-            'father_kecamatan' => ['required', 'string', 'max:100'],
-            'father_kelurahan' => ['required', 'string', 'max:100'],
-            'father_postal_code' => ['required', 'string', 'digits:5'],
-            'father_residence_status' => ['required', 'string', 'in:Rumah Orangtua,Rumah Saudara/Kerabat,Rumah Dinas,Rumah Sewa/Kontrak,Lainnya'],
-
-            // Data Ibu Kandung (Wajib)
-            'mother_name' => ['required', 'string', 'min:2', 'max:255'],
-            'mother_nik' => ['required', 'string', 'regex:/^\d{16}$/'],
-            'mother_birth_place' => ['required', 'string', 'max:100'],
-            'mother_birth_date' => ['required', 'date', 'before:today'],
-            'mother_status_label' => ['required', 'string', 'in:Masih Hidup,Sudah Meninggal,Tidak di ketahui'],
-            'mother_education' => ['required', 'string', Rule::in($education)],
-            'mother_occupation' => ['required', 'string', Rule::in($occupations)],
-            'mother_monthly_income' => ['required', 'string', Rule::in($income)],
-            'mother_phone' => ['required', 'string', 'max:25'],
-            'mother_residence' => ['required', 'string', 'max:255'],
-            'mother_address_line' => ['required', 'string', 'max:500'],
-            'mother_rt' => ['required', 'string', 'max:5'],
-            'mother_rw' => ['required', 'string', 'max:5'],
-            'mother_province' => ['required', 'string', 'max:100'],
-            'mother_city' => ['required', 'string', 'max:100'],
-            'mother_kecamatan' => ['required', 'string', 'max:100'],
-            'mother_kelurahan' => ['required', 'string', 'max:100'],
-            'mother_postal_code' => ['required', 'string', 'digits:5'],
-            'mother_residence_status' => ['required', 'string', 'in:Rumah Orangtua,Rumah Saudara/Kerabat,Rumah Dinas,Rumah Sewa/Kontrak,Lainnya'],
-
-            // Data Wali (Opsional)
             'has_guardian' => ['nullable', 'boolean'],
-            'guardian_name' => ['required_if:has_guardian,1', 'nullable', 'string', 'min:2', 'max:255'],
-            'guardian_nik' => ['nullable', 'string', 'regex:/^\d{16}$/'],
-            'guardian_birth_place' => ['nullable', 'string', 'max:100'],
-            'guardian_birth_date' => ['nullable', 'date', 'before:today'],
-            'guardian_status_label' => ['nullable', 'string', 'in:Masih Hidup,Sudah Meninggal,Tidak di ketahui'],
-            'guardian_education' => ['nullable', 'string', Rule::in($education)],
-            'guardian_occupation' => ['nullable', 'string', Rule::in($occupations)],
-            'guardian_monthly_income' => ['nullable', 'string', Rule::in($income)],
-            'guardian_phone' => ['nullable', 'string', 'max:25'],
-            'guardian_residence' => ['nullable', 'string', 'max:255'],
-            'guardian_address_line' => ['nullable', 'string', 'max:500'],
-            'guardian_rt' => ['nullable', 'string', 'max:5'],
-            'guardian_rw' => ['nullable', 'string', 'max:5'],
-            'guardian_province' => ['nullable', 'string', 'max:100'],
-            'guardian_city' => ['nullable', 'string', 'max:100'],
-            'guardian_kecamatan' => ['nullable', 'string', 'max:100'],
-            'guardian_kelurahan' => ['nullable', 'string', 'max:100'],
-            'guardian_postal_code' => ['nullable', 'string', 'digits:5'],
-            'guardian_residence_status' => ['nullable', 'string', 'in:Rumah Orangtua,Rumah Saudara/Kerabat,Rumah Dinas,Rumah Sewa/Kontrak,Lainnya'],
+            'responsibility' => ['sometimes', 'nullable', 'string', Rule::in(['ayah', 'ibu', 'ayah_dan_ibu', 'wali'])],
+            'primary_contact' => ['sometimes', 'nullable', 'string', Rule::in(['ayah', 'ibu', 'wali'])],
+            'alternative_contact' => ['sometimes', 'nullable', 'string', Rule::in(['ayah', 'ibu', 'wali'])],
         ];
+
+        foreach (['father', 'mother'] as $prefix) {
+            $statusField = $prefix.'_status_label';
+            $rules[$statusField] = ['required', 'string', Rule::in($statusValues)];
+
+            foreach ($fieldRules as $field => $validationRules) {
+                $requiredWhenAlive = $field !== 'phone';
+                $rules[$prefix.'_'.$field] = [
+                    ...($requiredWhenAlive ? ['required_if:'.$statusField.',Masih Hidup'] : []),
+                    'nullable',
+                    ...$validationRules,
+                ];
+            }
+        }
+
+        $guardianEnabled = $this->input('has_guardian') === '1' || $this->input('has_guardian') === 1 || $this->input('has_guardian') === true;
+        $guardianIsAlive = $this->input('guardian_status_label') === 'Masih Hidup';
+        $rules['guardian_status_label'] = [
+            'exclude_unless:has_guardian,1',
+            'required',
+            'string',
+            Rule::in($statusValues),
+        ];
+
+        foreach ($fieldRules as $field => $validationRules) {
+            $requiredWhenAlive = $field !== 'phone' && $guardianEnabled && $guardianIsAlive;
+            $rules['guardian_'.$field] = [
+                'exclude_unless:has_guardian,1',
+                ...($requiredWhenAlive ? ['required'] : ['nullable']),
+                ...$validationRules,
+            ];
+        }
 
         return array_merge(
             $rules,
             AdministrativeRegionRules::for($this, 'father_'),
             AdministrativeRegionRules::for($this, 'mother_'),
-            AdministrativeRegionRules::for($this, 'guardian_'),
+            array_map(
+                static fn (array $regionRules): array => ['exclude_unless:has_guardian,1', ...$regionRules],
+                AdministrativeRegionRules::for($this, 'guardian_'),
+            ),
         );
     }
 
@@ -134,23 +133,17 @@ class UpdateParentsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'father_name.required' => 'Nama ayah kandung wajib diisi.',
-            'father_name.min' => 'Nama ayah minimal 2 karakter.',
-            'father_nik.required' => 'NIK ayah wajib diisi.',
+            'required_if' => 'Kolom :attribute wajib diisi sesuai status yang dipilih.',
+            'father_status_label.required' => 'Status ayah wajib dipilih.',
+            'mother_status_label.required' => 'Status ibu wajib dipilih.',
+            'father_name.required_if' => 'Nama ayah wajib diisi jika diketahui.',
+            'father_nik.required_if' => 'NIK ayah wajib diisi jika status ayah masih hidup.',
             'father_nik.regex' => 'NIK ayah harus terdiri dari 16 digit angka.',
-            'father_education.required' => 'Pendidikan terakhir ayah wajib dipilih.',
-            'father_occupation.required' => 'Pekerjaan ayah wajib dipilih / diisi.',
-            'father_monthly_income.required' => 'Penghasilan ayah wajib dipilih.',
-            'father_phone.required' => 'Nomor telepon ayah wajib diisi.',
-            'mother_name.required' => 'Nama ibu kandung wajib diisi.',
-            'mother_name.min' => 'Nama ibu minimal 2 karakter.',
-            'mother_nik.required' => 'NIK ibu wajib diisi.',
+            'mother_name.required_if' => 'Nama ibu wajib diisi jika diketahui.',
+            'mother_nik.required_if' => 'NIK ibu wajib diisi jika status ibu masih hidup.',
             'mother_nik.regex' => 'NIK ibu harus terdiri dari 16 digit angka.',
-            'mother_education.required' => 'Pendidikan terakhir ibu wajib dipilih.',
-            'mother_occupation.required' => 'Pekerjaan ibu wajib dipilih / diisi.',
-            'mother_monthly_income.required' => 'Penghasilan ibu wajib dipilih.',
-            'mother_phone.required' => 'Nomor telepon ibu wajib diisi.',
-            'guardian_name.required_if' => 'Nama wali wajib diisi jika opsi data wali dicentang.',
+            'guardian_status_label.required' => 'Status wali wajib dipilih jika data wali diisi.',
+            'guardian_name.required' => 'Nama wali wajib diisi jika status wali masih hidup.',
             'guardian_nik.regex' => 'NIK wali harus terdiri dari 16 digit angka.',
         ];
     }

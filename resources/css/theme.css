@@ -1,0 +1,256 @@
+/* ===================================================
+   Mode terang dan gelap.
+   color-scheme mengikuti sistem; pilihan pengguna ada di <html data-theme>.
+   Setiap warna ditulis sekali sebagai light-dark(terang, gelap), jadi kelas
+   Tailwind biasa (bg-white, text-gray-700, bg-amber-50) ikut berganti sendiri
+   tanpa varian dark:.
+   =================================================== */
+
+:root {
+    color-scheme: light dark;
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+/* PDF dan cetakan selalu di atas kertas putih. */
+@media print {
+    :root,
+    :root[data-theme="dark"] {
+        color-scheme: light;
+    }
+}
+
+@theme {
+    /* Permukaan dan tulisan utama */
+    --color-canvas: light-dark(#f3f5f8, #0a0e1a);
+    --color-surface: light-dark(#ffffff, #131829);
+    --color-elevated: light-dark(#eef2f6, #1a1f35);
+    --color-ink: light-dark(#111827, #ffffff);
+    --color-border-dark: light-dark(rgb(17 24 39 / 0.12), rgb(255 255 255 / 0.08));
+    --color-border-strong: light-dark(rgb(17 24 39 / 0.24), rgb(255 255 255 / 0.15));
+    --color-text-primary: light-dark(#182230, #f0f4f8);
+    --color-text-secondary: light-dark(#4b5870, #a6b1c6);
+    --color-text-muted: light-dark(#566279, #97a3ba);
+
+    /* Abu-abu: skalanya dibalik di mode gelap */
+    --color-gray-50: light-dark(#f9fafb, #182036);
+    --color-gray-100: light-dark(#f3f4f6, #212a42);
+    --color-gray-200: light-dark(#e5e7eb, #2a3450);
+    --color-gray-300: light-dark(#d1d5db, #3d4a6b);
+    --color-gray-400: light-dark(#9ca3af, #66738f);
+    --color-gray-500: light-dark(#6b7280, #9aa6be);
+    --color-gray-600: light-dark(#4b5563, #b4bed1);
+    --color-gray-700: light-dark(#374151, #cbd3e1);
+    --color-gray-800: light-dark(#1f2937, #dde3ec);
+    --color-gray-900: light-dark(#111827, #f0f4f8);
+    --color-gray-950: light-dark(#030712, #ffffff);
+    --text-color-gray-400: light-dark(#5f6878, #93a0b9);
+    --text-color-gray-500: light-dark(#5f6878, #9aa6be);
+    --background-color-white: var(--color-surface);
+    /* Kotak tipis di halaman publik: kebiruan di mode terang, bukan abu-abu kotor */
+    --background-color-ink: light-dark(#0b6585, #ffffff);
+    /* Tombol abu-abu tua tetap gelap karena tulisannya putih */
+    --background-color-gray-400: light-dark(#9ca3af, #4a5877);
+    --background-color-gray-700: light-dark(#374151, #3d4a6b);
+    --background-color-gray-800: light-dark(#1f2937, #35415f);
+    --background-color-gray-900: light-dark(#111827, #3d4a6b);
+
+    /* Tombol hijau dan kuning digelapkan satu tingkat supaya tulisan putihnya terbaca */
+    --background-color-emerald-600: var(--color-emerald-700);
+    --background-color-emerald-700: var(--color-emerald-800);
+    --background-color-amber-600: var(--color-amber-700);
+    --background-color-amber-700: var(--color-amber-800);
+
+    /* Warna makna: tulisan, latar tipis, dan garis punya pasangan gelapnya sendiri.
+       Warna pejal seperti bg-primary-600 sengaja sama di kedua mode. */
+    --text-color-amber-300: light-dark(var(--color-amber-800), var(--color-amber-300));
+    --text-color-amber-400: light-dark(var(--color-amber-800), var(--color-amber-400));
+    --text-color-amber-500: light-dark(var(--color-amber-700), var(--color-amber-500));
+    --text-color-amber-600: light-dark(var(--color-amber-700), var(--color-amber-400));
+    --text-color-amber-700: light-dark(var(--color-amber-700), var(--color-amber-300));
+    --text-color-amber-800: light-dark(var(--color-amber-800), var(--color-amber-300));
+    --text-color-amber-900: light-dark(var(--color-amber-900), var(--color-amber-200));
+    --text-color-amber-950: light-dark(var(--color-amber-950), var(--color-amber-100));
+    --background-color-amber-50: light-dark(var(--color-amber-50), color-mix(in oklab, var(--color-amber-500) 14%, #131829));
+    --background-color-amber-100: light-dark(var(--color-amber-100), color-mix(in oklab, var(--color-amber-500) 24%, #131829));
+    --border-color-amber-100: light-dark(var(--color-amber-100), color-mix(in oklab, var(--color-amber-500) 28%, #131829));
+    --border-color-amber-200: light-dark(var(--color-amber-200), color-mix(in oklab, var(--color-amber-500) 38%, #131829));
+    --border-color-amber-300: light-dark(var(--color-amber-300), color-mix(in oklab, var(--color-amber-500) 50%, #131829));
+    --text-color-blue-300: light-dark(var(--color-blue-800), var(--color-blue-300));
+    --text-color-blue-400: light-dark(var(--color-blue-800), var(--color-blue-400));
+    --text-color-blue-500: light-dark(var(--color-blue-700), var(--color-blue-500));
+    --text-color-blue-600: light-dark(var(--color-blue-700), var(--color-blue-400));
+    --text-color-blue-700: light-dark(var(--color-blue-700), var(--color-blue-300));
+    --text-color-blue-800: light-dark(var(--color-blue-800), var(--color-blue-300));
+    --text-color-blue-900: light-dark(var(--color-blue-900), var(--color-blue-200));
+    --text-color-blue-950: light-dark(var(--color-blue-950), var(--color-blue-100));
+    --background-color-blue-50: light-dark(var(--color-blue-50), color-mix(in oklab, var(--color-blue-500) 14%, #131829));
+    --background-color-blue-100: light-dark(var(--color-blue-100), color-mix(in oklab, var(--color-blue-500) 24%, #131829));
+    --border-color-blue-100: light-dark(var(--color-blue-100), color-mix(in oklab, var(--color-blue-500) 28%, #131829));
+    --border-color-blue-200: light-dark(var(--color-blue-200), color-mix(in oklab, var(--color-blue-500) 38%, #131829));
+    --border-color-blue-300: light-dark(var(--color-blue-300), color-mix(in oklab, var(--color-blue-500) 50%, #131829));
+    --text-color-cyan-300: light-dark(var(--color-cyan-800), var(--color-cyan-300));
+    --text-color-cyan-400: light-dark(var(--color-cyan-800), var(--color-cyan-400));
+    --text-color-cyan-500: light-dark(var(--color-cyan-700), var(--color-cyan-500));
+    --text-color-cyan-600: light-dark(var(--color-cyan-700), var(--color-cyan-400));
+    --text-color-cyan-700: light-dark(var(--color-cyan-700), var(--color-cyan-300));
+    --text-color-cyan-800: light-dark(var(--color-cyan-800), var(--color-cyan-300));
+    --text-color-cyan-900: light-dark(var(--color-cyan-900), var(--color-cyan-200));
+    --text-color-cyan-950: light-dark(var(--color-cyan-950), var(--color-cyan-100));
+    --background-color-cyan-50: light-dark(var(--color-cyan-50), color-mix(in oklab, var(--color-cyan-500) 14%, #131829));
+    --background-color-cyan-100: light-dark(var(--color-cyan-100), color-mix(in oklab, var(--color-cyan-500) 24%, #131829));
+    --border-color-cyan-100: light-dark(var(--color-cyan-100), color-mix(in oklab, var(--color-cyan-500) 28%, #131829));
+    --border-color-cyan-200: light-dark(var(--color-cyan-200), color-mix(in oklab, var(--color-cyan-500) 38%, #131829));
+    --border-color-cyan-300: light-dark(var(--color-cyan-300), color-mix(in oklab, var(--color-cyan-500) 50%, #131829));
+    --text-color-emerald-300: light-dark(var(--color-emerald-800), var(--color-emerald-300));
+    --text-color-emerald-400: light-dark(var(--color-emerald-800), var(--color-emerald-400));
+    --text-color-emerald-500: light-dark(var(--color-emerald-700), var(--color-emerald-500));
+    --text-color-emerald-600: light-dark(var(--color-emerald-700), var(--color-emerald-400));
+    --text-color-emerald-700: light-dark(var(--color-emerald-700), var(--color-emerald-300));
+    --text-color-emerald-800: light-dark(var(--color-emerald-800), var(--color-emerald-300));
+    --text-color-emerald-900: light-dark(var(--color-emerald-900), var(--color-emerald-200));
+    --text-color-emerald-950: light-dark(var(--color-emerald-950), var(--color-emerald-100));
+    --background-color-emerald-50: light-dark(var(--color-emerald-50), color-mix(in oklab, var(--color-emerald-500) 14%, #131829));
+    --background-color-emerald-100: light-dark(var(--color-emerald-100), color-mix(in oklab, var(--color-emerald-500) 24%, #131829));
+    --border-color-emerald-100: light-dark(var(--color-emerald-100), color-mix(in oklab, var(--color-emerald-500) 28%, #131829));
+    --border-color-emerald-200: light-dark(var(--color-emerald-200), color-mix(in oklab, var(--color-emerald-500) 38%, #131829));
+    --border-color-emerald-300: light-dark(var(--color-emerald-300), color-mix(in oklab, var(--color-emerald-500) 50%, #131829));
+    --text-color-green-300: light-dark(var(--color-green-800), var(--color-green-300));
+    --text-color-green-400: light-dark(var(--color-green-800), var(--color-green-400));
+    --text-color-green-500: light-dark(var(--color-green-700), var(--color-green-500));
+    --text-color-green-600: light-dark(var(--color-green-700), var(--color-green-400));
+    --text-color-green-700: light-dark(var(--color-green-800), var(--color-green-300));
+    --text-color-green-800: light-dark(var(--color-green-800), var(--color-green-300));
+    --text-color-green-900: light-dark(var(--color-green-900), var(--color-green-200));
+    --text-color-green-950: light-dark(var(--color-green-950), var(--color-green-100));
+    --background-color-green-50: light-dark(var(--color-green-50), color-mix(in oklab, var(--color-green-500) 14%, #131829));
+    --background-color-green-100: light-dark(var(--color-green-100), color-mix(in oklab, var(--color-green-500) 24%, #131829));
+    --border-color-green-100: light-dark(var(--color-green-100), color-mix(in oklab, var(--color-green-500) 28%, #131829));
+    --border-color-green-200: light-dark(var(--color-green-200), color-mix(in oklab, var(--color-green-500) 38%, #131829));
+    --border-color-green-300: light-dark(var(--color-green-300), color-mix(in oklab, var(--color-green-500) 50%, #131829));
+    --text-color-purple-300: light-dark(var(--color-purple-800), var(--color-purple-300));
+    --text-color-purple-400: light-dark(var(--color-purple-800), var(--color-purple-400));
+    --text-color-purple-500: light-dark(var(--color-purple-700), var(--color-purple-500));
+    --text-color-purple-600: light-dark(var(--color-purple-700), var(--color-purple-400));
+    --text-color-purple-700: light-dark(var(--color-purple-700), var(--color-purple-300));
+    --text-color-purple-800: light-dark(var(--color-purple-800), var(--color-purple-300));
+    --text-color-purple-900: light-dark(var(--color-purple-900), var(--color-purple-200));
+    --text-color-purple-950: light-dark(var(--color-purple-950), var(--color-purple-100));
+    --background-color-purple-50: light-dark(var(--color-purple-50), color-mix(in oklab, var(--color-purple-500) 14%, #131829));
+    --background-color-purple-100: light-dark(var(--color-purple-100), color-mix(in oklab, var(--color-purple-500) 24%, #131829));
+    --border-color-purple-100: light-dark(var(--color-purple-100), color-mix(in oklab, var(--color-purple-500) 28%, #131829));
+    --border-color-purple-200: light-dark(var(--color-purple-200), color-mix(in oklab, var(--color-purple-500) 38%, #131829));
+    --border-color-purple-300: light-dark(var(--color-purple-300), color-mix(in oklab, var(--color-purple-500) 50%, #131829));
+    --text-color-red-300: light-dark(var(--color-red-800), var(--color-red-300));
+    --text-color-red-400: light-dark(var(--color-red-800), var(--color-red-400));
+    --text-color-red-500: light-dark(var(--color-red-700), var(--color-red-500));
+    --text-color-red-600: light-dark(var(--color-red-700), var(--color-red-400));
+    --text-color-red-700: light-dark(var(--color-red-700), var(--color-red-300));
+    --text-color-red-800: light-dark(var(--color-red-800), var(--color-red-300));
+    --text-color-red-900: light-dark(var(--color-red-900), var(--color-red-200));
+    --text-color-red-950: light-dark(var(--color-red-950), var(--color-red-100));
+    --background-color-red-50: light-dark(var(--color-red-50), color-mix(in oklab, var(--color-red-500) 14%, #131829));
+    --background-color-red-100: light-dark(var(--color-red-100), color-mix(in oklab, var(--color-red-500) 24%, #131829));
+    --border-color-red-100: light-dark(var(--color-red-100), color-mix(in oklab, var(--color-red-500) 28%, #131829));
+    --border-color-red-200: light-dark(var(--color-red-200), color-mix(in oklab, var(--color-red-500) 38%, #131829));
+    --border-color-red-300: light-dark(var(--color-red-300), color-mix(in oklab, var(--color-red-500) 50%, #131829));
+    --text-color-sky-300: light-dark(var(--color-sky-800), var(--color-sky-300));
+    --text-color-sky-400: light-dark(var(--color-sky-800), var(--color-sky-400));
+    --text-color-sky-500: light-dark(var(--color-sky-700), var(--color-sky-500));
+    --text-color-sky-600: light-dark(var(--color-sky-700), var(--color-sky-400));
+    --text-color-sky-700: light-dark(var(--color-sky-700), var(--color-sky-300));
+    --text-color-sky-800: light-dark(var(--color-sky-800), var(--color-sky-300));
+    --text-color-sky-900: light-dark(var(--color-sky-900), var(--color-sky-200));
+    --text-color-sky-950: light-dark(var(--color-sky-950), var(--color-sky-100));
+    --background-color-sky-50: light-dark(var(--color-sky-50), color-mix(in oklab, var(--color-sky-500) 14%, #131829));
+    --background-color-sky-100: light-dark(var(--color-sky-100), color-mix(in oklab, var(--color-sky-500) 24%, #131829));
+    --border-color-sky-100: light-dark(var(--color-sky-100), color-mix(in oklab, var(--color-sky-500) 28%, #131829));
+    --border-color-sky-200: light-dark(var(--color-sky-200), color-mix(in oklab, var(--color-sky-500) 38%, #131829));
+    --border-color-sky-300: light-dark(var(--color-sky-300), color-mix(in oklab, var(--color-sky-500) 50%, #131829));
+    --text-color-teal-300: light-dark(var(--color-teal-800), var(--color-teal-300));
+    --text-color-teal-400: light-dark(var(--color-teal-800), var(--color-teal-400));
+    --text-color-teal-500: light-dark(var(--color-teal-700), var(--color-teal-500));
+    --text-color-teal-600: light-dark(var(--color-teal-700), var(--color-teal-400));
+    --text-color-teal-700: light-dark(var(--color-teal-700), var(--color-teal-300));
+    --text-color-teal-800: light-dark(var(--color-teal-800), var(--color-teal-300));
+    --text-color-teal-900: light-dark(var(--color-teal-900), var(--color-teal-200));
+    --text-color-teal-950: light-dark(var(--color-teal-950), var(--color-teal-100));
+    --background-color-teal-50: light-dark(var(--color-teal-50), color-mix(in oklab, var(--color-teal-500) 14%, #131829));
+    --background-color-teal-100: light-dark(var(--color-teal-100), color-mix(in oklab, var(--color-teal-500) 24%, #131829));
+    --border-color-teal-100: light-dark(var(--color-teal-100), color-mix(in oklab, var(--color-teal-500) 28%, #131829));
+    --border-color-teal-200: light-dark(var(--color-teal-200), color-mix(in oklab, var(--color-teal-500) 38%, #131829));
+    --border-color-teal-300: light-dark(var(--color-teal-300), color-mix(in oklab, var(--color-teal-500) 50%, #131829));
+    --text-color-violet-300: light-dark(var(--color-violet-800), var(--color-violet-300));
+    --text-color-violet-400: light-dark(var(--color-violet-800), var(--color-violet-400));
+    --text-color-violet-500: light-dark(var(--color-violet-700), var(--color-violet-500));
+    --text-color-violet-600: light-dark(var(--color-violet-700), var(--color-violet-400));
+    --text-color-violet-700: light-dark(var(--color-violet-700), var(--color-violet-300));
+    --text-color-violet-800: light-dark(var(--color-violet-800), var(--color-violet-300));
+    --text-color-violet-900: light-dark(var(--color-violet-900), var(--color-violet-200));
+    --text-color-violet-950: light-dark(var(--color-violet-950), var(--color-violet-100));
+    --background-color-violet-50: light-dark(var(--color-violet-50), color-mix(in oklab, var(--color-violet-500) 14%, #131829));
+    --background-color-violet-100: light-dark(var(--color-violet-100), color-mix(in oklab, var(--color-violet-500) 24%, #131829));
+    --border-color-violet-100: light-dark(var(--color-violet-100), color-mix(in oklab, var(--color-violet-500) 28%, #131829));
+    --border-color-violet-200: light-dark(var(--color-violet-200), color-mix(in oklab, var(--color-violet-500) 38%, #131829));
+    --border-color-violet-300: light-dark(var(--color-violet-300), color-mix(in oklab, var(--color-violet-500) 50%, #131829));
+    --text-color-primary-300: light-dark(var(--color-primary-800), var(--color-primary-300));
+    --text-color-primary-400: light-dark(var(--color-primary-800), var(--color-primary-400));
+    --text-color-primary-500: light-dark(var(--color-primary-700), var(--color-primary-500));
+    --text-color-primary-600: light-dark(var(--color-primary-700), var(--color-primary-400));
+    --text-color-primary-700: light-dark(var(--color-primary-700), var(--color-primary-300));
+    --text-color-primary-800: light-dark(var(--color-primary-800), var(--color-primary-300));
+    --text-color-primary-900: light-dark(var(--color-primary-900), var(--color-primary-200));
+    --text-color-primary-950: light-dark(var(--color-primary-950), var(--color-primary-100));
+    --background-color-primary-50: light-dark(var(--color-primary-50), color-mix(in oklab, var(--color-primary-500) 14%, #131829));
+    --background-color-primary-100: light-dark(var(--color-primary-100), color-mix(in oklab, var(--color-primary-500) 24%, #131829));
+    --border-color-primary-100: light-dark(var(--color-primary-100), color-mix(in oklab, var(--color-primary-500) 28%, #131829));
+    --border-color-primary-200: light-dark(var(--color-primary-200), color-mix(in oklab, var(--color-primary-500) 38%, #131829));
+    --border-color-primary-300: light-dark(var(--color-primary-300), color-mix(in oklab, var(--color-primary-500) 50%, #131829));
+    --text-color-secondary-300: light-dark(var(--color-secondary-800), var(--color-secondary-300));
+    --text-color-secondary-400: light-dark(var(--color-secondary-800), var(--color-secondary-400));
+    --text-color-secondary-500: light-dark(var(--color-secondary-700), var(--color-secondary-500));
+    --text-color-secondary-600: light-dark(var(--color-secondary-700), var(--color-secondary-400));
+    --text-color-secondary-700: light-dark(var(--color-secondary-700), var(--color-secondary-300));
+    --text-color-secondary-800: light-dark(var(--color-secondary-800), var(--color-secondary-300));
+    --text-color-secondary-900: light-dark(var(--color-secondary-900), var(--color-secondary-200));
+    --text-color-secondary-950: light-dark(var(--color-secondary-950), var(--color-secondary-100));
+    --background-color-secondary-50: light-dark(var(--color-secondary-50), color-mix(in oklab, var(--color-secondary-500) 14%, #131829));
+    --background-color-secondary-100: light-dark(var(--color-secondary-100), color-mix(in oklab, var(--color-secondary-500) 24%, #131829));
+    --border-color-secondary-100: light-dark(var(--color-secondary-100), color-mix(in oklab, var(--color-secondary-500) 28%, #131829));
+    --border-color-secondary-200: light-dark(var(--color-secondary-200), color-mix(in oklab, var(--color-secondary-500) 38%, #131829));
+    --border-color-secondary-300: light-dark(var(--color-secondary-300), color-mix(in oklab, var(--color-secondary-500) 50%, #131829));
+    --text-color-accent-300: light-dark(var(--color-accent-900), var(--color-accent-300));
+    --text-color-accent-400: light-dark(var(--color-accent-900), var(--color-accent-400));
+    --text-color-accent-500: light-dark(var(--color-accent-900), var(--color-accent-500));
+    --text-color-accent-600: light-dark(var(--color-accent-800), var(--color-accent-400));
+    --text-color-accent-700: light-dark(var(--color-accent-700), var(--color-accent-300));
+    --text-color-accent-800: light-dark(var(--color-accent-800), var(--color-accent-300));
+    --text-color-accent-900: light-dark(var(--color-accent-900), var(--color-accent-200));
+    --text-color-accent-950: light-dark(var(--color-accent-950), var(--color-accent-100));
+    --background-color-accent-50: light-dark(var(--color-accent-50), color-mix(in oklab, var(--color-accent-500) 14%, #131829));
+    --background-color-accent-100: light-dark(var(--color-accent-100), color-mix(in oklab, var(--color-accent-500) 24%, #131829));
+    --border-color-accent-100: light-dark(var(--color-accent-100), color-mix(in oklab, var(--color-accent-500) 28%, #131829));
+    --border-color-accent-200: light-dark(var(--color-accent-200), color-mix(in oklab, var(--color-accent-500) 38%, #131829));
+    --border-color-accent-300: light-dark(var(--color-accent-300), color-mix(in oklab, var(--color-accent-500) 50%, #131829));
+}
+
+/* Pemilih tampilan */
+.theme-switch,
+.staff-panel .theme-switch {
+    width: auto;
+    min-height: 2.75rem;
+    padding: 0.375rem 1.75rem 0.375rem 0.75rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 0.625rem;
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+}

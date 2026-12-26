@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\Enums\AccountStatus;
 use App\Enums\AccountType;
 use App\Enums\AdmissionPeriodStatus;
+use App\Enums\DocumentVerificationStatus;
 use App\Enums\RegistrationStatus;
 use App\Models\AdmissionPeriod;
 use App\Models\AdmissionPeriodProgram;
@@ -19,11 +20,14 @@ use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Role;
+use Tests\Support\P07ReadyRegistration;
 use Tests\TestCase;
 
 class AdminDashboardTest extends TestCase
 {
-    use RefreshDatabase;
+    use P07ReadyRegistration, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -41,7 +45,7 @@ class AdminDashboardTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Dashboard Admin PPDB');
-        $response->assertSee('Ruang Kerja Operasional');
+        $response->assertSee('Pekerjaan hari ini');
         $response->assertSee($period->name);
         $response->assertSee('TP '.$period->academic_year);
         $response->assertSee('Statistik Pendaftaran Periode Ini');
@@ -108,6 +112,61 @@ class AdminDashboardTest extends TestCase
         $trend = $response->viewData('submissionTrend');
         $this->assertCount(7, $trend);
         $this->assertSame(1, collect($trend)->sum('count'));
+    }
+
+    public function test_latest_submissions_offer_a_whatsapp_chat_only_to_staff_who_may_view_applicants(): void
+    {
+        $period = $this->createActivePeriod();
+        $program = Program::factory()->create(['code' => 'REGULER', 'name' => 'Program Reguler']);
+        $periodProgram = AdmissionPeriodProgram::factory()->create([
+            'admission_period_id' => $period->id,
+            'program_id' => $program->id,
+            'is_active' => true,
+        ]);
+        $this->createRegistration($period, $periodProgram, RegistrationStatus::SUBMITTED, 'Siswa Terbaru', now());
+        User::query()->where('account_type', AccountType::APPLICANT)->update(['phone' => '081298765432']);
+        $admin = $this->createAdminUser('admin_ppdb');
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('href="https://wa.me/6281298765432"', false);
+
+        Role::findByName('admin_ppdb')->revokePermissionTo('view_applicants');
+
+        $this->actingAs($admin->fresh())->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Siswa Terbaru')
+            ->assertDontSee('wa.me');
+    }
+
+    public function test_work_queue_matches_the_verification_page_and_lists_the_oldest_ready_first(): void
+    {
+        Storage::fake('ppdb_private');
+        $newer = $this->readyRegistration(['submitted_at' => now()->subHour()]);
+        $older = $this->readyRegistration(['submitted_at' => now()->subHours(2)]);
+        $returned = $this->readyRegistration();
+        $returned->forceFill(['review_returned_at' => now()])->save();
+        $rejected = $this->readyRegistration();
+        Registration::query()->whereKey($rejected->id)->update(['pathway' => 'prestasi']);
+        $rejected->documents()->update(['verification_status' => DocumentVerificationStatus::REJECTED]);
+        $approved = $this->readyRegistration();
+        $approved->documents()->update(['verification_status' => DocumentVerificationStatus::APPROVED]);
+        $approved->forceFill(['verified_at' => now()])->save();
+        $unreadable = $this->readyRegistration();
+        $unreadable->consent()->delete();
+        $admin = $this->createAdminUser('admin_ppdb');
+
+        $response = $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
+
+        $this->assertSame(['ready' => 2, 'correction' => 2, 'blocked' => 1, 'completed' => 1], $response->viewData('work'));
+        $this->assertSame([$older->id, $newer->id], $response->viewData('nextReviews')->modelKeys());
+        $this->assertSame(1, $response->viewData('stats')['undangan']);
+        $this->assertSame(5, $response->viewData('stats')['umum']);
+
+        $all = $this->get(route('admin.document-verification.index'))->assertOk();
+        $this->assertSame($response->viewData('work'), $all->viewData('queueCounts'));
+        $filtered = $this->get(route('admin.document-verification.index', ['queue' => 'ready']))->assertOk();
+        $this->assertSame([$older->id, $newer->id], $filtered->viewData('registrations')->getCollection()->pluck('id')->all());
     }
 
     public function test_admin_without_view_dashboard_permission_is_forbidden(): void

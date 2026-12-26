@@ -17,22 +17,6 @@
 
     <div class="space-y-6">
         {{-- Flash Messages --}}
-        @if (session('success'))
-            <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-800 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                    <span>{{ session('success') }}</span>
-                </div>
-            </div>
-        @endif
-        @if (session('error'))
-            <div class="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-800 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <span>{{ session('error') }}</span>
-                </div>
-            </div>
-        @endif
         @if ($errors->any())
             <div class="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-800 space-y-1">
                 <div class="font-bold flex items-center gap-2">
@@ -106,7 +90,7 @@
                     {{-- Daftar Kriteria Penilaian --}}
                     <div class="p-5 sm:p-6">
                         <div class="overflow-x-auto">
-                            <table class="min-w-full text-sm divide-y divide-gray-100">
+                            <table class="table-cards min-w-full text-sm divide-y divide-gray-100">
                                 <thead class="bg-gray-50 text-left text-xs uppercase text-gray-500 font-semibold tracking-wider">
                                     <tr>
                                         <th class="px-4 py-2.5 w-12 text-center">Urutan</th>
@@ -121,31 +105,31 @@
                                 <tbody class="divide-y divide-gray-100 bg-white">
                                     @forelse ($stage->criteria as $criterion)
                                         <tr class="hover:bg-gray-50/50">
-                                            <td class="px-4 py-3 text-center text-xs font-bold text-gray-500 tabular-nums">
+                                            <td data-label="Urutan" class="px-4 py-3 text-center text-xs font-bold text-gray-500 tabular-nums">
                                                 #{{ $criterion->sort_order }}
                                             </td>
-                                            <td class="px-4 py-3 font-semibold text-gray-900">
+                                            <td data-label="Nama Poin Penilaian" class="px-4 py-3 font-semibold text-gray-900">
                                                 {{ $criterion->title }}
                                             </td>
-                                            <td class="px-4 py-3 text-xs text-gray-500 max-w-md">
+                                            <td data-label="Deskripsi / Indikator" class="px-4 py-3 text-xs text-gray-500 max-w-md">
                                                 {{ $criterion->description ?: '-' }}
                                             </td>
-                                            <td class="px-4 py-3 text-center text-xs font-mono text-gray-700 tabular-nums">
+                                            <td data-label="Rentang Skor" class="px-4 py-3 text-center text-xs font-mono text-gray-700 tabular-nums">
                                                 {{ $criterion->min_score }} – {{ $criterion->max_score }}
                                             </td>
-                                            <td class="px-4 py-3 text-center">
+                                            <td data-label="Status" class="px-4 py-3 text-center">
                                                 @if ($criterion->is_active)
                                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Aktif</span>
                                                 @else
                                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-600">Nonaktif</span>
                                                 @endif
                                             </td>
-                                            <td class="px-4 py-3 text-center text-xs text-gray-600 tabular-nums">
+                                            <td data-label="Riwayat" class="px-4 py-3 text-center text-xs text-gray-600 tabular-nums">
                                                 <span class="px-2 py-0.5 rounded bg-gray-50 border border-gray-200">
                                                     {{ $criterion->scores_count }} nilai
                                                 </span>
                                             </td>
-                                            <td class="px-4 py-3 text-right text-xs font-medium space-x-2 whitespace-nowrap">
+                                            <td data-actions class="px-4 py-3 text-right text-xs font-medium space-x-2 whitespace-nowrap">
                                                 <button
                                                     type="button"
                                                     onclick="openEditCriterionModal({{ json_encode($criterion) }})"

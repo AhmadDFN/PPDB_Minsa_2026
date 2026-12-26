@@ -10,7 +10,8 @@ class OverrideInterviewScoreRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user() !== null && $this->user()->can('override_interview_scores');
+        return $this->user()?->canManageInterviewScores() === true
+            && $this->user()->can('override_interview_scores');
     }
 
     /**

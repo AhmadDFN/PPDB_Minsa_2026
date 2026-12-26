@@ -4,18 +4,21 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="{{ $metaDescription ?? 'Portal Pendaftaran Peserta Didik Baru (PPDBM) Mandiri MIN 1 Kota Madiun Tahun Ajaran 2026/2027.' }}">
+    <meta name="description" content="{{ $metaDescription ?? 'Portal Pendaftaran Peserta Didik Baru ('.\App\Models\SystemSetting::getShortName().') Mandiri MIN 1 Kota Madiun.' }}">
 
-    <title>{{ isset($title) ? $title . ' — ' : '' }}Portal Pendaftar — MIN 1 Kota Madiun</title>
+    <title>{{ isset($title) ? $title . ' — ' : '' }}Portal Pendaftar — {{ \App\Models\SystemSetting::getInstitutionName() }}</title>
 
     <link rel="icon" type="image/png" href="{{ asset('images/logo-minsatama.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/logo-minsatama.png') }}">
 
+    @include('partials.theme-head')
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {{-- Pindah halaman terasa menyambung di browser yang mendukung; yang lain memuat seperti biasa. --}}
+    <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
     @stack('styles')
 </head>
-<body class="bg-[#0A0E1A] text-[#F0F4F8] antialiased min-h-screen flex flex-col font-sans selection:bg-primary-600 selection:text-white">
+<body class="applicant-portal bg-canvas text-text-primary antialiased min-h-screen flex flex-col font-sans selection:bg-primary-600 selection:text-white">
     {{-- Skip to main content for accessibility --}}
     <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 btn btn-primary">
         Langsung ke konten utama
@@ -25,7 +28,7 @@
     <x-navigation.applicant-navbar />
 
     {{-- Global Flash Messages --}}
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full mt-6">
+    <div class="ap-flash">
         @if (session('success'))
             <x-ui.alert type="success" dismissible>
                 {{ session('success') }}
@@ -57,28 +60,14 @@
     </main>
 
     {{-- Dedicated Applicant Footer --}}
-    <footer class="bg-[#060912] border-t border-white/5 text-[#8892A8] mt-auto text-xs">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <div class="w-7 h-7 rounded-lg bg-primary-600/20 text-primary-400 border border-primary-600/30 flex items-center justify-center font-bold text-xs">
-                        M1
-                    </div>
-                    <div>
-                        <span class="font-bold text-[#F0F4F8]">PPDBM MIN 1 Kota Madiun</span>
-                        <span class="text-[#4A5378] text-[11px] block sm:inline sm:ml-2">Portal Calon Siswa Baru T.A. {{ $activePeriod->academic_year ?? '2026/2027' }}</span>
-                    </div>
-                </div>
-
-                <div class="text-center sm:text-right text-[11px] text-[#8892A8] space-y-1">
-                    <p>
-                        Pelayanan Loket PTSP: <span class="font-semibold text-[#F0F4F8]">Senin - Jumat, 07.00 - 15.00 WIB</span>
-                    </p>
-                    <p class="text-[#4A5378]">
-                        Keamanan Kriptografis NIK &bull; &copy; {{ date('Y') }} MIN 1 Kota Madiun
-                    </p>
-                </div>
+    <footer class="ap-foot">
+        <div class="in">
+            <img src="{{ asset('images/logo-minsatama.png') }}" alt="" width="52" height="52">
+            <div class="t">
+                <b>Butuh bantuan? Datang ke loket PTSP</b>
+                Senin sampai Jumat, pukul 07.00 sampai 15.00 WIB.
             </div>
+            <div class="cp">&copy; {{ date('Y') }} MIN 1 Kota Madiun</div>
         </div>
     </footer>
 

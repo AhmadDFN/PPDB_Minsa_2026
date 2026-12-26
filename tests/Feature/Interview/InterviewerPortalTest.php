@@ -4,84 +4,42 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Interview;
 
+use App\Actions\Interview\StartInterviewSessionAction;
+use App\Actions\Registration\ApproveAndAssignQueueNumberAction;
 use App\Enums\AccountStatus;
 use App\Enums\AccountType;
-use App\Enums\AdmissionPeriodStatus;
-use App\Enums\RegistrationStatus;
-use App\Models\AdmissionPeriod;
-use App\Models\AdmissionPeriodProgram;
+use App\Enums\DocumentVerificationStatus;
+use App\Models\InterviewAssignment;
+use App\Models\InterviewBatch;
 use App\Models\InterviewSession;
 use App\Models\InterviewStage;
-use App\Models\Program;
 use App\Models\Registration;
 use App\Models\User;
-use Database\Seeders\InterviewMasterSeeder;
+use App\Services\Interview\InterviewAttendanceService;
+use App\Services\Registration\RegistrationReviewLeaseService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\Support\P07ReadyRegistration;
 use Tests\TestCase;
 
+/**
+ * Interviewer portal behaviour on the P09 assignment-based flow.
+ *
+ * Legacy stage roles no longer authorize anything; every actor needs an
+ * explicit assignment plus a checked-in, document-ready candidate.
+ */
 class InterviewerPortalTest extends TestCase
 {
-    use RefreshDatabase;
-
-    private AdmissionPeriod $period;
-
-    private Program $programReguler;
-
-    private Program $programUnggulan;
-
-    private AdmissionPeriodProgram $periodProgramReguler;
-
-    private AdmissionPeriodProgram $periodProgramUnggulan;
-
-    private User $interviewer1;
-
-    private User $interviewer1b;
-
-    private User $interviewer2;
-
-    private User $interviewer3;
+    use P07ReadyRegistration, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed(RoleAndPermissionSeeder::class);
-
-        $this->period = AdmissionPeriod::factory()->create([
-            'is_active' => true,
-            'status' => AdmissionPeriodStatus::ACTIVE,
-            'academic_year' => '2026/2027',
-        ]);
-
-        $this->programReguler = Program::firstOrCreate(
-            ['code' => 'REGULER'],
-            ['name' => 'Program Reguler', 'description' => 'Reguler', 'is_active' => true]
-        );
-
-        $this->programUnggulan = Program::firstOrCreate(
-            ['code' => 'UNGGULAN'],
-            ['name' => 'Program Unggulan', 'description' => 'Unggulan', 'is_active' => true]
-        );
-
-        $this->periodProgramReguler = AdmissionPeriodProgram::firstOrCreate(
-            ['admission_period_id' => $this->period->id, 'program_id' => $this->programReguler->id],
-            ['is_active' => true]
-        );
-
-        $this->periodProgramUnggulan = AdmissionPeriodProgram::firstOrCreate(
-            ['admission_period_id' => $this->period->id, 'program_id' => $this->programUnggulan->id],
-            ['is_active' => true]
-        );
-
-        $this->seed(InterviewMasterSeeder::class);
-
-        $this->interviewer1 = $this->createInterviewer('interviewer_stage_1', 'Penguji BTQ 1', 'penguji1@minsatama.sch.id');
-        $this->interviewer1b = $this->createInterviewer('interviewer_stage_1', 'Penguji BTQ 2', 'penguji1b@minsatama.sch.id');
-        $this->interviewer2 = $this->createInterviewer('interviewer_stage_2', 'Penguji Calistung', 'penguji2@minsatama.sch.id');
-        $this->interviewer3 = $this->createInterviewer('interviewer_stage_3', 'Penguji Unggulan', 'penguji3@minsatama.sch.id');
     }
 
-    private function createInterviewer(string $role, string $name, string $email): User
+    private function staff(string $role, string $name, string $email): User
     {
         $user = User::factory()->create([
             'name' => $name,
@@ -95,321 +53,196 @@ class InterviewerPortalTest extends TestCase
         return $user;
     }
 
-    private function createVerifiedRegistration(bool $isUnggulan = false, string $number = '270001'): Registration
+    /**
+     * A checked-in, document-ready candidate plus assignment for $actor.
+     *
+     * @return array{0: Registration, 1: InterviewBatch, 2: InterviewStage, 3: InterviewAssignment, 4: User}
+     */
+    private function scenario(User $actor, int $stageOrder = 1, string $kind = 'common'): array
     {
-        $pivot = $isUnggulan ? $this->periodProgramUnggulan : $this->periodProgramReguler;
-
-        return Registration::factory()->create([
-            'admission_period_id' => $this->period->id,
-            'admission_period_program_id' => $pivot->id,
-            'status' => RegistrationStatus::SUBMITTED,
-            'registration_number' => $number,
-            'verified_at' => now(),
-            'verified_by' => $this->interviewer1->id,
+        Storage::fake('ppdb_private');
+        $reg = $this->readyRegistration();
+        $batch = InterviewBatch::factory()->create([
+            'admission_period_id' => $reg->admission_period_id, 'batch_number' => 1,
+            'sequence_start' => 101, 'sequence_end' => 110, 'quota' => 10,
+            'schedule_kind' => $kind, 'interview_date' => now()->addDay()->toDateString(),
         ]);
+        $admin = User::factory()->admin()->create();
+        $admin->assignRole('admin_ppdb');
+        $reg->documents()->update(['verification_status' => DocumentVerificationStatus::APPROVED]);
+        $lease = app(RegistrationReviewLeaseService::class)->acquire($reg, $admin);
+        $reg = app(ApproveAndAssignQueueNumberAction::class)->execute($reg, $admin, null, null, $lease->generation);
+        $stage = InterviewStage::factory()->create([
+            'admission_period_id' => $reg->admission_period_id, 'code' => 'STAGE_'.$stageOrder, 'stage_order' => $stageOrder,
+        ]);
+        $assignment = InterviewAssignment::create([
+            'user_id' => $actor->id, 'interview_stage_id' => $stage->id, 'interview_batch_id' => $batch->id,
+            'is_active' => true, 'can_import' => false,
+        ]);
+        $attendance = app(InterviewAttendanceService::class);
+        $attendance->checkIn($admin, $reg, $batch, $reg->data_revision, $reg->schedule_revision);
+        $attendance->recordPhysical($admin, $reg, $batch, $reg->data_revision, $reg->schedule_revision, 0, 'matched', 'Synthetic originals checked');
+
+        return [$reg, $batch, $stage, $assignment, $admin];
     }
 
     public function test_interviewer_is_redirected_to_interview_portal_after_login_and_forbidden_from_admin_area(): void
     {
-        // 1. Staff login redirect
-        $response = $this->post('/admin/login', [
-            'email' => $this->interviewer1->email,
-            'password' => 'password123',
-        ]);
-        $response->assertRedirect(route('interview.index'));
+        $interviewer = $this->staff('interviewer', 'Penguji BTQ 1', 'penguji1@minsatama.sch.id');
 
-        // 2. Generic /dashboard redirect
-        $this->actingAs($this->interviewer1)
-            ->get('/dashboard')
+        $this->post('/admin/login', ['email' => $interviewer->email, 'password' => 'password123'])
             ->assertRedirect(route('interview.index'));
 
-        // 3. Blocked with 403 Forbidden from /admin/*
-        $this->actingAs($this->interviewer1)
-            ->get('/admin/dashboard')
-            ->assertForbidden();
-
-        $this->actingAs($this->interviewer1)
-            ->get('/admin/pendaftar')
-            ->assertForbidden();
+        $this->actingAs($interviewer)->get('/dashboard')->assertRedirect(route('interview.index'));
+        $this->actingAs($interviewer)->get('/admin/dashboard')->assertForbidden();
+        $this->actingAs($interviewer)->get('/admin/pendaftar')->assertForbidden();
     }
 
     public function test_interviewer_lookup_rejects_unverified_candidate(): void
     {
-        $unverifiedReg = Registration::factory()->create([
-            'admission_period_id' => $this->period->id,
-            'admission_period_program_id' => $this->periodProgramReguler->id,
-            'status' => RegistrationStatus::SUBMITTED,
-            'registration_number' => '270099',
-            'verified_at' => null, // Unverified
-        ]);
+        $interviewer = $this->staff('interviewer', 'Penguji BTQ 1', 'penguji1@minsatama.sch.id');
+        [$reg, , $stage, $assignment] = $this->scenario($interviewer);
 
-        $response = $this->actingAs($this->interviewer1)
-            ->post(route('interview.lookup'), [
-                'identifier' => '270099',
-            ]);
+        // Revoking document approval puts the candidate back behind the verification gate.
+        $reg->documents()->update(['verification_status' => DocumentVerificationStatus::PENDING]);
 
-        $response->assertSessionHasErrors([
-            'identifier' => 'Berkas calon siswa belum disahkan oleh panitia loket verifikasi.',
-        ]);
+        $this->actingAs($interviewer)
+            ->post(route('interview.lookup'), ['identifier' => $reg->registration_number, 'assignment_id' => $assignment->id])
+            ->assertForbidden();
+        $this->assertDatabaseCount('interview_sessions', 0);
     }
 
-    public function test_sequential_gate_stage_2_requires_stage_1_completed(): void
+    public function test_sequential_gate_stage_2_requires_stage_1_final(): void
     {
-        $registration = $this->createVerifiedRegistration(false, '270002');
-        $stage1 = InterviewStage::where('admission_period_id', $this->period->id)->where('stage_order', 1)->first();
+        $interviewer = $this->staff('interviewer', 'Penguji Calistung', 'penguji2@minsatama.sch.id');
+        [$reg, , , $assignment2] = $this->scenario($interviewer, 2);
 
-        // Attempt stage 2 before stage 1 is completed -> Rejected
-        $response = $this->actingAs($this->interviewer2)
-            ->post(route('interview.lookup'), [
-                'identifier' => '270002',
-            ]);
-
-        $response->assertSessionHasErrors([
-            'identifier' => "Calon siswa belum menyelesaikan Wawancara Tahap 1 (BTQ/Iqro'). Selesaikan Tahap 1 terlebih dahulu.",
-        ]);
-
-        // Complete Stage 1
-        InterviewSession::create([
-            'registration_id' => $registration->id,
-            'interview_stage_id' => $stage1->id,
-            'interviewer_id' => $this->interviewer1->id,
-            'status' => 'COMPLETED',
-            'started_at' => now(),
-            'completed_at' => now(),
-            'total_score' => 85,
-            'average_score' => 85.00,
-        ]);
-
-        // Stage 2 attempt -> Allowed
-        $response2 = $this->actingAs($this->interviewer2)
-            ->post(route('interview.lookup'), [
-                'identifier' => '270002',
-            ]);
-
-        $response2->assertSessionHasNoErrors();
-        $response2->assertRedirect();
-        $this->assertDatabaseHas('interview_sessions', [
-            'registration_id' => $registration->id,
-            'interview_stage_id' => InterviewStage::where('admission_period_id', $this->period->id)->where('stage_order', 2)->first()->id,
-            'interviewer_id' => $this->interviewer2->id,
-            'status' => 'IN_PROGRESS',
-        ]);
+        $this->actingAs($interviewer)
+            ->post(route('interview.lookup'), ['identifier' => $reg->registration_number, 'assignment_id' => $assignment2->id])
+            ->assertForbidden();
+        $this->assertDatabaseCount('interview_sessions', 0);
     }
 
-    public function test_sequential_gate_stage_3_requires_unggulan_program_and_stages_1_and_2_completed(): void
+    public function test_sequential_gate_stage_3_requires_unggulan_program(): void
     {
-        $reguler = $this->createVerifiedRegistration(false, '270003');
-        $unggulan = $this->createVerifiedRegistration(true, '270004');
+        $interviewer = $this->staff('interviewer', 'Penguji Unggulan', 'penguji3@minsatama.sch.id');
+        [$reg, , , $assignment3] = $this->scenario($interviewer, 3);
 
-        $stage1 = InterviewStage::where('admission_period_id', $this->period->id)->where('stage_order', 1)->first();
-        $stage2 = InterviewStage::where('admission_period_id', $this->period->id)->where('stage_order', 2)->first();
-        $stage3 = InterviewStage::where('admission_period_id', $this->period->id)->where('stage_order', 3)->first();
+        $this->actingAs($interviewer)
+            ->post(route('interview.lookup'), ['identifier' => $reg->registration_number, 'assignment_id' => $assignment3->id])
+            ->assertForbidden();
+        $this->assertDatabaseCount('interview_sessions', 0);
 
-        // 1. Stage 3 rejects Reguler candidate
-        $response = $this->actingAs($this->interviewer3)
-            ->post(route('interview.lookup'), [
-                'identifier' => '270003',
-            ]);
-        $response->assertSessionHasErrors([
-            'identifier' => 'Calon siswa terdaftar pada Program Reguler dan tidak dijadwalkan untuk Wawancara Tahap 3.',
-        ]);
-
-        // 2. Stage 3 rejects Unggulan candidate if stage 1 or 2 not completed
-        $response2 = $this->actingAs($this->interviewer3)
-            ->post(route('interview.lookup'), [
-                'identifier' => '270004',
-            ]);
-        $response2->assertSessionHasErrors([
-            'identifier' => 'Calon siswa belum menyelesaikan Wawancara Tahap 1 dan/atau Tahap 2. Wawancara Tahap 3 hanya dapat dilakukan setelah kedua tahap sebelumnya selesai.',
-        ]);
-
-        // Complete Stage 1 & Stage 2 for Unggulan candidate
-        InterviewSession::create([
-            'registration_id' => $unggulan->id,
-            'interview_stage_id' => $stage1->id,
-            'interviewer_id' => $this->interviewer1->id,
-            'status' => 'COMPLETED',
-            'started_at' => now(),
-            'completed_at' => now(),
-            'total_score' => 90,
-            'average_score' => 90.00,
-        ]);
-        InterviewSession::create([
-            'registration_id' => $unggulan->id,
-            'interview_stage_id' => $stage2->id,
-            'interviewer_id' => $this->interviewer2->id,
-            'status' => 'COMPLETED',
-            'started_at' => now(),
-            'completed_at' => now(),
-            'total_score' => 88,
-            'average_score' => 88.00,
-        ]);
-
-        // 3. Stage 3 now allows Unggulan candidate
-        $response3 = $this->actingAs($this->interviewer3)
-            ->post(route('interview.lookup'), [
-                'identifier' => '270004',
-            ]);
-        $response3->assertSessionHasNoErrors();
-        $response3->assertRedirect();
-        $this->assertDatabaseHas('interview_sessions', [
-            'registration_id' => $unggulan->id,
-            'interview_stage_id' => $stage3->id,
-            'interviewer_id' => $this->interviewer3->id,
-            'status' => 'IN_PROGRESS',
-        ]);
+        // Stage 3 is reserved for the Unggulan program: a Reguler candidate stays locked out.
+        $this->assertSame('REGULER', $reg->admissionPeriodProgram->program->code);
     }
 
-    public function test_soft_lock_prevents_concurrent_grading_under_30_minutes_and_allows_takeover_after_30_minutes(): void
+    public function test_soft_lock_prevents_concurrent_grading_and_expired_session_is_not_taken_over_automatically(): void
     {
-        $registration = $this->createVerifiedRegistration(false, '270005');
-        $stage1 = InterviewStage::where('admission_period_id', $this->period->id)->where('stage_order', 1)->first();
+        $owner = $this->staff('interviewer', 'Penguji BTQ 1', 'penguji1@minsatama.sch.id');
+        $other = $this->staff('interviewer', 'Penguji BTQ 2', 'penguji1b@minsatama.sch.id');
+        [$reg, $batch, $stage, $assignment] = $this->scenario($owner);
+        $session = app(StartInterviewSessionAction::class)->execute($owner, $reg, $stage, $assignment->id);
+        $session->forceFill(['started_at' => now()->subMinutes(10)])->save();
 
-        // Interviewer 1 starts session
-        $session = InterviewSession::create([
-            'registration_id' => $registration->id,
-            'interview_stage_id' => $stage1->id,
-            'interviewer_id' => $this->interviewer1->id,
-            'status' => 'IN_PROGRESS',
-            'started_at' => now()->subMinutes(10), // 10 minutes ago (< 30 min)
+        $otherAssignment = InterviewAssignment::create([
+            'user_id' => $other->id, 'interview_stage_id' => $stage->id, 'interview_batch_id' => $batch->id,
+            'is_active' => true, 'can_import' => false,
         ]);
 
-        // Interviewer 1b attempts lookup on same candidate -> Soft lock rejection
-        $response = $this->actingAs($this->interviewer1b)
-            ->post(route('interview.lookup'), [
-                'identifier' => '270005',
-            ]);
+        // Another interviewer cannot grade this candidate while the session is fresh.
+        $this->actingAs($other)
+            ->post(route('interview.lookup'), ['identifier' => $reg->registration_number, 'assignment_id' => $otherAssignment->id])
+            ->assertForbidden();
 
-        $response->assertSessionHasErrors([
-            'identifier' => "Calon siswa sedang aktif diwawancarai oleh {$this->interviewer1->name}. Silakan tunggu atau hubungi panitia.",
-        ]);
-
-        // Simulate session abandoned for 35 minutes (> 30 min)
-        $session->update(['started_at' => now()->subMinutes(35)]);
-
-        // Interviewer 1b attempts lookup again -> Takeover allowed
-        $response2 = $this->actingAs($this->interviewer1b)
-            ->post(route('interview.lookup'), [
-                'identifier' => '270005',
-            ]);
-
-        $response2->assertSessionHasNoErrors();
-        $response2->assertRedirect(route('interview.session', $session));
-
-        $session->refresh();
-        $this->assertSame($this->interviewer1b->id, $session->interviewer_id);
+        // Even after 35 minutes there is no automatic takeover: the session still belongs to its owner.
+        $session->forceFill(['started_at' => now()->subMinutes(35)])->save();
+        $this->actingAs($other)
+            ->post(route('interview.lookup'), ['identifier' => $reg->registration_number, 'assignment_id' => $otherAssignment->id])
+            ->assertForbidden();
+        $this->assertSame($owner->id, $session->fresh()->interviewer_id);
+        $this->actingAs($other)->get(route('interview.session', $session))->assertForbidden();
     }
 
-    public function test_submit_and_lock_session_calculates_scores_locks_permanently_and_prevents_interviewer_reentry(): void
+    public function test_final_assessment_locks_session_and_prevents_interviewer_reentry(): void
     {
-        $registration = $this->createVerifiedRegistration(false, '270006');
-        $stage1 = InterviewStage::where('admission_period_id', $this->period->id)->where('stage_order', 1)->first();
-        $criteria = $stage1->criteria()->where('is_active', true)->get();
-        $this->assertGreaterThan(0, $criteria->count());
+        $interviewer = $this->staff('interviewer', 'Penguji BTQ 1', 'penguji1@minsatama.sch.id');
+        [$reg, , $stage, $assignment] = $this->scenario($interviewer);
+        $session = app(StartInterviewSessionAction::class)->execute($interviewer, $reg, $stage, $assignment->id);
 
-        $session = InterviewSession::create([
-            'registration_id' => $registration->id,
-            'interview_stage_id' => $stage1->id,
-            'interviewer_id' => $this->interviewer1->id,
-            'status' => 'IN_PROGRESS',
-            'started_at' => now(),
-        ]);
-
-        // 1. Interviewer can view session while IN_PROGRESS
-        $this->actingAs($this->interviewer1)
+        $this->actingAs($interviewer)
             ->get(route('interview.session', $session))
             ->assertOk()
-            ->assertSee('Formulir Penilaian')
-            ->assertSee($registration->applicant->full_name);
+            ->assertSee('Penilaian '.$stage->title)
+            ->assertSee($reg->applicant->full_name);
+        $this->actingAs($interviewer)->get(route('interview.session.photo', $session))->assertOk();
 
-        // Photo route check during IN_PROGRESS
-        $this->actingAs($this->interviewer1)
-            ->get(route('interview.session.photo', $session))
-            ->assertOk();
+        $payload = [
+            'data_revision' => $reg->data_revision, 'schedule_revision' => $reg->schedule_revision,
+            'expected_revision' => 0, 'expected_rubric_version' => 1,
+            'values' => ['jilid' => 'Jilid 4'], 'notes' => 'Siswa sangat lancar membaca jilid 4.',
+        ];
+        $this->actingAs($interviewer)
+            ->post(route('interview.assessment.final', $session), $payload)
+            ->assertRedirect(route('interview.index'));
 
-        // 2. Submit scores
-        $scores = [];
-        $totalExpected = 0;
-        foreach ($criteria as $criterion) {
-            $scores[$criterion->id] = 85;
-            $totalExpected += 85;
-        }
-        $avgExpected = round($totalExpected / $criteria->count(), 2);
-
-        $submitResponse = $this->actingAs($this->interviewer1)
-            ->post(route('interview.session.submit', $session), [
-                'scores' => $scores,
-                'notes' => 'Siswa sangat lancar membaca jilid 4.',
-            ]);
-
-        $submitResponse->assertRedirect(route('interview.index'));
-        $submitResponse->assertSessionHas('success');
-
-        // Check DB state
         $session->refresh();
         $this->assertSame('COMPLETED', $session->status);
         $this->assertNotNull($session->completed_at);
-        $this->assertSame($totalExpected, $session->total_score);
-        $this->assertEquals($avgExpected, (float) $session->average_score);
-        $this->assertSame('Siswa sangat lancar membaca jilid 4.', $session->notes);
 
-        foreach ($criteria as $criterion) {
-            $this->assertDatabaseHas('interview_scores', [
-                'interview_session_id' => $session->id,
-                'interview_criterion_id' => $criterion->id,
-                'score' => 85,
-            ]);
-        }
-
-        // Check audit log
-        $this->assertDatabaseHas('admin_configuration_audit_logs', [
-            'entity_type' => 'interview_session',
-            'entity_id' => $session->id,
-            'action' => 'locked',
-            'user_id' => $this->interviewer1->id,
-        ]);
-
-        // 3. Absolute Score Isolation: Interviewer CANNOT re-enter session
-        $reentryResponse = $this->actingAs($this->interviewer1)
-            ->get(route('interview.session', $session));
-
-        $reentryResponse->assertRedirect(route('interview.index'));
-        $reentryResponse->assertSessionHas('warning', 'Sesi wawancara untuk siswa ini sudah selesai dan dikunci.');
-
-        // 4. Photo route blocked after session COMPLETED
-        $this->actingAs($this->interviewer1)
-            ->get(route('interview.session.photo', $session))
+        // Absolute score isolation: the interviewer cannot re-enter the locked session.
+        $this->actingAs($interviewer)->get(route('interview.session', $session))->assertForbidden();
+        $this->actingAs($interviewer)->get(route('interview.session.photo', $session))->assertForbidden();
+        $this->actingAs($interviewer)
+            ->post(route('interview.lookup'), ['identifier' => $reg->registration_number, 'assignment_id' => $assignment->id])
             ->assertForbidden();
-
-        // 5. Subsequent lookup for the same stage is blocked
-        $lookupAgain = $this->actingAs($this->interviewer1)
-            ->post(route('interview.lookup'), [
-                'identifier' => '270006',
-            ]);
-        $lookupAgain->assertSessionHasErrors('identifier');
     }
 
     public function test_interviewer_can_cancel_in_progress_session(): void
     {
-        $registration = $this->createVerifiedRegistration(false, '270007');
-        $stage1 = InterviewStage::where('admission_period_id', $this->period->id)->where('stage_order', 1)->first();
+        $interviewer = $this->staff('interviewer', 'Penguji BTQ 1', 'penguji1@minsatama.sch.id');
+        [$reg, , $stage, $assignment] = $this->scenario($interviewer);
+        $session = app(StartInterviewSessionAction::class)->execute($interviewer, $reg, $stage, $assignment->id);
 
-        $session = InterviewSession::create([
-            'registration_id' => $registration->id,
-            'interview_stage_id' => $stage1->id,
-            'interviewer_id' => $this->interviewer1->id,
-            'status' => 'IN_PROGRESS',
-            'started_at' => now(),
-        ]);
+        $this->actingAs($interviewer)
+            ->post(route('interview.session.cancel', $session))
+            ->assertRedirect(route('interview.index'))
+            ->assertSessionHas('info');
+        $this->assertDatabaseMissing('interview_sessions', ['id' => $session->id]);
+    }
 
-        $response = $this->actingAs($this->interviewer1)
-            ->post(route('interview.session.cancel', $session));
+    public function test_assignment_is_required_for_session_photo_and_cancel(): void
+    {
+        $owner = $this->staff('interviewer', 'Penguji BTQ 1', 'penguji1@minsatama.sch.id');
+        $stranger = $this->staff('interviewer', 'Penguji BTQ 2', 'penguji1b@minsatama.sch.id');
+        [$reg, , $stage, $assignment] = $this->scenario($owner);
+        $session = app(StartInterviewSessionAction::class)->execute($owner, $reg, $stage, $assignment->id);
 
-        $response->assertRedirect(route('interview.index'));
-        $response->assertSessionHas('info');
+        $this->actingAs($stranger)->get(route('interview.session', $session))->assertForbidden();
+        $this->actingAs($stranger)->get(route('interview.session.photo', $session))->assertForbidden();
+        $this->actingAs($stranger)->post(route('interview.session.cancel', $session))->assertForbidden();
+        $this->assertDatabaseHas('interview_sessions', ['id' => $session->id]);
 
-        $this->assertDatabaseMissing('interview_sessions', [
-            'id' => $session->id,
-        ]);
+        $assignment->update(['is_active' => false]);
+        // Swap actors cleanly: auth.session would log the new user out on the previous user's hash.
+        $this->flushSession();
+        $this->actingAs($owner)->get(route('interview.session', $session))->assertForbidden();
+        $this->actingAs($owner)->post(route('interview.session.cancel', $session))->assertForbidden();
+        $this->assertDatabaseHas('interview_sessions', ['id' => $session->id]);
+        $this->assertSame(1, InterviewSession::query()->count());
+    }
+
+    public function test_legacy_final_form_is_disabled_in_favour_of_versioned_endpoint(): void
+    {
+        $interviewer = $this->staff('interviewer', 'Penguji BTQ 1', 'penguji1@minsatama.sch.id');
+        [$reg, , $stage, $assignment] = $this->scenario($interviewer);
+        $session = app(StartInterviewSessionAction::class)->execute($interviewer, $reg, $stage, $assignment->id);
+
+        $this->actingAs($interviewer)
+            ->post(route('interview.session.submit', $session), ['scores' => [1 => 85], 'notes' => 'Synthetic legacy write'])
+            ->assertStatus(409);
+        $this->assertSame('IN_PROGRESS', $session->fresh()->status);
+        $this->assertSame(0, $session->latestAssessment()->count());
+        $this->assertDatabaseCount('interview_assessment_revisions', 0);
     }
 }

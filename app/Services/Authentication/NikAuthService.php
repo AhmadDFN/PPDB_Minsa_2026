@@ -6,15 +6,16 @@ namespace App\Services\Authentication;
 
 use App\Enums\AccountStatus;
 use App\Enums\AccountType;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Support\NikManager;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 class NikAuthService
 {
+    public function __construct(private readonly LoginThrottle $throttle = new LoginThrottle) {}
+
     /**
      * Authenticate an applicant by NIK and password.
      * Returns generic error messages to prevent NIK enumeration.
@@ -23,11 +24,10 @@ class NikAuthService
      */
     public function authenticate(string $nik, string $password, string $ipAddress): array
     {
-        $throttleKey = $this->throttleKey($nik, $ipAddress);
+        $identifier = $this->identifier($nik);
+        $seconds = $this->throttle->blockedFor('applicant', $identifier, $ipAddress);
 
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            $seconds = RateLimiter::availableIn($throttleKey);
-
+        if ($seconds !== null) {
             return [
                 'success' => false,
                 'user' => null,
@@ -40,7 +40,7 @@ class NikAuthService
             $normalizedNik = NikManager::normalize($nik);
             $nikHash = NikManager::hash($normalizedNik);
         } catch (InvalidArgumentException) {
-            RateLimiter::hit($throttleKey, 60);
+            $this->throttle->recordFailure('applicant', $identifier, $ipAddress);
 
             return [
                 'success' => false,
@@ -55,7 +55,7 @@ class NikAuthService
 
         // Generic error if account not found, or not an applicant, or password mismatch
         if (! $user || $user->account_type !== AccountType::APPLICANT || ! Hash::check($password, $user->password)) {
-            RateLimiter::hit($throttleKey, 60);
+            $this->throttle->recordFailure('applicant', $identifier, $ipAddress);
 
             return [
                 'success' => false,
@@ -79,7 +79,7 @@ class NikAuthService
             return [
                 'success' => false,
                 'user' => null,
-                'message' => 'Akun Anda sedang dinonaktifkan oleh panitia PPDB. Silakan hubungi panitia PPDBM MIN 1 Kota Madiun.',
+                'message' => 'Akun Anda sedang dinonaktifkan oleh panitia. Silakan hubungi panitia '.SystemSetting::getShortName().' MIN 1 Kota Madiun.',
                 'code' => 'ACCOUNT_SUSPENDED',
             ];
         }
@@ -94,7 +94,7 @@ class NikAuthService
         }
 
         // Clear rate limiter upon successful authentication
-        RateLimiter::clear($throttleKey);
+        $this->throttle->clearAccount('applicant', $identifier, $ipAddress);
 
         return [
             'success' => true,
@@ -109,9 +109,12 @@ class NikAuthService
      */
     public function throttleKey(string $nik, string $ipAddress): string
     {
-        $clean = preg_replace('/\D/', '', $nik);
+        return $this->throttle->accountIpKey('applicant', $this->identifier($nik), $ipAddress);
+    }
 
-        return 'login:applicant:'.Str::transliterate($clean.'|'.$ipAddress);
+    private function identifier(string $nik): string
+    {
+        return preg_replace('/\D/', '', $nik) ?? '';
     }
 
     /**
@@ -119,6 +122,6 @@ class NikAuthService
      */
     public function clearThrottle(string $nik, string $ipAddress): void
     {
-        RateLimiter::clear($this->throttleKey($nik, $ipAddress));
+        $this->throttle->clearAccount('applicant', $this->identifier($nik), $ipAddress);
     }
 }

@@ -6,12 +6,14 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\AccountStatus;
 use App\Enums\AccountType;
+use App\Models\AdminConfigurationAuditLog;
 use App\Models\User;
 use App\Notifications\AdminAccountPasswordNotification;
 use App\Services\AdminConfigurationAuditService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -94,11 +96,95 @@ class AdminUserAccessManagementTest extends TestCase
     {
         $superadmin = $this->admin('superadmin');
         $role = Role::findByName('admin_ppdb', 'web');
-        $permission = $role->permissions->first();
+        $permission = Permission::findByName('view_dashboard', 'web');
         $this->actingAs($superadmin)->put(route('admin.roles.permissions.update', $role), ['permissions' => [$permission->id]])->assertRedirect();
-        $this->assertCount(1, $role->fresh()->permissions);
+        $this->assertSame(['approve_registration_queue', 'verify_applicant_identity', 'view_dashboard'], $role->fresh()->getPermissionNames()->sort()->values()->all());
         $root = Role::findByName('superadmin', 'web');
         $this->actingAs($superadmin)->get(route('admin.roles.permissions.edit', $root))->assertForbidden();
+    }
+
+    public function test_role_editor_preserves_hidden_operational_and_custom_grants_on_save(): void
+    {
+        $actor = $this->admin('superadmin');
+        $role = Role::findByName('admin_ppdb', 'web');
+        $role->givePermissionTo('view_activity_logs');
+        $before = $role->fresh()->getPermissionNames()->sort()->values()->all();
+        $visible = $this->actingAs($actor)->get(route('admin.roles.permissions.edit', $role))->assertOk()->viewData('permissions');
+        $selected = $visible->whereIn('name', $before)->pluck('id')->all();
+
+        $this->put(route('admin.roles.permissions.update', $role), ['permissions' => $selected])->assertRedirect();
+        $this->assertSame($before, $role->fresh()->getPermissionNames()->sort()->values()->all());
+        $this->assertDatabaseMissing('admin_configuration_audit_logs', ['entity_type' => 'role', 'entity_id' => $role->id, 'action' => 'permissions_updated']);
+
+        $removed = Permission::findByName('regenerate_initial_password', 'web');
+        $selected = array_values(array_diff($selected, [$removed->id]));
+        $this->put(route('admin.roles.permissions.update', $role), ['permissions' => $selected])->assertRedirect();
+        $expected = array_values(array_diff($before, [$removed->name]));
+        $this->assertSame($expected, $role->fresh()->getPermissionNames()->sort()->values()->all());
+        $audit = AdminConfigurationAuditLog::where('entity_type', 'role')->where('entity_id', $role->id)->where('action', 'permissions_updated')->sole();
+        $this->assertSame($before, $audit->before['permissions']);
+        $this->assertSame($expected, $audit->after['permissions']);
+    }
+
+    public function test_role_editor_shows_rejected_permission_feedback(): void
+    {
+        $actor = $this->admin('superadmin');
+        $role = Role::findByName('admin_ppdb', 'web');
+        $before = $role->fresh()->getPermissionNames()->sort()->values()->all();
+        $forbidden = Permission::findByName('view_interview_recaps', 'web');
+
+        $this->actingAs($actor)->from(route('admin.roles.permissions.edit', $role))
+            ->put(route('admin.roles.permissions.update', $role), ['permissions' => [$forbidden->id]])
+            ->assertRedirect(route('admin.roles.permissions.edit', $role))
+            ->assertSessionHasErrors('permissions');
+        $this->withCookie(config('session.cookie'), session()->getId())
+            ->get(route('admin.roles.permissions.edit', $role))
+            ->assertOk()
+            ->assertSee('Terdapat permission yang tidak diizinkan.');
+        $this->assertSame($before, $role->fresh()->getPermissionNames()->sort()->values()->all());
+    }
+
+    public function test_role_editor_empty_selection_preserves_noneditable_grants(): void
+    {
+        $actor = $this->admin('superadmin');
+        $role = Role::findByName('admin_ppdb', 'web');
+        $this->actingAs($actor)->put(route('admin.roles.permissions.update', $role), [])->assertRedirect();
+        $this->assertSame(['approve_registration_queue', 'verify_applicant_identity'], $role->fresh()->getPermissionNames()->sort()->values()->all());
+    }
+
+    public function test_role_permission_audit_failure_rolls_back_edit(): void
+    {
+        $actor = $this->admin('superadmin');
+        $role = Role::findByName('admin_ppdb', 'web');
+        $before = $role->fresh()->getPermissionNames()->sort()->values()->all();
+        $this->app->instance(AdminConfigurationAuditService::class, new class extends AdminConfigurationAuditService
+        {
+            public function record(string $entityType, int $entityId, string $action, ?User $actor, ?array $before = null, ?array $after = null): void
+            {
+                throw new \RuntimeException('Synthetic audit failure.');
+            }
+        });
+        $this->actingAs($actor)->put(route('admin.roles.permissions.update', $role), [])->assertSessionHas('error');
+        $this->assertSame($before, $role->fresh()->getPermissionNames()->sort()->values()->all());
+    }
+
+    public function test_saving_permission_form_unchanged_keeps_every_admin_permission(): void
+    {
+        $superadmin = $this->admin('superadmin');
+        $role = Role::findByName('admin_ppdb', 'web');
+        $before = $role->getPermissionNames()->sort()->values()->all();
+
+        $shown = $this->actingAs($superadmin)
+            ->get(route('admin.roles.permissions.edit', $role))
+            ->assertOk()
+            ->viewData('permissions');
+        $checked = $shown->filter(fn ($permission): bool => $role->hasPermissionTo($permission))->pluck('id')->all();
+
+        $this->actingAs($superadmin)
+            ->put(route('admin.roles.permissions.update', $role), ['permissions' => $checked])
+            ->assertRedirect(route('admin.roles.index'));
+
+        $this->assertSame($before, $role->fresh()->getPermissionNames()->sort()->values()->all());
     }
 
     public function test_password_reset_uses_notification_without_exposing_token(): void
@@ -161,5 +247,26 @@ class AdminUserAccessManagementTest extends TestCase
         $user->assignRole($role);
 
         return $user;
+    }
+
+    public function test_interviewer_provisioning_requires_exact_superadmin_and_grants_no_assignment(): void
+    {
+        Notification::fake();
+        $super = $this->admin('superadmin');
+        $admin = $this->admin('admin_ppdb');
+        $data = ['name' => 'Synthetic Interviewer', 'email' => 'synthetic-interviewer@example.test', 'role' => 'interviewer'];
+        $admin->givePermissionTo('manage_admin_users');
+        $this->actingAs($admin)->post(route('admin.admin-users.store'), $data)->assertForbidden();
+        $this->actingAs($super)->post(route('admin.admin-users.store'), array_replace($data, ['role' => 'superadmin']))->assertSessionHasErrors('role');
+        $this->post(route('admin.admin-users.store'), $data)->assertRedirect(route('admin.admin-users.index'));
+        $user = User::where('email', $data['email'])->sole();
+        $this->assertSame(['interviewer'], $user->getRoleNames()->all());
+        $this->assertSame(AccountStatus::PENDING_ACTIVATION, $user->account_status);
+        $this->assertCount(0, $user->getAllPermissions());
+        $this->assertDatabaseCount('interview_assignments', 0);
+        Notification::assertSentTo($user, AdminAccountPasswordNotification::class);
+        $this->get(route('admin.admin-users.index'))->assertOk()->assertSee($data['email']);
+        $this->post(route('admin.admin-users.toggle', $user))->assertSessionHas('error');
+        $this->assertSame(AccountStatus::PENDING_ACTIVATION, $user->fresh()->account_status);
     }
 }

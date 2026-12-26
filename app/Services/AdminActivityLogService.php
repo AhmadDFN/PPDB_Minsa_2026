@@ -14,8 +14,6 @@ use Illuminate\Support\Facades\Schema;
 
 class AdminActivityLogService
 {
-    private const PER_PAGE = 25;
-
     private const SOURCES = [
         'admin_configuration' => ['label' => 'Admin Configuration Audit', 'migration' => '2026_11_23_120000_create_admin_configuration_audit_logs_table.php'],
         'system_settings' => ['label' => 'System Settings Audit', 'migration' => '2026_11_20_080004_create_system_settings_tables.php'],
@@ -24,20 +22,20 @@ class AdminActivityLogService
     ];
 
     /** @param array<string, mixed> $filters */
-    public function paginate(array $filters): LengthAwarePaginator
+    public function paginate(array $filters, int $perPage = 20): LengthAwarePaginator
     {
         $union = $this->union($filters);
         $page = Paginator::resolveCurrentPage('page');
 
         if ($union === null) {
-            return new Paginator([], 0, self::PER_PAGE, $page, ['path' => Paginator::resolveCurrentPath(), 'pageName' => 'page']);
+            return new Paginator([], 0, $perPage, $page, ['path' => Paginator::resolveCurrentPath(), 'pageName' => 'page']);
         }
 
         return DB::query()->fromSub($union, 'activities')
             ->orderByDesc('occurred_at')
             ->orderBy('source')
             ->orderByDesc('event_id')
-            ->paginate(self::PER_PAGE, ['*'], 'page', $page)
+            ->paginate($perPage, ['*'], 'page', $page)
             ->through(fn (object $event): object => $this->present($event));
     }
 

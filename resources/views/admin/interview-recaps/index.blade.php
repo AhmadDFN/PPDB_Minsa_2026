@@ -284,11 +284,7 @@
                     </table>
                 </div>
 
-                @if($registrations->hasPages())
-                    <div class="px-4 py-3 border-t border-gray-200 bg-gray-50">
-                        {{ $registrations->links() }}
-                    </div>
-                @endif
+                <x-admin.list-footer :paginator="$registrations" class="border-t border-gray-200 bg-gray-50 px-4 py-3" />
             @endif
         </div>
     </div>
